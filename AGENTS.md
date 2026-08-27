@@ -20,3 +20,4 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 - Describe the in-repo kernel accurately as a lightweight parametric analytic-solid kernel. Do not call it a full OCCT-class B-Rep kernel until OCCT or an equivalent exact boundary-representation engine is actually integrated.
 - The portfolio deliverable includes an interactive wireframe plus Korean educational HTML documentation covering product planning, frontend architecture, backend architecture, the WASM boundary, data flow, lifecycle state, testing, and rollout.
 - Keep the UI original and portfolio-safe; do not use Autodesk or Maya logos or copy proprietary branding.
+- After each coherent CAD milestone is implemented and verified, commit it and immediately push the CAD subtree to `lvucatmull/vertex-studio-cad` `main`. Never push CAD work to the unrelated parent `HarnessFarm` remote.
