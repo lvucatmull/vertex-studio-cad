@@ -32,6 +32,7 @@ mkdir -p "$OUTPUT_DIR"
 
 "$EMCXX" \
   "$PROJECT_DIR/native/src/main.cpp" \
+  "$PROJECT_DIR/native/src/cad_kernel.cpp" \
   "$PROJECT_DIR/native/src/morph_library.cpp" \
   "$IMGUI_DIR/imgui.cpp" \
   "$IMGUI_DIR/imgui_draw.cpp" \

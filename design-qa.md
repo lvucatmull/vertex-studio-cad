@@ -50,6 +50,10 @@
 - Page identity: `Vertex Studio — Native WASM Runtime`
 - DOM fallback: runtime-ready 문구와 접근 가능한 application canvas 확인
 - Runtime: C++ WASM + Dear ImGui + 직접 WebGL2, 커스텀 JS scene/mesh 계층 없음
+- Parametric CAD: rectangle sketch 3.60 × 2.60 → 0.90 extrusion → radius 0.52 through-hole cut
+- Boolean suppress: 416 → 12 triangles, analytic topology 7 / 14 → 6 / 12 faces/edges, volume 7.659 → 8.424
+- Sketch edit: width 3.60 → 5.38, volume 8.424 → 12.589, topology revision 증가
+- Boolean restore: cylindrical hole과 7 / 14 topology 복원, volume 11.825
 - Robot arm: 63,024 vertices / 25,892 triangles, 렌더 성공
 - Quadruped: 117,080 vertices / 51,172 triangles, C++ UI에서 전환 성공
 - Morph: linear blend, RBF handles, lattice FFD를 같은 WASM vertex arena에서 적용
@@ -64,6 +68,7 @@ GPU 경계의 “zero-copy”는 WASM → JS mesh clone 제거를 의미한다. 
 - `npm run build`: Pass
 - `npm run build:native`: Pass
 - `npm run test:meshes`: 2 / 2 GLB Pass
+- `npm run test:cad`: sketch / extrusion / cylindrical cut / invalid topology Pass
 - `npm run test:morph`: blend shape / RBF / FFD / reset Pass
 - `npm run test:sites`: 4 / 4 Pass
 - 프로토타입 콘솔 error/warning: 0

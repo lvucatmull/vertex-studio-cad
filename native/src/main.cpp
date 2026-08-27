@@ -14,6 +14,7 @@
 
 #define CGLTF_IMPLEMENTATION
 #include "cgltf.h"
+#include "cad_kernel.hpp"
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_opengl3.h"
@@ -270,6 +271,32 @@ class MeshAsset final : public cad::morph::GeometryAdapter {
     return true;
   }
 
+  bool load_generated(const cad::kernel::TriangleMesh& mesh) {
+    if (mesh.positions.empty() || mesh.positions.size() != mesh.normals.size() || mesh.indices.empty()) {
+      error_ = "CAD kernel returned an invalid render mesh";
+      return false;
+    }
+    positions_ = mesh.positions;
+    normals_ = mesh.normals;
+    indices_ = mesh.indices;
+    base_positions_ = positions_;
+    blend_delta_.assign(positions_.size(), 0.0F);
+    minimum_ = {std::numeric_limits<float>::max(), std::numeric_limits<float>::max(), std::numeric_limits<float>::max()};
+    maximum_ = {-minimum_.x, -minimum_.y, -minimum_.z};
+    for (std::size_t index = 0; index < positions_.size() / 3; ++index) {
+      minimum_.x = std::min(minimum_.x, positions_[index * 3]);
+      minimum_.y = std::min(minimum_.y, positions_[index * 3 + 1]);
+      minimum_.z = std::min(minimum_.z, positions_[index * 3 + 2]);
+      maximum_.x = std::max(maximum_.x, positions_[index * 3]);
+      maximum_.y = std::max(maximum_.y, positions_[index * 3 + 1]);
+      maximum_.z = std::max(maximum_.z, positions_[index * 3 + 2]);
+    }
+    upload_all();
+    ++revision_;
+    error_.clear();
+    return true;
+  }
+
   void apply_morph(int algorithm, float strength) {
     using namespace cad::morph;
     const ConstGeometryView base{base_positions_.data(), vertex_count(), 3};
@@ -382,6 +409,10 @@ struct AppState {
   MeshAsset asset;
   GLuint program{};
   int asset_index{};
+  cad::kernel::PartParameters cad_parameters{};
+  cad::kernel::TopologySummary cad_topology{};
+  std::string cad_error;
+  std::uint64_t cad_revision{1};
   int morph_algorithm{};
   float morph_strength{};
   float camera_yaw{0.72F};
@@ -398,14 +429,31 @@ const char* kAssetPaths[] = {
     "/assets/meshes/quadruped-robot-rigged.glb",
 };
 
-const char* kAssetLabels[] = {"Industrial Robot Arm", "Quadruped Robot"};
+const char* kAssetLabels[] = {"Parametric CAD Part", "Industrial Robot Arm", "Quadruped Robot"};
 const char* kMorphLabels[] = {"Linear blend", "RBF handles", "Lattice FFD"};
+
+void rebuild_cad(AppState& app) {
+  const cad::kernel::BuildResult result = cad::kernel::ParametricPart::rebuild(app.cad_parameters);
+  if (!result.valid()) {
+    app.cad_error = result.error;
+    return;
+  }
+  app.cad_topology = result.topology;
+  app.cad_error.clear();
+  app.asset.load_generated(result.mesh);
+  ++app.cad_revision;
+}
 
 void load_asset(AppState& app, int index) {
   app.asset_index = index;
-  app.asset.load(kAssetPaths[index]);
+  if (index == 0) {
+    rebuild_cad(app);
+  } else {
+    app.asset.load(kAssetPaths[index - 1]);
+  }
   app.camera_distance = std::max(2.5F, app.asset.radius() * 3.1F);
   app.morph_strength = 0.0F;
+  app.playing = false;
 }
 
 void apply_technical_style() {
@@ -449,15 +497,17 @@ ViewportRect draw_ui(AppState& app, float delta_time) {
   ImGui::SetNextWindowPos({0, 0});
   ImGui::SetNextWindowSize({io.DisplaySize.x, top});
   ImGui::Begin("TopBar", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
-  ImGui::TextDisabled("VERTEX STUDIO / C++ WASM");
+  ImGui::TextDisabled("VERTEX STUDIO / C++ WASM CAD");
   ImGui::SameLine(210);
-  if (ImGui::Button("Model")) {}
+  if (app.asset_index == 0) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.18F, 0.42F, 0.66F, 1.0F));
+  if (ImGui::Button("Model")) load_asset(app, 0);
+  if (app.asset_index == 0) ImGui::PopStyleColor();
   ImGui::SameLine();
   if (ImGui::Button("Rig")) {}
   ImGui::SameLine();
-  ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.18F, 0.42F, 0.66F, 1.0F));
+  if (app.asset_index != 0) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.18F, 0.42F, 0.66F, 1.0F));
   if (ImGui::Button("Animate")) {}
-  ImGui::PopStyleColor();
+  if (app.asset_index != 0) ImGui::PopStyleColor();
   ImGui::SameLine(io.DisplaySize.x - 330.0F);
   ImGui::Text("WebGL2 direct | WASM heap | %.1f FPS", io.Framerate);
   ImGui::End();
@@ -469,23 +519,34 @@ ViewportRect draw_ui(AppState& app, float delta_time) {
   ImGui::InputTextWithHint("##search", "Search native scene...", scene_search, sizeof(scene_search));
   if (ImGui::CollapsingHeader(kAssetLabels[app.asset_index], ImGuiTreeNodeFlags_DefaultOpen)) {
     ImGui::TreeNodeEx("Document_Root", ImGuiTreeNodeFlags_DefaultOpen);
-    ImGui::TreeNodeEx("Geometry", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Leaf);
-    ImGui::TreePop();
-    ImGui::TreeNodeEx("Rig hierarchy", ImGuiTreeNodeFlags_DefaultOpen);
-    const char* robot_joints[] = {"Base_Yaw_JNT", "Shoulder_JNT", "Elbow_JNT", "Wrist_Pitch_JNT", "Gripper_JNT"};
-    const char* dog_joints[] = {"FrontLeft_Hip_JNT", "FrontRight_Hip_JNT", "RearLeft_Hip_JNT", "RearRight_Hip_JNT"};
-    const char** joints = app.asset_index == 0 ? robot_joints : dog_joints;
-    const int count = app.asset_index == 0 ? 5 : 4;
-    for (int index = 0; index < count; ++index) ImGui::BulletText("%s", joints[index]);
-    ImGui::TreePop();
-    ImGui::TreeNodeEx("Morph stack", ImGuiTreeNodeFlags_DefaultOpen);
-    ImGui::BulletText("%s", kMorphLabels[app.morph_algorithm]);
-    ImGui::TreePop();
+    if (app.asset_index == 0) {
+      ImGui::TreeNodeEx("Feature history", ImGuiTreeNodeFlags_DefaultOpen);
+      ImGui::BulletText("Sketch_Rectangle");
+      ImGui::BulletText("Extrude_Solid");
+      if (app.cad_parameters.through_hole) ImGui::BulletText("Boolean_Cut_Cylinder");
+      ImGui::TreePop();
+      ImGui::TreeNodeEx("Result_Solid", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Leaf);
+      ImGui::TreePop();
+    } else {
+      ImGui::TreeNodeEx("Geometry", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Leaf);
+      ImGui::TreePop();
+      ImGui::TreeNodeEx("Rig hierarchy", ImGuiTreeNodeFlags_DefaultOpen);
+      const char* robot_joints[] = {"Base_Yaw_JNT", "Shoulder_JNT", "Elbow_JNT", "Wrist_Pitch_JNT", "Gripper_JNT"};
+      const char* dog_joints[] = {"FrontLeft_Hip_JNT", "FrontRight_Hip_JNT", "RearLeft_Hip_JNT", "RearRight_Hip_JNT"};
+      const char** joints = app.asset_index == 1 ? robot_joints : dog_joints;
+      const int count = app.asset_index == 1 ? 5 : 4;
+      for (int index = 0; index < count; ++index) ImGui::BulletText("%s", joints[index]);
+      ImGui::TreePop();
+      ImGui::TreeNodeEx("Morph stack", ImGuiTreeNodeFlags_DefaultOpen);
+      ImGui::BulletText("%s", kMorphLabels[app.morph_algorithm]);
+      ImGui::TreePop();
+    }
     ImGui::TreePop();
   }
-  ImGui::SeparatorText("Asset library");
-  if (ImGui::Selectable("01 / Industrial Robot Arm", app.asset_index == 0)) load_asset(app, 0);
-  if (ImGui::Selectable("02 / Quadruped Robot", app.asset_index == 1)) load_asset(app, 1);
+  ImGui::SeparatorText("Native documents");
+  if (ImGui::Selectable("00 / Parametric CAD Part", app.asset_index == 0)) load_asset(app, 0);
+  if (ImGui::Selectable("01 / Industrial Robot Arm", app.asset_index == 1)) load_asset(app, 1);
+  if (ImGui::Selectable("02 / Quadruped Robot", app.asset_index == 2)) load_asset(app, 2);
   ImGui::End();
 
   ImGui::SetNextWindowPos({io.DisplaySize.x - right_width, top});
@@ -497,19 +558,48 @@ ViewportRect draw_ui(AppState& app, float delta_time) {
   ImGui::Text("Vertices"); ImGui::SameLine(145); ImGui::Text("%zu", app.asset.vertex_count());
   ImGui::Text("Triangles"); ImGui::SameLine(145); ImGui::Text("%zu", app.asset.triangle_count());
   ImGui::Text("Revision"); ImGui::SameLine(145); ImGui::Text("%llu", static_cast<unsigned long long>(app.asset.revision()));
-  ImGui::SeparatorText("Morphing / WASM");
-  if (ImGui::Combo("Algorithm", &app.morph_algorithm, kMorphLabels, 3)) {
-    app.asset.apply_morph(app.morph_algorithm, app.morph_strength);
-  }
-  if (ImGui::SliderFloat("Strength", &app.morph_strength, -1.0F, 1.0F, "%.3f")) {
-    app.asset.apply_morph(app.morph_algorithm, app.morph_strength);
-  }
-  if (ImGui::Button("Reset morph", {-1, 0})) {
-    app.morph_strength = 0.0F;
-    app.asset.apply_morph(app.morph_algorithm, 0.0F);
+  if (app.asset_index == 0) {
+    ImGui::SeparatorText("Parametric CAD / C++");
+    bool rebuild_requested = false;
+    bool sketch_changed = false;
+    sketch_changed |= ImGui::SliderFloat("Width", &app.cad_parameters.width, 1.2F, 6.0F, "%.2f");
+    sketch_changed |= ImGui::SliderFloat("Depth", &app.cad_parameters.depth, 1.2F, 5.0F, "%.2f");
+    rebuild_requested |= sketch_changed;
+    rebuild_requested |= ImGui::SliderFloat("Extrude", &app.cad_parameters.height, 0.25F, 2.4F, "%.2f");
+    rebuild_requested |= ImGui::Checkbox("Through-hole cut", &app.cad_parameters.through_hole);
+    if (sketch_changed) {
+      const float maximum_radius = std::min(app.cad_parameters.width, app.cad_parameters.depth) * 0.44F;
+      app.cad_parameters.hole_radius = std::min(app.cad_parameters.hole_radius, maximum_radius);
+    }
+    ImGui::BeginDisabled(!app.cad_parameters.through_hole);
+    const float maximum_radius = std::min(app.cad_parameters.width, app.cad_parameters.depth) * 0.44F;
+    rebuild_requested |= ImGui::SliderFloat("Hole radius", &app.cad_parameters.hole_radius, 0.12F, maximum_radius, "%.2f");
+    rebuild_requested |= ImGui::SliderInt("Cut segments", &app.cad_parameters.radial_segments, 12, 96);
+    ImGui::EndDisabled();
+    if (rebuild_requested) rebuild_cad(app);
+    ImGui::SeparatorText("Analytic topology");
+    ImGui::Text("Features"); ImGui::SameLine(145); ImGui::Text("%zu", app.cad_topology.feature_count);
+    ImGui::Text("Faces / edges"); ImGui::SameLine(145); ImGui::Text("%zu / %zu", app.cad_topology.analytic_faces, app.cad_topology.analytic_edges);
+    ImGui::Text("Closed solid"); ImGui::SameLine(145); ImGui::TextColored(
+        app.cad_topology.closed ? ImVec4(0.36F, 0.82F, 0.49F, 1.0F) : ImVec4(0.94F, 0.35F, 0.31F, 1.0F),
+        app.cad_topology.closed ? "YES" : "NO");
+    ImGui::Text("Volume"); ImGui::SameLine(145); ImGui::Text("%.3f u3", app.cad_topology.volume);
+    if (!app.cad_error.empty()) ImGui::TextColored({0.94F, 0.35F, 0.31F, 1.0F}, "%s", app.cad_error.c_str());
+  } else {
+    ImGui::SeparatorText("Morphing / WASM");
+    if (ImGui::Combo("Algorithm", &app.morph_algorithm, kMorphLabels, 3)) {
+      app.asset.apply_morph(app.morph_algorithm, app.morph_strength);
+    }
+    if (ImGui::SliderFloat("Strength", &app.morph_strength, -1.0F, 1.0F, "%.3f")) {
+      app.asset.apply_morph(app.morph_algorithm, app.morph_strength);
+    }
+    if (ImGui::Button("Reset morph", {-1, 0})) {
+      app.morph_strength = 0.0F;
+      app.asset.apply_morph(app.morph_algorithm, 0.0F);
+    }
   }
   ImGui::SeparatorText("Memory contract");
-  ImGui::TextWrapped("CAD tessellation, morphing and VBO upload all consume the same C++-owned vertex arena.");
+  ImGui::TextWrapped("CAD feature evaluation, tessellation, morphing and VBO upload consume the same C++-owned vertex arena.");
   ImGui::Spacing();
   ImGui::TextColored({0.36F, 0.82F, 0.49F, 1.0F}, "No JS mesh copy");
   ImGui::TextDisabled("One required CPU -> GPU upload remains.");
@@ -535,31 +625,44 @@ ViewportRect draw_ui(AppState& app, float delta_time) {
   ImGui::SetNextWindowPos({0, top + work_height});
   ImGui::SetNextWindowSize({io.DisplaySize.x, timeline_height});
   ImGui::Begin("Timeline", nullptr, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings);
-  if (ImGui::Button(app.playing ? "Pause" : "Play")) app.playing = !app.playing;
-  ImGui::SameLine();
-  if (ImGui::Button("Stop")) { app.playing = false; app.timeline_frame = 1.0F; }
-  ImGui::SameLine();
-  ImGui::Text("Frame %03.0f / 240  |  24 fps", app.timeline_frame);
-  if (app.playing) {
-    app.timeline_frame += delta_time * 24.0F;
-    if (app.timeline_frame > 240.0F) app.timeline_frame = 1.0F;
-    const float automated_strength = std::sin((app.timeline_frame / 240.0F) * kPi * 2.0F) * 0.42F;
-    app.morph_strength = automated_strength;
-    app.asset.apply_morph(app.morph_algorithm, app.morph_strength);
-  }
-  ImGui::SliderFloat("##frame", &app.timeline_frame, 1.0F, 240.0F, "");
-  const float width = ImGui::GetContentRegionAvail().x;
-  ImDrawList* draw = ImGui::GetWindowDrawList();
-  const ImVec2 cursor = ImGui::GetCursorScreenPos();
-  for (int track = 0; track < 5; ++track) {
-    const float y = cursor.y + 14.0F + track * 24.0F;
-    draw->AddLine({cursor.x, y}, {cursor.x + width, y}, IM_COL32(82, 86, 92, 255));
-    for (int key = 0; key < 7; ++key) {
-      const float x = cursor.x + width * (0.08F + key * 0.14F);
-      draw->AddCircleFilled({x, y}, 3.0F, IM_COL32(122, 165, 207, 255), 4);
+  if (app.asset_index == 0) {
+    ImGui::Text("FEATURE EVALUATION  |  topology revision %llu", static_cast<unsigned long long>(app.cad_revision));
+    ImGui::Separator();
+    ImGui::TextColored({0.35F, 0.66F, 0.93F, 1.0F}, "01"); ImGui::SameLine(48); ImGui::Text("Sketch_Rectangle");
+    ImGui::SameLine(250); ImGui::TextDisabled("%.2f x %.2f", app.cad_parameters.width, app.cad_parameters.depth);
+    ImGui::TextColored({0.35F, 0.66F, 0.93F, 1.0F}, "02"); ImGui::SameLine(48); ImGui::Text("Extrude_Solid");
+    ImGui::SameLine(250); ImGui::TextDisabled("distance %.2f", app.cad_parameters.height);
+    ImGui::TextColored({0.35F, 0.66F, 0.93F, 1.0F}, "03"); ImGui::SameLine(48); ImGui::Text("Boolean_Cut_Cylinder");
+    ImGui::SameLine(250); ImGui::TextDisabled(app.cad_parameters.through_hole ? "radius %.2f / through all" : "suppressed", app.cad_parameters.hole_radius);
+    ImGui::Spacing();
+    ImGui::TextDisabled("Each parameter edit rebuilds topology and tessellation inside C++ WASM.");
+  } else {
+    if (ImGui::Button(app.playing ? "Pause" : "Play")) app.playing = !app.playing;
+    ImGui::SameLine();
+    if (ImGui::Button("Stop")) { app.playing = false; app.timeline_frame = 1.0F; }
+    ImGui::SameLine();
+    ImGui::Text("Frame %03.0f / 240  |  24 fps", app.timeline_frame);
+    if (app.playing) {
+      app.timeline_frame += delta_time * 24.0F;
+      if (app.timeline_frame > 240.0F) app.timeline_frame = 1.0F;
+      const float automated_strength = std::sin((app.timeline_frame / 240.0F) * kPi * 2.0F) * 0.42F;
+      app.morph_strength = automated_strength;
+      app.asset.apply_morph(app.morph_algorithm, app.morph_strength);
     }
+    ImGui::SliderFloat("##frame", &app.timeline_frame, 1.0F, 240.0F, "");
+    const float width = ImGui::GetContentRegionAvail().x;
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    const ImVec2 cursor = ImGui::GetCursorScreenPos();
+    for (int track = 0; track < 5; ++track) {
+      const float y = cursor.y + 14.0F + track * 24.0F;
+      draw->AddLine({cursor.x, y}, {cursor.x + width, y}, IM_COL32(82, 86, 92, 255));
+      for (int key = 0; key < 7; ++key) {
+        const float x = cursor.x + width * (0.08F + key * 0.14F);
+        draw->AddCircleFilled({x, y}, 3.0F, IM_COL32(122, 165, 207, 255), 4);
+      }
+    }
+    ImGui::Dummy({width, 126.0F});
   }
-  ImGui::Dummy({width, 126.0F});
   ImGui::End();
 
   ImGui::SetNextWindowPos({0, io.DisplaySize.y - status_height});
@@ -568,7 +671,12 @@ ViewportRect draw_ui(AppState& app, float delta_time) {
   ImGui::TextColored({0.36F, 0.82F, 0.49F, 1.0F}, "WASM READY");
   ImGui::SameLine(115); ImGui::TextDisabled("Dear ImGui / C++");
   ImGui::SameLine(275); ImGui::TextDisabled("Direct WebGL2");
-  ImGui::SameLine(415); ImGui::TextDisabled("Morph arena revision %llu", static_cast<unsigned long long>(app.asset.revision()));
+  ImGui::SameLine(415);
+  if (app.asset_index == 0) {
+    ImGui::TextDisabled("CAD topology revision %llu", static_cast<unsigned long long>(app.cad_revision));
+  } else {
+    ImGui::TextDisabled("Morph arena revision %llu", static_cast<unsigned long long>(app.asset.revision()));
+  }
   ImGui::SameLine(io.DisplaySize.x - 170); ImGui::Text("%.1f FPS", io.Framerate);
   ImGui::End();
 

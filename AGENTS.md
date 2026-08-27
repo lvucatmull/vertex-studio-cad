@@ -15,5 +15,7 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 - Production runtime has no React/Three.js application layer. C++ WebAssembly owns CAD topology, scene evaluation, rigging, constraints, morphing, Dear ImGui UI, and direct WebGL2 rendering.
 - The React screen under `src/` is a UX wireframe only. The runtime proof is built from `native/` into `public/native-runtime/`.
 - Mesh data stays in a C++ vertex arena; direct GL uploads may copy CPU data to the GPU, but must not add a WASM-to-JS mesh copy.
+- The native runtime must open on a genuinely computed CAD document, not an image or imported showcase mesh. The minimum proof is rectangle sketch → extrusion → cylindrical through-hole cut with live C++ topology/tessellation rebuilds.
+- Describe the in-repo kernel accurately as a lightweight parametric analytic-solid kernel. Do not call it a full OCCT-class B-Rep kernel until OCCT or an equivalent exact boundary-representation engine is actually integrated.
 - The portfolio deliverable includes an interactive wireframe plus Korean educational HTML documentation covering product planning, frontend architecture, backend architecture, the WASM boundary, data flow, lifecycle state, testing, and rollout.
 - Keep the UI original and portfolio-safe; do not use Autodesk or Maya logos or copy proprietary branding.

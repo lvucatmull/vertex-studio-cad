@@ -51,8 +51,8 @@
             <p class="eyebrow">PORTFOLIO CASE STUDY · EDUCATIONAL ARCHITECTURE</p>
             <h1>CAD의 정밀도와 DCC의 움직임을<br />브라우저 안에 결합한다.</h1>
             <p class="lede">
-              Vertex Studio는 C++ WebAssembly 기반 CAD 엔진, 직접 WebGL2 렌더러, Dear ImGui UI를 하나의 런타임에 결합해
-              모델링, 리깅, 모핑, 키프레임 편집, 애니메이션 재생을 제공하는 웹 제작 환경이다.
+              Vertex Studio는 C++ WebAssembly 기반 CAD 엔진, 직접 WebGL2 렌더러, Dear ImGui UI를 하나의 런타임에 결합한다.
+              현재 proof는 파라메트릭 스케치·Extrude·원통 Cut과 mesh morphing을 실제 C++에서 실행하며, 전체 B-Rep와 리깅은 단계적으로 확장한다.
             </p>
             <div class="hero-actions">
               <a class="primary-action" href="/native-runtime/index.html">네이티브 WASM 실행</a>
@@ -62,7 +62,7 @@
           <dl class="hero-facts">
             <div><dt>Surface</dt><dd>Desktop web app</dd></div>
             <div><dt>Renderer</dt><dd>C++ / WebGL2 direct</dd></div>
-            <div><dt>Geometry core</dt><dd>C++ / WASM</dd></div>
+            <div><dt>Geometry core</dt><dd>Parametric C++ / WASM</dd></div>
             <div><dt>Primary mode</dt><dd>Local-first</dd></div>
             <div><dt>Target frame</dt><dd>60 FPS viewport</dd></div>
             <div><dt>Source date</dt><dd>2026-08-27</dd></div>
@@ -354,6 +354,11 @@ struct EngineResult {
             <p>OCCT 같은 B-Rep 커널은 정확한 CAD 문서의 원본으로 사용하고, C++ WebGL2 renderer는 테셀레이션 결과를 직접 그린다. 변형된 삼각형 메시를 제품의 최종 B-Rep 진실로 사용하지 않는다.</p>
           </div>
 
+          <div class="insight-callout">
+            <strong>현재 실행 가능한 CAD vertical slice</strong>
+            <p><code>cad_kernel.cpp</code>가 rectangle sketch → linear extrusion → cylindrical through-hole cut을 파라미터로 재평가한다. ImGui에서 폭·깊이·높이·hole 반지름·세그먼트를 바꾸거나 Cut을 suppress하면 analytic face/edge 수, 폐쇄 solid, 체적, tessellation과 GPU buffer가 함께 갱신된다. 이는 실제 C++ 형상 계산이지만 아직 범용 OCCT급 B-Rep는 아니다.</p>
+          </div>
+
           <figure class="diagram-card">
             <figcaption><span>Engine components</span><strong>문서·형상·리그·애니메이션을 같은 revision 그래프로 평가한다.</strong></figcaption>
             <pre class="mermaid">
@@ -426,7 +431,7 @@ flowchart LR
               </tbody>
             </table>
           </div>
-          <div class="hero-actions"><a class="primary-action" href="/native-runtime/index.html">C++ WASM runtime에서 두 asset 실행</a></div>
+          <div class="hero-actions"><a class="primary-action" href="/native-runtime/index.html">파라메트릭 CAD와 두 rig asset 실행</a></div>
 
           <figure class="diagram-card">
             <figcaption><span>Zero JS mesh copy</span><strong>WASM heap과 JS heap 사이에 메시 배열 복제를 만들지 않는다.</strong></figcaption>

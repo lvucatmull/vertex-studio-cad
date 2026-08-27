@@ -1,11 +1,11 @@
 # Vertex Studio
 
-브라우저에서 정밀 CAD 모델링, 리깅, 키프레임 애니메이션을 한 작업대로 연결하는 포트폴리오 프로젝트입니다. 실행 아키텍처는 C++ WebAssembly가 B-Rep 문서, 메시, 모핑, 직접 WebGL2 렌더링, Dear ImGui UI를 함께 소유하며, 브라우저에는 캔버스와 Emscripten 부트스트랩만 남깁니다.
+브라우저에서 파라메트릭 CAD 모델링, 리깅, 키프레임 애니메이션을 한 작업대로 연결하는 포트폴리오 프로젝트입니다. 실행 아키텍처는 C++ WebAssembly가 feature document, analytic solid, 메시, 모핑, 직접 WebGL2 렌더링, Dear ImGui UI를 함께 소유하며, 브라우저에는 캔버스와 Emscripten 부트스트랩만 남깁니다.
 
 ## 결과물
 
 - `/` — 선택한 3안 기반 인터랙티브 CAD/DCC 와이어프레임
-- `/native-runtime/index.html` — Three.js 없이 실행되는 C++ WASM + Dear ImGui 네이티브 런타임
+- `/native-runtime/index.html` — Three.js 없이 실제 파라메트릭 형상을 재생성하는 C++ WASM + Dear ImGui 런타임
 - `/portfolio-vault/` — 제품 기획부터 프런트엔드, C++ WASM, 백엔드, 데이터, 배포, 테스트까지 다루는 교육용 HTML 문서
 - `public/assets/meshes/` — 1안 로봇 암과 2안 사족보행 로봇의 rigged GLB 자산
 - `public/assets/reference-quad-view.png` — 선택한 시각 방향 원본
@@ -13,7 +13,7 @@
 
 ## 설계 핵심
 
-1. C++ WASM 문서가 B-Rep, 리그, 애니메이션, 모핑, revision의 원본이다.
+1. C++ WASM 문서가 파라메트릭 feature, analytic solid, 리그, 애니메이션, 모핑, revision의 원본이다.
 2. Dear ImGui와 직접 WebGL2 렌더러도 C++ 안에서 실행해 별도 JS 애플리케이션 계층을 제거한다.
 3. 테셀레이션, 모핑, GPU 업로드가 같은 C++ vertex arena를 사용해 WASM → JS mesh 복사를 만들지 않는다.
 4. CPU → GPU 업로드는 남는다. 현재 proof는 position buffer 전체를 `glBufferSubData`로 갱신하고, production 단계에서는 알고리즘별 dirty range로 좁힌다.
@@ -29,7 +29,19 @@
 
 ## 네이티브 WASM 런타임
 
-`native/`에는 C++ runtime source가 있습니다. Dear ImGui, cgltf, WebGL2를 C++에서 사용하고, `native/src/morph_library.cpp`가 선형 blend shape, RBF, lattice FFD를 동일한 geometry view 위에서 실행합니다.
+`native/`에는 C++ runtime source가 있습니다.
+
+- `native/include/cad_kernel.hpp`, `native/src/cad_kernel.cpp` — rectangle sketch → extrusion → cylindrical through-hole cut, topology summary, tessellation
+- `native/include/morph_library.hpp`, `native/src/morph_library.cpp` — linear blend shape, RBF, lattice FFD
+- `native/src/main.cpp` — Dear ImGui, cgltf GLB loader, C++ mesh arena, direct WebGL2 renderer
+- `native/shell.html` — canvas와 Emscripten bootstrap만 제공하는 최소 HTML shell
+- `public/native-runtime/` — 생성된 `index.wasm`, loader `index.js`, preload asset pack `index.data`, 실행 HTML
+
+현재 CAD 기능은 실제 C++ 파라미터와 topology를 다시 계산하는 lightweight analytic-solid kernel입니다. 제조용 전체 B-Rep/OCCT, 범용 Boolean, fillet, STEP/IGES는 후속 범위이며 아직 구현됐다고 주장하지 않습니다.
+
+## WASM 빌드 흐름
+
+`npm run build:native`는 `scripts/build-wasm-runtime.sh`를 실행합니다. Emscripten `em++`가 CAD kernel, morph library, runtime, Dear ImGui core와 공식 GLFW/OpenGL3 backend를 C++20/O3로 하나의 WASM 모듈로 컴파일합니다. WebGL2 범위를 고정하고, `public/assets/meshes`는 Emscripten 가상 파일시스템 `/assets/meshes`에 preload합니다. Three.js는 GLB를 미리 만드는 개발 스크립트에서만 사용하며 브라우저 runtime에는 포함되지 않습니다.
 
 ## 로컬 실행
 
@@ -42,6 +54,7 @@ npm run dev
 
 ```bash
 npm run build
+npm run test:cad
 npm run test:morph
 npm run test:sites
 ```

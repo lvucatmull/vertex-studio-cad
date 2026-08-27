@@ -10,6 +10,7 @@
     "build": "npm run generate:meshes && vite build && node scripts/prepare-sites-build.mjs",
     "preview": "vite preview",
     "test:meshes": "node scripts/validate-mesh-assets.mjs",
+    "test:cad": "c++ -std=c++20 -Inative/include native/src/cad_kernel.cpp native/tests/cad_kernel_test.cpp -o /private/tmp/cad-kernel-tests && /private/tmp/cad-kernel-tests",
     "test:morph": "c++ -std=c++20 -Inative/include native/src/morph_library.cpp native/tests/morph_library_test.cpp -o /private/tmp/cad-morph-tests && /private/tmp/cad-morph-tests",
     "test:sites": "node --test tests/sites-worker.test.mjs"
   },
