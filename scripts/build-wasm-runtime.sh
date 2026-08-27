@@ -59,6 +59,10 @@ mkdir -p "$OUTPUT_DIR"
   --shell-file "$PROJECT_DIR/native/shell.html" \
   -o "$OUTPUT_DIR/index.html"
 
+node "$PROJECT_DIR/scripts/sanitize-native-runtime.mjs" \
+  "$OUTPUT_DIR/index.js" \
+  "$PROJECT_DIR"
+
 chmod 0644 "$OUTPUT_DIR"/index.html "$OUTPUT_DIR"/index.js "$OUTPUT_DIR"/index.wasm "$OUTPUT_DIR"/index.data
 
 if grep -Eq '[:,]_gl[A-Z]' "$OUTPUT_DIR/index.js"; then
