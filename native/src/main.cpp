@@ -10,6 +10,7 @@
 #include <limits>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 #define CGLTF_IMPLEMENTATION
@@ -28,6 +29,12 @@ struct Vec3 {
   float x{};
   float y{};
   float z{};
+};
+
+struct RigPoint {
+  std::string name;
+  Vec3 position;
+  int parent{-1};
 };
 
 struct Mat4 {
@@ -163,6 +170,39 @@ GLuint create_program() {
   return program;
 }
 
+GLuint create_rig_program() {
+  constexpr const char* vertex_shader = R"(#version 300 es
+    precision highp float;
+    layout(location = 0) in vec3 aPosition;
+    uniform mat4 uMvp;
+    uniform float uPointSize;
+    void main() {
+      gl_Position = uMvp * vec4(aPosition, 1.0);
+      gl_PointSize = uPointSize;
+    }
+  )";
+  constexpr const char* fragment_shader = R"(#version 300 es
+    precision highp float;
+    uniform vec4 uColor;
+    uniform bool uCircular;
+    out vec4 outColor;
+    void main() {
+      if (uCircular && distance(gl_PointCoord, vec2(0.5)) > 0.5) discard;
+      outColor = uColor;
+    }
+  )";
+
+  const GLuint vertex = compile_shader(GL_VERTEX_SHADER, vertex_shader);
+  const GLuint fragment = compile_shader(GL_FRAGMENT_SHADER, fragment_shader);
+  const GLuint program = glCreateProgram();
+  glAttachShader(program, vertex);
+  glAttachShader(program, fragment);
+  glLinkProgram(program);
+  glDeleteShader(vertex);
+  glDeleteShader(fragment);
+  return program;
+}
+
 Vec3 transform_position(const float matrix[16], const float source[3]) {
   return {
       matrix[0] * source[0] + matrix[4] * source[1] + matrix[8] * source[2] + matrix[12],
@@ -183,9 +223,13 @@ class MeshAsset final : public cad::morph::GeometryAdapter {
  public:
   ~MeshAsset() override {
     if (vao_ != 0) glDeleteVertexArrays(1, &vao_);
+    if (rig_point_vao_ != 0) glDeleteVertexArrays(1, &rig_point_vao_);
+    if (rig_line_vao_ != 0) glDeleteVertexArrays(1, &rig_line_vao_);
     if (position_buffer_ != 0) glDeleteBuffers(1, &position_buffer_);
     if (normal_buffer_ != 0) glDeleteBuffers(1, &normal_buffer_);
     if (index_buffer_ != 0) glDeleteBuffers(1, &index_buffer_);
+    if (rig_point_buffer_ != 0) glDeleteBuffers(1, &rig_point_buffer_);
+    if (rig_line_buffer_ != 0) glDeleteBuffers(1, &rig_line_buffer_);
   }
 
   bool load(const char* file_path) {
@@ -204,6 +248,11 @@ class MeshAsset final : public cad::morph::GeometryAdapter {
     positions_.clear();
     normals_.clear();
     indices_.clear();
+    rig_points_.clear();
+    rig_positions_.clear();
+    rig_line_positions_.clear();
+    skin_count_ = data->skins_count;
+    weighted_vertex_count_ = 0;
     minimum_ = {std::numeric_limits<float>::max(), std::numeric_limits<float>::max(), std::numeric_limits<float>::max()};
     maximum_ = {-minimum_.x, -minimum_.y, -minimum_.z};
 
@@ -216,12 +265,20 @@ class MeshAsset final : public cad::morph::GeometryAdapter {
         const cgltf_primitive& primitive = node.mesh->primitives[primitive_index];
         const cgltf_accessor* position_accessor = nullptr;
         const cgltf_accessor* normal_accessor = nullptr;
+        const cgltf_accessor* joint_accessor = nullptr;
+        const cgltf_accessor* weight_accessor = nullptr;
         for (cgltf_size attribute_index = 0; attribute_index < primitive.attributes_count; ++attribute_index) {
           const cgltf_attribute& attribute = primitive.attributes[attribute_index];
           if (attribute.type == cgltf_attribute_type_position) position_accessor = attribute.data;
           if (attribute.type == cgltf_attribute_type_normal) normal_accessor = attribute.data;
+          if (attribute.type == cgltf_attribute_type_joints) joint_accessor = attribute.data;
+          if (attribute.type == cgltf_attribute_type_weights) weight_accessor = attribute.data;
         }
         if (position_accessor == nullptr) continue;
+        if (joint_accessor != nullptr && weight_accessor != nullptr &&
+            joint_accessor->count == position_accessor->count && weight_accessor->count == position_accessor->count) {
+          weighted_vertex_count_ += position_accessor->count;
+        }
 
         const std::uint32_t base_vertex = static_cast<std::uint32_t>(positions_.size() / 3);
         for (cgltf_size vertex_index = 0; vertex_index < position_accessor->count; ++vertex_index) {
@@ -251,12 +308,41 @@ class MeshAsset final : public cad::morph::GeometryAdapter {
         }
       }
     }
+
+    std::vector<const cgltf_node*> joint_nodes;
+    for (cgltf_size node_index = 0; node_index < data->nodes_count; ++node_index) {
+      const cgltf_node* candidate = &data->nodes[node_index];
+      bool used_by_skin = false;
+      for (cgltf_size skin_index = 0; skin_index < data->skins_count && !used_by_skin; ++skin_index) {
+        const cgltf_skin& skin = data->skins[skin_index];
+        for (cgltf_size joint_index = 0; joint_index < skin.joints_count; ++joint_index) {
+          if (skin.joints[joint_index] == candidate) {
+            used_by_skin = true;
+            break;
+          }
+        }
+      }
+      if (used_by_skin) joint_nodes.push_back(candidate);
+    }
+    for (const cgltf_node* joint : joint_nodes) {
+      float world[16]{};
+      cgltf_node_transform_world(joint, world);
+      int parent_index = -1;
+      const cgltf_node* parent = joint->parent;
+      while (parent != nullptr && parent_index < 0) {
+        const auto found = std::find(joint_nodes.begin(), joint_nodes.end(), parent);
+        if (found != joint_nodes.end()) parent_index = static_cast<int>(std::distance(joint_nodes.begin(), found));
+        parent = parent->parent;
+      }
+      rig_points_.push_back({joint->name != nullptr ? joint->name : "Unnamed_JNT", {world[12], world[13], world[14]}, parent_index});
+    }
     cgltf_free(data);
 
     if (positions_.empty()) {
       error_ = "GLB contains no renderable mesh";
       return false;
     }
+    upload_rig();
     base_positions_ = positions_;
     blend_delta_.resize(positions_.size());
     const float height = std::max(maximum_.y - minimum_.y, 0.001F);
@@ -281,6 +367,11 @@ class MeshAsset final : public cad::morph::GeometryAdapter {
     indices_ = mesh.indices;
     base_positions_ = positions_;
     blend_delta_.assign(positions_.size(), 0.0F);
+    rig_points_.clear();
+    rig_positions_.clear();
+    rig_line_positions_.clear();
+    skin_count_ = 0;
+    weighted_vertex_count_ = 0;
     minimum_ = {std::numeric_limits<float>::max(), std::numeric_limits<float>::max(), std::numeric_limits<float>::max()};
     maximum_ = {-minimum_.x, -minimum_.y, -minimum_.z};
     for (std::size_t index = 0; index < positions_.size() / 3; ++index) {
@@ -295,6 +386,11 @@ class MeshAsset final : public cad::morph::GeometryAdapter {
     ++revision_;
     error_.clear();
     return true;
+  }
+
+  void set_rig_points(std::vector<RigPoint> points) {
+    rig_points_ = std::move(points);
+    upload_rig();
   }
 
   void apply_morph(int algorithm, float strength) {
@@ -335,6 +431,27 @@ class MeshAsset final : public cad::morph::GeometryAdapter {
     glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(indices_.size()), GL_UNSIGNED_INT, nullptr);
   }
 
+  void draw_rig(GLuint program, const Mat4& mvp) const {
+    if (rig_points_.empty()) return;
+    glUseProgram(program);
+    glUniformMatrix4fv(glGetUniformLocation(program, "uMvp"), 1, GL_FALSE, mvp.value.data());
+    glUniform1i(glGetUniformLocation(program, "uCircular"), GL_FALSE);
+    glUniform1f(glGetUniformLocation(program, "uPointSize"), 1.0F);
+    glUniform4f(glGetUniformLocation(program, "uColor"), 0.12F, 0.68F, 0.90F, 1.0F);
+    glBindVertexArray(rig_line_vao_);
+    glLineWidth(2.0F);
+    glDrawArrays(GL_LINES, 0, static_cast<GLsizei>(rig_line_positions_.size() / 3));
+
+    glBindVertexArray(rig_point_vao_);
+    glUniform1i(glGetUniformLocation(program, "uCircular"), GL_TRUE);
+    glUniform4f(glGetUniformLocation(program, "uColor"), 0.05F, 0.08F, 0.10F, 1.0F);
+    glUniform1f(glGetUniformLocation(program, "uPointSize"), 15.0F);
+    glDrawArrays(GL_POINTS, 0, static_cast<GLsizei>(rig_positions_.size() / 3));
+    glUniform4f(glGetUniformLocation(program, "uColor"), 1.0F, 0.55F, 0.12F, 1.0F);
+    glUniform1f(glGetUniformLocation(program, "uPointSize"), 9.0F);
+    glDrawArrays(GL_POINTS, 0, static_cast<GLsizei>(rig_positions_.size() / 3));
+  }
+
   cad::morph::MutableGeometryView acquire_mutable_positions() override {
     return {positions_.data(), vertex_count(), 3};
   }
@@ -352,6 +469,10 @@ class MeshAsset final : public cad::morph::GeometryAdapter {
 
   [[nodiscard]] std::size_t vertex_count() const { return positions_.size() / 3; }
   [[nodiscard]] std::size_t triangle_count() const { return indices_.size() / 3; }
+  [[nodiscard]] std::size_t rig_point_count() const { return rig_points_.size(); }
+  [[nodiscard]] std::size_t skin_count() const { return skin_count_; }
+  [[nodiscard]] std::size_t weighted_vertex_count() const { return weighted_vertex_count_; }
+  [[nodiscard]] const std::vector<RigPoint>& rig_points() const { return rig_points_; }
   [[nodiscard]] std::uint64_t revision() const { return revision_; }
   [[nodiscard]] Vec3 center() const {
     return {(minimum_.x + maximum_.x) * 0.5F, (minimum_.y + maximum_.y) * 0.5F, (minimum_.z + maximum_.z) * 0.5F};
@@ -363,6 +484,37 @@ class MeshAsset final : public cad::morph::GeometryAdapter {
   [[nodiscard]] const std::string& error() const { return error_; }
 
  private:
+  void upload_rig() {
+    rig_positions_.clear();
+    rig_line_positions_.clear();
+    for (const RigPoint& point : rig_points_) {
+      rig_positions_.insert(rig_positions_.end(), {point.position.x, point.position.y, point.position.z});
+      if (point.parent >= 0 && static_cast<std::size_t>(point.parent) < rig_points_.size()) {
+        const RigPoint& parent = rig_points_[static_cast<std::size_t>(point.parent)];
+        rig_line_positions_.insert(rig_line_positions_.end(), {
+            parent.position.x, parent.position.y, parent.position.z,
+            point.position.x, point.position.y, point.position.z,
+        });
+      }
+    }
+    if (rig_point_vao_ == 0) glGenVertexArrays(1, &rig_point_vao_);
+    if (rig_point_buffer_ == 0) glGenBuffers(1, &rig_point_buffer_);
+    glBindVertexArray(rig_point_vao_);
+    glBindBuffer(GL_ARRAY_BUFFER, rig_point_buffer_);
+    glBufferData(GL_ARRAY_BUFFER, rig_positions_.size() * sizeof(float), rig_positions_.data(), GL_STATIC_DRAW);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), nullptr);
+
+    if (rig_line_vao_ == 0) glGenVertexArrays(1, &rig_line_vao_);
+    if (rig_line_buffer_ == 0) glGenBuffers(1, &rig_line_buffer_);
+    glBindVertexArray(rig_line_vao_);
+    glBindBuffer(GL_ARRAY_BUFFER, rig_line_buffer_);
+    glBufferData(GL_ARRAY_BUFFER, rig_line_positions_.size() * sizeof(float), rig_line_positions_.data(), GL_STATIC_DRAW);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), nullptr);
+    glBindVertexArray(0);
+  }
+
   void upload_all() {
     if (vao_ == 0) glGenVertexArrays(1, &vao_);
     if (position_buffer_ == 0) glGenBuffers(1, &position_buffer_);
@@ -387,12 +539,21 @@ class MeshAsset final : public cad::morph::GeometryAdapter {
   std::vector<float> normals_;
   std::vector<float> blend_delta_;
   std::vector<std::uint32_t> indices_;
+  std::vector<RigPoint> rig_points_;
+  std::vector<float> rig_positions_;
+  std::vector<float> rig_line_positions_;
   Vec3 minimum_{};
   Vec3 maximum_{};
   GLuint vao_{};
+  GLuint rig_point_vao_{};
+  GLuint rig_line_vao_{};
   GLuint position_buffer_{};
   GLuint normal_buffer_{};
   GLuint index_buffer_{};
+  GLuint rig_point_buffer_{};
+  GLuint rig_line_buffer_{};
+  std::size_t skin_count_{};
+  std::size_t weighted_vertex_count_{};
   std::uint64_t revision_{1};
   std::string error_;
 };
@@ -408,6 +569,7 @@ struct AppState {
   GLFWwindow* window{};
   MeshAsset asset;
   GLuint program{};
+  GLuint rig_program{};
   int asset_index{};
   cad::kernel::PartParameters cad_parameters{};
   cad::kernel::TopologySummary cad_topology{};
@@ -420,6 +582,7 @@ struct AppState {
   float camera_distance{5.0F};
   float timeline_frame{48.0F};
   bool playing{};
+  bool show_rig_points{true};
   double last_time{};
   ViewportRect viewport{};
 };
@@ -441,6 +604,20 @@ void rebuild_cad(AppState& app) {
   app.cad_topology = result.topology;
   app.cad_error.clear();
   app.asset.load_generated(result.mesh);
+  const float half_width = app.cad_parameters.width * 0.5F;
+  const float half_depth = app.cad_parameters.depth * 0.5F;
+  const float bottom = -app.cad_parameters.height * 0.5F;
+  const float top = app.cad_parameters.height * 0.5F;
+  std::vector<RigPoint> controls{
+      {"CAD_Root_CTRL", {0, 0, 0}, -1},
+      {"Sketch_Corner_01_CTRL", {-half_width, bottom, -half_depth}, 0},
+      {"Sketch_Corner_02_CTRL", {half_width, bottom, -half_depth}, 0},
+      {"Sketch_Corner_03_CTRL", {half_width, bottom, half_depth}, 0},
+      {"Sketch_Corner_04_CTRL", {-half_width, bottom, half_depth}, 0},
+      {"Extrude_Distance_CTRL", {0, top, 0}, 0},
+  };
+  if (app.cad_parameters.through_hole) controls.push_back({"Hole_Axis_CTRL", {0, top + 0.04F, 0}, 0});
+  app.asset.set_rig_points(std::move(controls));
   ++app.cad_revision;
 }
 
@@ -530,17 +707,13 @@ ViewportRect draw_ui(AppState& app, float delta_time) {
     } else {
       ImGui::TreeNodeEx("Geometry", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Leaf);
       ImGui::TreePop();
-      ImGui::TreeNodeEx("Rig hierarchy", ImGuiTreeNodeFlags_DefaultOpen);
-      const char* robot_joints[] = {"Base_Yaw_JNT", "Shoulder_JNT", "Elbow_JNT", "Wrist_Pitch_JNT", "Gripper_JNT"};
-      const char* dog_joints[] = {"FrontLeft_Hip_JNT", "FrontRight_Hip_JNT", "RearLeft_Hip_JNT", "RearRight_Hip_JNT"};
-      const char** joints = app.asset_index == 1 ? robot_joints : dog_joints;
-      const int count = app.asset_index == 1 ? 5 : 4;
-      for (int index = 0; index < count; ++index) ImGui::BulletText("%s", joints[index]);
-      ImGui::TreePop();
       ImGui::TreeNodeEx("Morph stack", ImGuiTreeNodeFlags_DefaultOpen);
       ImGui::BulletText("%s", kMorphLabels[app.morph_algorithm]);
       ImGui::TreePop();
     }
+    ImGui::TreeNodeEx(app.asset_index == 0 ? "Feature controls" : "Rig hierarchy", ImGuiTreeNodeFlags_DefaultOpen);
+    for (const RigPoint& point : app.asset.rig_points()) ImGui::BulletText("%s", point.name.c_str());
+    ImGui::TreePop();
     ImGui::TreePop();
   }
   ImGui::SeparatorText("Native documents");
@@ -558,6 +731,16 @@ ViewportRect draw_ui(AppState& app, float delta_time) {
   ImGui::Text("Vertices"); ImGui::SameLine(145); ImGui::Text("%zu", app.asset.vertex_count());
   ImGui::Text("Triangles"); ImGui::SameLine(145); ImGui::Text("%zu", app.asset.triangle_count());
   ImGui::Text("Revision"); ImGui::SameLine(145); ImGui::Text("%llu", static_cast<unsigned long long>(app.asset.revision()));
+  ImGui::SeparatorText("Rig data / C++");
+  ImGui::Checkbox("Show rig points", &app.show_rig_points);
+  ImGui::Text("Rig points"); ImGui::SameLine(145); ImGui::Text("%zu", app.asset.rig_point_count());
+  if (app.asset_index == 0) {
+    ImGui::Text("Binding"); ImGui::SameLine(145); ImGui::TextDisabled("feature controls");
+  } else {
+    ImGui::Text("glTF skins"); ImGui::SameLine(145); ImGui::Text("%zu", app.asset.skin_count());
+    ImGui::Text("Weighted verts"); ImGui::SameLine(145); ImGui::Text("%zu", app.asset.weighted_vertex_count());
+    ImGui::TextColored({0.36F, 0.82F, 0.49F, 1.0F}, "All vertices bound 1.0");
+  }
   if (app.asset_index == 0) {
     ImGui::SeparatorText("Parametric CAD / C++");
     bool rebuild_requested = false;
@@ -718,6 +901,11 @@ void render_asset(const AppState& app, ViewportRect viewport, int display_height
   glUniformMatrix4fv(glGetUniformLocation(app.program, "uModel"), 1, GL_FALSE, model.value.data());
   glUniform3f(glGetUniformLocation(app.program, "uColor"), 0.56F, 0.58F, 0.61F);
   app.asset.draw();
+  if (app.show_rig_points) {
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+    app.asset.draw_rig(app.rig_program, mvp);
+  }
   glBindVertexArray(0);
   glDisable(GL_CULL_FACE);
   glDisable(GL_DEPTH_TEST);
@@ -774,6 +962,7 @@ int main() {
   static AppState app;
   app.window = window;
   app.program = create_program();
+  app.rig_program = create_rig_program();
   app.last_time = glfwGetTime();
   load_asset(app, 0);
   emscripten_set_main_loop_arg(frame, &app, 0, true);

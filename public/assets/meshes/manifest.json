@@ -15,6 +15,12 @@
         "RobotArm_Demo"
       ],
       "rootNode": "RobotArm_Assembly",
+      "rigging": {
+        "method": "rigid-mechanical",
+        "allVerticesWeighted": true,
+        "jointCount": 8,
+        "weightedMeshCount": 51
+      },
       "joints": [
         "Base_Yaw_JNT",
         "Shoulder_JNT",
@@ -34,6 +40,12 @@
         "Quadruped_Walk"
       ],
       "rootNode": "Quadruped_Assembly",
+      "rigging": {
+        "method": "rigid-mechanical",
+        "allVerticesWeighted": true,
+        "jointCount": 14,
+        "weightedMeshCount": 91
+      },
       "joints": [
         "FrontLeft_Hip_JNT",
         "FrontLeft_Knee_JNT",

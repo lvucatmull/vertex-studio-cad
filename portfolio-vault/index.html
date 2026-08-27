@@ -52,7 +52,7 @@
             <h1>CAD의 정밀도와 DCC의 움직임을<br />브라우저 안에 결합한다.</h1>
             <p class="lede">
               Vertex Studio는 C++ WebAssembly 기반 CAD 엔진, 직접 WebGL2 렌더러, Dear ImGui UI를 하나의 런타임에 결합한다.
-              현재 proof는 파라메트릭 스케치·Extrude·원통 Cut과 mesh morphing을 실제 C++에서 실행하며, 전체 B-Rep와 리깅은 단계적으로 확장한다.
+              현재 proof는 파라메트릭 스케치·Extrude·원통 Cut, mesh morphing, glTF skin 검증과 rig point 표시를 실제 C++에서 실행한다. 전체 B-Rep와 skeletal deformation 평가는 단계적으로 확장한다.
             </p>
             <div class="hero-actions">
               <a class="primary-action" href="/native-runtime/index.html">네이티브 WASM 실행</a>
@@ -426,11 +426,28 @@ flowchart LR
             <table>
               <thead><tr><th>Asset</th><th>구성</th><th>Animation</th><th>용도</th></tr></thead>
               <tbody>
-                <tr><th><a href="/assets/meshes/industrial-robot-arm-rigged.glb" download>Industrial Robot Arm GLB</a></th><td>51 mesh · 59 node · 7 joint</td><td><code>RobotArm_Demo</code></td><td>6축 arm, gripper rig, morph·picking fixture</td></tr>
-                <tr><th><a href="/assets/meshes/quadruped-robot-rigged.glb" download>Quadruped Robot GLB</a></th><td>91 mesh · 105 node · 12 joint</td><td><code>Quadruped_Walk</code></td><td>사족 rig, 보행 clip, 대형 vertex arena fixture</td></tr>
+                <tr><th><a href="/assets/meshes/industrial-robot-arm-rigged.glb" download>Industrial Robot Arm GLB</a></th><td>51 skinned mesh · 60 node · 8 rig point · 63,024 weighted vertex</td><td><code>RobotArm_Demo</code></td><td>6축 arm, gripper rig, morph·picking fixture</td></tr>
+                <tr><th><a href="/assets/meshes/quadruped-robot-rigged.glb" download>Quadruped Robot GLB</a></th><td>91 skinned mesh · 106 node · 14 rig point · 117,080 weighted vertex</td><td><code>Quadruped_Walk</code></td><td>사족 rig, 보행 clip, 대형 vertex arena fixture</td></tr>
               </tbody>
             </table>
           </div>
+          <figure class="diagram-card" id="skin-contract">
+            <figcaption><span>Mechanical skin contract</span><strong>각 polygon 정점은 소유 joint 하나에 1.0으로 결속되고 C++ runtime이 같은 GLB에서 rig overlay를 추출한다.</strong></figcaption>
+            <pre class="mermaid">
+flowchart LR
+  PART["Mechanical part mesh"] --> OWNER["Owning joint"]
+  OWNER --> J["JOINTS_0 · index"]
+  OWNER --> W["WEIGHTS_0 · 1.0"]
+  J --> SKIN["glTF skin"]
+  W --> SKIN
+  SKIN --> WASM["cgltf / C++ WASM"]
+  WASM --> ARENA["C++ vertex arena"]
+  WASM --> RIG["Rig points + bone lines"]
+  ARENA --> GL["Direct WebGL2"]
+  RIG --> GL
+            </pre>
+            <p class="diagram-summary"><strong>검증 규칙:</strong> 모든 primitive가 POSITION·JOINTS_0·WEIGHTS_0를 함께 가져야 하고, 각 정점의 weight 합은 1이어야 한다. CAD 파트는 스킨 대신 sketch corner, extrude distance, hole axis를 feature control로 표시한다.</p>
+          </figure>
           <div class="hero-actions"><a class="primary-action" href="/native-runtime/index.html">파라메트릭 CAD와 두 rig asset 실행</a></div>
 
           <figure class="diagram-card">

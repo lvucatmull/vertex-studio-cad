@@ -21,11 +21,11 @@
 
 ## 메시 자산
 
-- `industrial-robot-arm-rigged.glb` — 7개 관절 node와 `RobotArm_Demo` clip
-- `quadruped-robot-rigged.glb` — 12개 다리 관절 node와 `Quadruped_Walk` clip
-- `manifest.json` — 좌표계, 단위, root node, joint 이름, animation clip 목록
+- `industrial-robot-arm-rigged.glb` — 8개 rig point, 51개 skin, 63,024개 weighted vertex와 `RobotArm_Demo` clip
+- `quadruped-robot-rigged.glb` — 14개 rig point, 91개 skin, 117,080개 weighted vertex와 `Quadruped_Walk` clip
+- `manifest.json` — 좌표계, 단위, root node, joint 이름, animation clip, skinning 방식과 weighted mesh 수
 
-두 GLB는 원본 레퍼런스를 바탕으로 새로 만든 프로젝트 고유 메시이며, 제조용 정밀 B-Rep가 아닌 리깅·모핑·렌더링 검증용 polygon asset입니다.
+두 GLB는 원본 레퍼런스를 바탕으로 새로 만든 프로젝트 고유 메시이며, 제조용 정밀 B-Rep가 아닌 리깅·모핑·렌더링 검증용 polygon asset입니다. 모든 primitive에 glTF `JOINTS_0`와 `WEIGHTS_0`가 있고, 기계 부품이 고무처럼 휘지 않도록 각 정점은 소유 joint 하나에 weight 1.0으로 결속합니다. `npm run test:meshes`는 모든 정점의 weight 합이 1인지 바이너리 accessor까지 읽어 검증합니다.
 
 ## 네이티브 WASM 런타임
 
@@ -33,7 +33,7 @@
 
 - `native/include/cad_kernel.hpp`, `native/src/cad_kernel.cpp` — rectangle sketch → extrusion → cylindrical through-hole cut, topology summary, tessellation
 - `native/include/morph_library.hpp`, `native/src/morph_library.cpp` — linear blend shape, RBF, lattice FFD
-- `native/src/main.cpp` — Dear ImGui, cgltf GLB loader, C++ mesh arena, direct WebGL2 renderer
+- `native/src/main.cpp` — Dear ImGui, cgltf skin·GLB loader, C++ mesh arena, rig point/bone overlay, direct WebGL2 renderer
 - `native/shell.html` — canvas와 Emscripten bootstrap만 제공하는 최소 HTML shell
 - `public/native-runtime/` — 생성된 `index.wasm`, loader `index.js`, preload asset pack `index.data`, 실행 HTML
 
@@ -56,6 +56,7 @@ npm run dev
 npm run build
 npm run test:cad
 npm run test:morph
+npm run test:meshes
 npm run test:sites
 ```
 

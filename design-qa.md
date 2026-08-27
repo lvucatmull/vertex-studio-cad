@@ -39,8 +39,8 @@
 ## 문서·다이어그램 검증
 
 - 교육 문서 chapter: 12개
-- Mermaid source-backed diagram: 11개
-- 브라우저 SVG 렌더 성공: 11 / 11
+- Mermaid source-backed diagram: 12개
+- 브라우저 SVG 렌더 성공: 12 / 12
 - 작은 화면에서도 목차와 다이어그램 렌더 유지
 
 ## Native WASM runtime QA
@@ -56,6 +56,10 @@
 - Boolean restore: cylindrical hole과 7 / 14 topology 복원, volume 11.825
 - Robot arm: 63,024 vertices / 25,892 triangles, 렌더 성공
 - Quadruped: 117,080 vertices / 51,172 triangles, C++ UI에서 전환 성공
+- CAD rig overlay: sketch corner 4개, root, extrude distance, hole axis를 합친 7개 feature control 표시
+- Robot arm skin: 51 / 51 mesh에 JOINTS_0·WEIGHTS_0, 8 rig point, 63,024 / 63,024 vertex weight 합 1.0
+- Quadruped skin: 91 / 91 mesh에 JOINTS_0·WEIGHTS_0, 14 rig point, 117,080 / 117,080 vertex weight 합 1.0
+- Rig viewport: 모든 모델에서 주황색 joint point와 청색 parent-child bone line 표시, Inspector 토글·수치 확인
 - Morph: linear blend, RBF handles, lattice FFD를 같은 WASM vertex arena에서 적용
 - Timeline: frame 48 → 69 재생, morph arena revision 1 → 69 갱신
 - 콘솔 error/warning: 0

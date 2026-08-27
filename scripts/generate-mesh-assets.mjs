@@ -69,15 +69,79 @@ function torus(name, radius, tube, material, { axis = "z", ...options } = {}) {
 }
 
 function jointGroup(name, axis, limits) {
-  const group = new THREE.Group();
+  const group = new THREE.Bone();
   group.name = name;
   group.userData = {
     nodeType: "joint",
+    rigPointId: name,
+    displayRadius: 0.08,
     axis,
     limitsDeg: { min: limits[0], max: limits[1] },
     riggable: true,
   };
   return group;
+}
+
+function addRigidSkinning(scene, rootBone) {
+  scene.updateMatrixWorld(true);
+  const bones = [];
+  rootBone.traverse((node) => {
+    if (node.isBone) bones.push(node);
+  });
+  const boneIndices = new Map(bones.map((bone, index) => [bone.uuid, index]));
+  const skeleton = new THREE.Skeleton(bones);
+  skeleton.calculateInverses();
+
+  const sourceMeshes = [];
+  scene.traverse((node) => {
+    if (node.isMesh && !node.isSkinnedMesh) sourceMeshes.push(node);
+  });
+
+  const geometryRoot = new THREE.Group();
+  geometryRoot.name = `${rootBone.name}_Skinned_Geometry`;
+  geometryRoot.userData = {
+    nodeType: "skin-container",
+    skinMethod: "rigid-mechanical",
+    allVerticesWeighted: true,
+  };
+  scene.add(geometryRoot);
+
+  for (const sourceMesh of sourceMeshes) {
+    let owner = sourceMesh.parent;
+    while (owner && !owner.isBone) owner = owner.parent;
+    owner ??= rootBone;
+    const ownerIndex = boneIndices.get(owner.uuid);
+    if (ownerIndex === undefined) throw new Error(`${sourceMesh.name}: no owning rig point`);
+
+    const geometry = sourceMesh.geometry.clone();
+    geometry.applyMatrix4(sourceMesh.matrixWorld);
+    const vertexCount = geometry.getAttribute("position").count;
+    const skinIndices = new Uint16Array(vertexCount * 4);
+    const skinWeights = new Float32Array(vertexCount * 4);
+    for (let vertex = 0; vertex < vertexCount; vertex += 1) {
+      skinIndices[vertex * 4] = ownerIndex;
+      skinWeights[vertex * 4] = 1;
+    }
+    geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(skinIndices, 4));
+    geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute(skinWeights, 4));
+
+    const skinnedMesh = new THREE.SkinnedMesh(geometry, sourceMesh.material);
+    skinnedMesh.name = sourceMesh.name;
+    skinnedMesh.userData = {
+      ...sourceMesh.userData,
+      owningRigPoint: owner.name,
+      skinMethod: "rigid-mechanical",
+      weightedVertexCount: vertexCount,
+    };
+    skinnedMesh.castShadow = sourceMesh.castShadow;
+    skinnedMesh.receiveShadow = sourceMesh.receiveShadow;
+    skinnedMesh.bind(skeleton, new THREE.Matrix4());
+    geometryRoot.add(skinnedMesh);
+    sourceMesh.removeFromParent();
+  }
+
+  scene.updateMatrixWorld(true);
+  return { jointCount: bones.length, weightedMeshCount: sourceMeshes.length };
 }
 
 function addJointHousing(parent, name, radius = 0.25, width = 0.22, axis = "z") {
@@ -121,9 +185,9 @@ function createRobotArm() {
   const scene = new THREE.Scene();
   scene.name = "Industrial_Robot_Arm_Asset";
 
-  const rootNode = new THREE.Group();
+  const rootNode = new THREE.Bone();
   rootNode.name = "RobotArm_Assembly";
-  rootNode.userData = { assetId: "robot-arm-v1", units: "meter", upAxis: "Y", kind: "articulated-assembly" };
+  rootNode.userData = { assetId: "robot-arm-v1", nodeType: "joint", rigPointId: "RobotArm_Assembly", units: "meter", upAxis: "Y", kind: "skinned-articulated-assembly" };
   scene.add(rootNode);
 
   rootNode.add(roundedBox("Base_Plate", [1.05, 0.16, 0.9], 0.08, materials.frame, { position: [0, 0.08, 0] }));
@@ -190,7 +254,7 @@ function createRobotArm() {
     quaternionTrack("Right_Gripper_JNT", new THREE.Vector3(0, 0, 1), times, [-0.18, -0.35, -0.05, -0.35, -0.18]),
   ]);
 
-  return { scene, animations: [clip] };
+  return { scene, animations: [clip], rigging: addRigidSkinning(scene, rootNode) };
 }
 
 function addLeg(body, prefix, x, z, front, phase) {
@@ -242,13 +306,14 @@ function createQuadruped() {
   const scene = new THREE.Scene();
   scene.name = "Quadruped_Robot_Asset";
 
-  const rootNode = new THREE.Group();
+  const rootNode = new THREE.Bone();
   rootNode.name = "Quadruped_Assembly";
-  rootNode.userData = { assetId: "quadruped-v1", units: "meter", upAxis: "Y", kind: "articulated-assembly" };
+  rootNode.userData = { assetId: "quadruped-v1", nodeType: "joint", rigPointId: "Quadruped_Assembly", units: "meter", upAxis: "Y", kind: "skinned-articulated-assembly" };
   scene.add(rootNode);
 
-  const body = new THREE.Group();
+  const body = new THREE.Bone();
   body.name = "Body_Root";
+  body.userData = { nodeType: "joint", rigPointId: "Body_Root", displayRadius: 0.1, riggable: true };
   body.position.y = 1.42;
   rootNode.add(body);
 
@@ -288,7 +353,11 @@ function createQuadruped() {
     0, 1.42, 0.16,
   ]));
 
-  return { scene, animations: [new THREE.AnimationClip("Quadruped_Walk", 2, tracks)] };
+  return {
+    scene,
+    animations: [new THREE.AnimationClip("Quadruped_Walk", 2, tracks)],
+    rigging: addRigidSkinning(scene, rootNode),
+  };
 }
 
 async function exportGlb(fileName, source) {
@@ -325,6 +394,7 @@ const manifest = {
       sourceDirection: "Concept option 1",
       animationClips: ["RobotArm_Demo"],
       rootNode: "RobotArm_Assembly",
+      rigging: { method: "rigid-mechanical", allVerticesWeighted: true, ...robotArm.rigging },
       joints: ["Base_Yaw_JNT", "Shoulder_JNT", "Elbow_JNT", "Wrist_Pitch_JNT", "Wrist_Roll_JNT", "Left_Gripper_JNT", "Right_Gripper_JNT"],
     },
     {
@@ -334,6 +404,7 @@ const manifest = {
       sourceDirection: "Concept option 2",
       animationClips: ["Quadruped_Walk"],
       rootNode: "Quadruped_Assembly",
+      rigging: { method: "rigid-mechanical", allVerticesWeighted: true, ...quadruped.rigging },
       joints: [
         "FrontLeft_Hip_JNT", "FrontLeft_Knee_JNT", "FrontLeft_Ankle_JNT",
         "FrontRight_Hip_JNT", "FrontRight_Knee_JNT", "FrontRight_Ankle_JNT",
