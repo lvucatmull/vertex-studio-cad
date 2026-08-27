@@ -49,7 +49,10 @@
 - Browser path: 인앱 브라우저 사용, 별도 Playwright fallback 없음
 - Page identity: `Vertex Studio — Native WASM Runtime`
 - DOM fallback: runtime-ready 문구와 접근 가능한 application canvas 확인
-- Runtime: C++ WASM + Dear ImGui + 직접 WebGL2, 커스텀 JS scene/mesh 계층 없음
+- Runtime: C++ WASM + Dear ImGui + 직접 WebGPU, 커스텀 JS scene/mesh 계층 및 WebGL context 없음
+- GPU adapter: Apple / Metal 3, backendType `WebGPU`, validation error 0
+- Render graph: WGSL viewport·mesh·rig pipeline, `Depth24Plus`, 한 render pass에서 Dear ImGui까지 합성
+- Build guard: WebGPU canvas context 필수, WASM OpenGL import 검출 시 native build 실패
 - Parametric CAD: rectangle sketch 3.60 × 2.60 → 0.90 extrusion → radius 0.52 through-hole cut
 - Boolean suppress: 416 → 12 triangles, analytic topology 7 / 14 → 6 / 12 faces/edges, volume 7.659 → 8.424
 - Sketch edit: width 3.60 → 5.38, volume 8.424 → 12.589, topology revision 증가
@@ -61,11 +64,11 @@
 - Quadruped skin: 91 / 91 mesh에 JOINTS_0·WEIGHTS_0, 14 rig point, 117,080 / 117,080 vertex weight 합 1.0
 - Rig viewport: 모든 모델에서 주황색 joint point와 청색 parent-child bone line 표시, Inspector 토글·수치 확인
 - Morph: linear blend, RBF handles, lattice FFD를 같은 WASM vertex arena에서 적용
-- Timeline: frame 48 → 69 재생, morph arena revision 1 → 69 갱신
+- Timeline: robot arm frame 48 → 92 재생, morph arena revision 3 → 141 갱신
 - 콘솔 error/warning: 0
 - 증빙: `native-runtime-preview.png`, `native-quadruped-preview.png`
 
-GPU 경계의 “zero-copy”는 WASM → JS mesh clone 제거를 의미한다. CPU 메모리에서 GPU buffer로 가는 WebGL 업로드는 남는다. 현재 proof는 단일 position buffer 전체를 갱신하며, production 설계는 알고리즘이 기록한 dirty byte range만 전송하도록 확장한다.
+GPU 경계의 “zero-copy”는 WASM → JS mesh clone 제거를 의미한다. CPU 메모리에서 GPU buffer로 가는 WebGPU `queue.writeBuffer` 업로드는 남는다. 현재 proof는 단일 position buffer 전체를 갱신하며, production 설계는 알고리즘이 기록한 dirty byte range만 전송하도록 확장한다.
 
 ## 기술 검증
 

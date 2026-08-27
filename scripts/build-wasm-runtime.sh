@@ -39,26 +39,36 @@ mkdir -p "$OUTPUT_DIR"
   "$IMGUI_DIR/imgui_tables.cpp" \
   "$IMGUI_DIR/imgui_widgets.cpp" \
   "$IMGUI_DIR/backends/imgui_impl_glfw.cpp" \
-  "$IMGUI_DIR/backends/imgui_impl_opengl3.cpp" \
+  "$IMGUI_DIR/backends/imgui_impl_wgpu.cpp" \
   -I"$PROJECT_DIR/native/include" \
   -I"$IMGUI_DIR" \
   -I"$IMGUI_DIR/backends" \
   -I"$CGLTF_DIR" \
   -std=c++20 \
   -O3 \
-  -DIMGUI_IMPL_OPENGL_ES3 \
+  -DIMGUI_IMPL_WEBGPU_BACKEND_DAWN \
   -sUSE_GLFW=3 \
-  -sMIN_WEBGL_VERSION=2 \
-  -sMAX_WEBGL_VERSION=2 \
+  -sASYNCIFY=1 \
   -sALLOW_MEMORY_GROWTH=1 \
   -sINITIAL_MEMORY=268435456 \
   -sMAXIMUM_MEMORY=2147483648 \
   -sFILESYSTEM=1 \
   -sENVIRONMENT=web \
+  --use-port=emdawnwebgpu \
   --preload-file "$PROJECT_DIR/public/assets/meshes@/assets/meshes" \
   --shell-file "$PROJECT_DIR/native/shell.html" \
   -o "$OUTPUT_DIR/index.html"
 
 chmod 0644 "$OUTPUT_DIR"/index.html "$OUTPUT_DIR"/index.js "$OUTPUT_DIR"/index.wasm "$OUTPUT_DIR"/index.data
+
+if grep -Eq '[:,]_gl[A-Z]' "$OUTPUT_DIR/index.js"; then
+  echo "Unexpected OpenGL import found in the native runtime" >&2
+  exit 1
+fi
+
+if ! grep -q 'getContext("webgpu")' "$OUTPUT_DIR/index.js"; then
+  echo "WebGPU canvas context was not emitted by the Dawn port" >&2
+  exit 1
+fi
 
 echo "Built native runtime in $OUTPUT_DIR"

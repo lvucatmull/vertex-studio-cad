@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="C++ WebAssembly와 Dear ImGui로 구동되는 Vertex Studio 네이티브 CAD 런타임" />
+    <meta name="description" content="C++ WebAssembly, WebGPU와 Dear ImGui로 구동되는 Vertex Studio 네이티브 CAD 런타임" />
     <title>Vertex Studio — Native WASM Runtime</title>
     <style>
       html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #1b1d20; }
@@ -13,17 +13,24 @@
     </style>
   </head>
   <body>
-    <div id="loading">LOADING C++ / WEBASSEMBLY RUNTIME…</div>
+    <div id="loading">LOADING C++ / WEBGPU RUNTIME…</div>
     <p id="runtime-status" class="sr-only" aria-live="polite">C++ WebAssembly CAD runtime is loading.</p>
     <canvas id="canvas" tabindex="0" role="application" aria-label="Vertex Studio C++ WebAssembly CAD editor" oncontextmenu="event.preventDefault()"></canvas>
     <script>
       var Module = {
         canvas: document.getElementById("canvas"),
         onRuntimeInitialized: function () {
-          document.getElementById("loading").remove();
-          document.getElementById("runtime-status").textContent = "C++ WebAssembly CAD runtime is ready. Dear ImGui renders the editor directly to this canvas.";
+          document.getElementById("loading").textContent = "INITIALIZING WEBGPU DEVICE…";
+        },
+        onAbort: function (reason) {
+          document.getElementById("loading").textContent = "WEBGPU RUNTIME FAILED — " + reason;
+          document.getElementById("runtime-status").textContent = "WebGPU runtime initialization failed.";
         }
       };
+      if (!("gpu" in navigator)) {
+        document.getElementById("loading").textContent = "WEBGPU SUPPORT IS REQUIRED";
+        document.getElementById("runtime-status").textContent = "This CAD runtime requires a browser with WebGPU support.";
+      }
     </script>
     {{{ SCRIPT }}}
   </body>

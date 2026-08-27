@@ -1,6 +1,8 @@
-#include <GLES3/gl3.h>
 #include <GLFW/glfw3.h>
 #include <emscripten/emscripten.h>
+#include <emscripten/html5.h>
+#include <webgpu/webgpu.h>
+#include <webgpu/webgpu_cpp.h>
 
 #include <algorithm>
 #include <array>
@@ -18,8 +20,9 @@
 #include "cad_kernel.hpp"
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
-#include "imgui_impl_opengl3.h"
+#include "imgui_impl_wgpu.h"
 #include "morph_library.hpp"
+#include "webgpu_renderer.hpp"
 
 namespace {
 
@@ -114,95 +117,6 @@ Mat4 rotate_y(float angle) {
   return result;
 }
 
-GLuint compile_shader(GLenum type, const char* source) {
-  const GLuint shader = glCreateShader(type);
-  glShaderSource(shader, 1, &source, nullptr);
-  glCompileShader(shader);
-  GLint compiled = GL_FALSE;
-  glGetShaderiv(shader, GL_COMPILE_STATUS, &compiled);
-  if (compiled == GL_FALSE) {
-    char log[1024]{};
-    glGetShaderInfoLog(shader, sizeof(log), nullptr, log);
-    std::fprintf(stderr, "Shader compilation failed: %s\n", log);
-  }
-  return shader;
-}
-
-GLuint create_program() {
-  constexpr const char* vertex_shader = R"(#version 300 es
-    precision highp float;
-    layout(location = 0) in vec3 aPosition;
-    layout(location = 1) in vec3 aNormal;
-    uniform mat4 uMvp;
-    uniform mat4 uModel;
-    out vec3 vNormal;
-    out vec3 vWorld;
-    void main() {
-      vec4 world = uModel * vec4(aPosition, 1.0);
-      vWorld = world.xyz;
-      vNormal = normalize(mat3(uModel) * aNormal);
-      gl_Position = uMvp * vec4(aPosition, 1.0);
-    }
-  )";
-  constexpr const char* fragment_shader = R"(#version 300 es
-    precision highp float;
-    in vec3 vNormal;
-    in vec3 vWorld;
-    uniform vec3 uColor;
-    out vec4 outColor;
-    void main() {
-      vec3 light = normalize(vec3(0.45, 0.85, 0.35));
-      float diffuse = max(dot(normalize(vNormal), light), 0.0);
-      float rim = pow(1.0 - max(abs(vNormal.z), 0.0), 2.0);
-      vec3 color = uColor * (0.38 + diffuse * 0.62) + vec3(0.12) * rim;
-      outColor = vec4(color, 1.0);
-    }
-  )";
-
-  const GLuint vertex = compile_shader(GL_VERTEX_SHADER, vertex_shader);
-  const GLuint fragment = compile_shader(GL_FRAGMENT_SHADER, fragment_shader);
-  const GLuint program = glCreateProgram();
-  glAttachShader(program, vertex);
-  glAttachShader(program, fragment);
-  glLinkProgram(program);
-  glDeleteShader(vertex);
-  glDeleteShader(fragment);
-  return program;
-}
-
-GLuint create_rig_program() {
-  constexpr const char* vertex_shader = R"(#version 300 es
-    precision highp float;
-    layout(location = 0) in vec3 aPosition;
-    uniform mat4 uMvp;
-    uniform float uPointSize;
-    void main() {
-      gl_Position = uMvp * vec4(aPosition, 1.0);
-      gl_PointSize = uPointSize;
-    }
-  )";
-  constexpr const char* fragment_shader = R"(#version 300 es
-    precision highp float;
-    uniform vec4 uColor;
-    uniform bool uCircular;
-    out vec4 outColor;
-    void main() {
-      if (uCircular && distance(gl_PointCoord, vec2(0.5)) > 0.5) discard;
-      outColor = uColor;
-    }
-  )";
-
-  const GLuint vertex = compile_shader(GL_VERTEX_SHADER, vertex_shader);
-  const GLuint fragment = compile_shader(GL_FRAGMENT_SHADER, fragment_shader);
-  const GLuint program = glCreateProgram();
-  glAttachShader(program, vertex);
-  glAttachShader(program, fragment);
-  glLinkProgram(program);
-  glDeleteShader(vertex);
-  glDeleteShader(fragment);
-  return program;
-}
-
 Vec3 transform_position(const float matrix[16], const float source[3]) {
   return {
       matrix[0] * source[0] + matrix[4] * source[1] + matrix[8] * source[2] + matrix[12],
@@ -221,15 +135,9 @@ Vec3 transform_normal(const float matrix[16], const float source[3]) {
 
 class MeshAsset final : public cad::morph::GeometryAdapter {
  public:
-  ~MeshAsset() override {
-    if (vao_ != 0) glDeleteVertexArrays(1, &vao_);
-    if (rig_point_vao_ != 0) glDeleteVertexArrays(1, &rig_point_vao_);
-    if (rig_line_vao_ != 0) glDeleteVertexArrays(1, &rig_line_vao_);
-    if (position_buffer_ != 0) glDeleteBuffers(1, &position_buffer_);
-    if (normal_buffer_ != 0) glDeleteBuffers(1, &normal_buffer_);
-    if (index_buffer_ != 0) glDeleteBuffers(1, &index_buffer_);
-    if (rig_point_buffer_ != 0) glDeleteBuffers(1, &rig_point_buffer_);
-    if (rig_line_buffer_ != 0) glDeleteBuffers(1, &rig_line_buffer_);
+  void initialize(const wgpu::Device& device, const wgpu::Queue& queue) {
+    device_ = device;
+    queue_ = queue;
   }
 
   bool load(const char* file_path) {
@@ -249,7 +157,7 @@ class MeshAsset final : public cad::morph::GeometryAdapter {
     normals_.clear();
     indices_.clear();
     rig_points_.clear();
-    rig_positions_.clear();
+    rig_marker_positions_.clear();
     rig_line_positions_.clear();
     skin_count_ = data->skins_count;
     weighted_vertex_count_ = 0;
@@ -368,7 +276,7 @@ class MeshAsset final : public cad::morph::GeometryAdapter {
     base_positions_ = positions_;
     blend_delta_.assign(positions_.size(), 0.0F);
     rig_points_.clear();
-    rig_positions_.clear();
+    rig_marker_positions_.clear();
     rig_line_positions_.clear();
     skin_count_ = 0;
     weighted_vertex_count_ = 0;
@@ -421,36 +329,18 @@ class MeshAsset final : public cad::morph::GeometryAdapter {
       lattice.corner_delta[7] = {0.16F * strength, 0, -0.12F * strength};
       Library::lattice_ffd(base, destination, lattice);
     }
-    glBindBuffer(GL_ARRAY_BUFFER, position_buffer_);
-    glBufferSubData(GL_ARRAY_BUFFER, 0, positions_.size() * sizeof(float), positions_.data());
+    queue_.WriteBuffer(position_buffer_, 0, positions_.data(), positions_.size() * sizeof(float));
     ++revision_;
   }
 
-  void draw() const {
-    glBindVertexArray(vao_);
-    glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(indices_.size()), GL_UNSIGNED_INT, nullptr);
-  }
-
-  void draw_rig(GLuint program, const Mat4& mvp) const {
-    if (rig_points_.empty()) return;
-    glUseProgram(program);
-    glUniformMatrix4fv(glGetUniformLocation(program, "uMvp"), 1, GL_FALSE, mvp.value.data());
-    glUniform1i(glGetUniformLocation(program, "uCircular"), GL_FALSE);
-    glUniform1f(glGetUniformLocation(program, "uPointSize"), 1.0F);
-    glUniform4f(glGetUniformLocation(program, "uColor"), 0.12F, 0.68F, 0.90F, 1.0F);
-    glBindVertexArray(rig_line_vao_);
-    glLineWidth(2.0F);
-    glDrawArrays(GL_LINES, 0, static_cast<GLsizei>(rig_line_positions_.size() / 3));
-
-    glBindVertexArray(rig_point_vao_);
-    glUniform1i(glGetUniformLocation(program, "uCircular"), GL_TRUE);
-    glUniform4f(glGetUniformLocation(program, "uColor"), 0.05F, 0.08F, 0.10F, 1.0F);
-    glUniform1f(glGetUniformLocation(program, "uPointSize"), 15.0F);
-    glDrawArrays(GL_POINTS, 0, static_cast<GLsizei>(rig_positions_.size() / 3));
-    glUniform4f(glGetUniformLocation(program, "uColor"), 1.0F, 0.55F, 0.12F, 1.0F);
-    glUniform1f(glGetUniformLocation(program, "uPointSize"), 9.0F);
-    glDrawArrays(GL_POINTS, 0, static_cast<GLsizei>(rig_positions_.size() / 3));
-  }
+  [[nodiscard]] const wgpu::Buffer& position_buffer() const { return position_buffer_; }
+  [[nodiscard]] const wgpu::Buffer& normal_buffer() const { return normal_buffer_; }
+  [[nodiscard]] const wgpu::Buffer& index_buffer() const { return index_buffer_; }
+  [[nodiscard]] const wgpu::Buffer& rig_line_buffer() const { return rig_line_buffer_; }
+  [[nodiscard]] const wgpu::Buffer& rig_point_buffer() const { return rig_point_buffer_; }
+  [[nodiscard]] std::uint32_t index_count() const { return static_cast<std::uint32_t>(indices_.size()); }
+  [[nodiscard]] std::uint32_t rig_line_vertex_count() const { return static_cast<std::uint32_t>(rig_line_positions_.size() / 3); }
+  [[nodiscard]] std::uint32_t rig_point_vertex_count() const { return static_cast<std::uint32_t>(rig_marker_positions_.size() / 3); }
 
   cad::morph::MutableGeometryView acquire_mutable_positions() override {
     return {positions_.data(), vertex_count(), 3};
@@ -461,8 +351,7 @@ class MeshAsset final : public cad::morph::GeometryAdapter {
   }
 
   bool validate_and_commit() override {
-    glBindBuffer(GL_ARRAY_BUFFER, position_buffer_);
-    glBufferSubData(GL_ARRAY_BUFFER, 0, positions_.size() * sizeof(float), positions_.data());
+    queue_.WriteBuffer(position_buffer_, 0, positions_.data(), positions_.size() * sizeof(float));
     ++revision_;
     return true;
   }
@@ -485,10 +374,28 @@ class MeshAsset final : public cad::morph::GeometryAdapter {
 
  private:
   void upload_rig() {
-    rig_positions_.clear();
+    rig_marker_positions_.clear();
     rig_line_positions_.clear();
+    const float marker_radius = std::max(radius() * 0.035F, 0.025F);
+    constexpr std::array<std::array<int, 2>, 12> marker_edges{{
+        {0, 2}, {0, 3}, {0, 4}, {0, 5},
+        {1, 2}, {1, 3}, {1, 4}, {1, 5},
+        {2, 4}, {4, 3}, {3, 5}, {5, 2},
+    }};
     for (const RigPoint& point : rig_points_) {
-      rig_positions_.insert(rig_positions_.end(), {point.position.x, point.position.y, point.position.z});
+      const std::array<Vec3, 6> marker{{
+          {point.position.x, point.position.y + marker_radius, point.position.z},
+          {point.position.x, point.position.y - marker_radius, point.position.z},
+          {point.position.x + marker_radius, point.position.y, point.position.z},
+          {point.position.x - marker_radius, point.position.y, point.position.z},
+          {point.position.x, point.position.y, point.position.z + marker_radius},
+          {point.position.x, point.position.y, point.position.z - marker_radius},
+      }};
+      for (const auto& edge : marker_edges) {
+        const Vec3& a = marker[static_cast<std::size_t>(edge[0])];
+        const Vec3& b = marker[static_cast<std::size_t>(edge[1])];
+        rig_marker_positions_.insert(rig_marker_positions_.end(), {a.x, a.y, a.z, b.x, b.y, b.z});
+      }
       if (point.parent >= 0 && static_cast<std::size_t>(point.parent) < rig_points_.size()) {
         const RigPoint& parent = rig_points_[static_cast<std::size_t>(point.parent)];
         rig_line_positions_.insert(rig_line_positions_.end(), {
@@ -497,41 +404,24 @@ class MeshAsset final : public cad::morph::GeometryAdapter {
         });
       }
     }
-    if (rig_point_vao_ == 0) glGenVertexArrays(1, &rig_point_vao_);
-    if (rig_point_buffer_ == 0) glGenBuffers(1, &rig_point_buffer_);
-    glBindVertexArray(rig_point_vao_);
-    glBindBuffer(GL_ARRAY_BUFFER, rig_point_buffer_);
-    glBufferData(GL_ARRAY_BUFFER, rig_positions_.size() * sizeof(float), rig_positions_.data(), GL_STATIC_DRAW);
-    glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), nullptr);
-
-    if (rig_line_vao_ == 0) glGenVertexArrays(1, &rig_line_vao_);
-    if (rig_line_buffer_ == 0) glGenBuffers(1, &rig_line_buffer_);
-    glBindVertexArray(rig_line_vao_);
-    glBindBuffer(GL_ARRAY_BUFFER, rig_line_buffer_);
-    glBufferData(GL_ARRAY_BUFFER, rig_line_positions_.size() * sizeof(float), rig_line_positions_.data(), GL_STATIC_DRAW);
-    glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), nullptr);
-    glBindVertexArray(0);
+    rig_point_buffer_ = cad::gpu::create_buffer(
+        device_, queue_, "Rig point markers", wgpu::BufferUsage::Vertex,
+        rig_marker_positions_.data(), rig_marker_positions_.size() * sizeof(float));
+    rig_line_buffer_ = cad::gpu::create_buffer(
+        device_, queue_, "Rig bone lines", wgpu::BufferUsage::Vertex,
+        rig_line_positions_.data(), rig_line_positions_.size() * sizeof(float));
   }
 
   void upload_all() {
-    if (vao_ == 0) glGenVertexArrays(1, &vao_);
-    if (position_buffer_ == 0) glGenBuffers(1, &position_buffer_);
-    if (normal_buffer_ == 0) glGenBuffers(1, &normal_buffer_);
-    if (index_buffer_ == 0) glGenBuffers(1, &index_buffer_);
-    glBindVertexArray(vao_);
-    glBindBuffer(GL_ARRAY_BUFFER, position_buffer_);
-    glBufferData(GL_ARRAY_BUFFER, positions_.size() * sizeof(float), positions_.data(), GL_DYNAMIC_DRAW);
-    glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), nullptr);
-    glBindBuffer(GL_ARRAY_BUFFER, normal_buffer_);
-    glBufferData(GL_ARRAY_BUFFER, normals_.size() * sizeof(float), normals_.data(), GL_STATIC_DRAW);
-    glEnableVertexAttribArray(1);
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), nullptr);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, index_buffer_);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices_.size() * sizeof(std::uint32_t), indices_.data(), GL_STATIC_DRAW);
-    glBindVertexArray(0);
+    position_buffer_ = cad::gpu::create_buffer(
+        device_, queue_, "C++ vertex arena positions", wgpu::BufferUsage::Vertex,
+        positions_.data(), positions_.size() * sizeof(float));
+    normal_buffer_ = cad::gpu::create_buffer(
+        device_, queue_, "C++ vertex arena normals", wgpu::BufferUsage::Vertex,
+        normals_.data(), normals_.size() * sizeof(float));
+    index_buffer_ = cad::gpu::create_buffer(
+        device_, queue_, "C++ vertex arena indices", wgpu::BufferUsage::Index,
+        indices_.data(), indices_.size() * sizeof(std::uint32_t));
   }
 
   std::vector<float> base_positions_;
@@ -540,18 +430,17 @@ class MeshAsset final : public cad::morph::GeometryAdapter {
   std::vector<float> blend_delta_;
   std::vector<std::uint32_t> indices_;
   std::vector<RigPoint> rig_points_;
-  std::vector<float> rig_positions_;
+  std::vector<float> rig_marker_positions_;
   std::vector<float> rig_line_positions_;
   Vec3 minimum_{};
   Vec3 maximum_{};
-  GLuint vao_{};
-  GLuint rig_point_vao_{};
-  GLuint rig_line_vao_{};
-  GLuint position_buffer_{};
-  GLuint normal_buffer_{};
-  GLuint index_buffer_{};
-  GLuint rig_point_buffer_{};
-  GLuint rig_line_buffer_{};
+  wgpu::Device device_;
+  wgpu::Queue queue_;
+  wgpu::Buffer position_buffer_;
+  wgpu::Buffer normal_buffer_;
+  wgpu::Buffer index_buffer_;
+  wgpu::Buffer rig_point_buffer_;
+  wgpu::Buffer rig_line_buffer_;
   std::size_t skin_count_{};
   std::size_t weighted_vertex_count_{};
   std::uint64_t revision_{1};
@@ -567,9 +456,15 @@ struct ViewportRect {
 
 struct AppState {
   GLFWwindow* window{};
+  wgpu::Instance instance;
+  wgpu::Device device;
+  wgpu::Surface surface;
+  wgpu::Queue queue;
+  wgpu::SurfaceConfiguration surface_configuration{};
+  cad::gpu::WebGpuRenderer renderer;
   MeshAsset asset;
-  GLuint program{};
-  GLuint rig_program{};
+  int surface_width{1};
+  int surface_height{1};
   int asset_index{};
   cad::kernel::PartParameters cad_parameters{};
   cad::kernel::TopologySummary cad_topology{};
@@ -586,6 +481,102 @@ struct AppState {
   double last_time{};
   ViewportRect viewport{};
 };
+
+wgpu::Adapter request_adapter(wgpu::Instance& instance) {
+  wgpu::Adapter acquired_adapter;
+  wgpu::RequestAdapterOptions options{};
+  auto callback = [&](wgpu::RequestAdapterStatus status, wgpu::Adapter adapter, wgpu::StringView message) {
+    if (status != wgpu::RequestAdapterStatus::Success) {
+      std::fprintf(stderr, "WebGPU adapter request failed: %.*s\n", static_cast<int>(message.length), message.data);
+      return;
+    }
+    acquired_adapter = std::move(adapter);
+  };
+  const wgpu::Future future = instance.RequestAdapter(&options, wgpu::CallbackMode::WaitAnyOnly, callback);
+  const wgpu::WaitStatus wait_status = instance.WaitAny(future, UINT64_MAX);
+  if (wait_status != wgpu::WaitStatus::Success) std::fprintf(stderr, "WebGPU adapter wait failed\n");
+  return acquired_adapter;
+}
+
+wgpu::Device request_device(wgpu::Instance& instance, wgpu::Adapter& adapter) {
+  wgpu::DeviceDescriptor descriptor{};
+  descriptor.SetDeviceLostCallback(
+      wgpu::CallbackMode::AllowSpontaneous,
+      [](const wgpu::Device&, wgpu::DeviceLostReason reason, wgpu::StringView message) {
+        std::fprintf(stderr, "WebGPU device lost (%d): %.*s\n", static_cast<int>(reason), static_cast<int>(message.length), message.data);
+      });
+  descriptor.SetUncapturedErrorCallback(
+      [](const wgpu::Device&, wgpu::ErrorType type, wgpu::StringView message) {
+        std::fprintf(stderr, "WebGPU validation error (%d): %.*s\n", static_cast<int>(type), static_cast<int>(message.length), message.data);
+      });
+  wgpu::Device acquired_device;
+  auto callback = [&](wgpu::RequestDeviceStatus status, wgpu::Device device, wgpu::StringView message) {
+    if (status != wgpu::RequestDeviceStatus::Success) {
+      std::fprintf(stderr, "WebGPU device request failed: %.*s\n", static_cast<int>(message.length), message.data);
+      return;
+    }
+    acquired_device = std::move(device);
+  };
+  const wgpu::Future future = adapter.RequestDevice(&descriptor, wgpu::CallbackMode::WaitAnyOnly, callback);
+  const wgpu::WaitStatus wait_status = instance.WaitAny(future, UINT64_MAX);
+  if (wait_status != wgpu::WaitStatus::Success) std::fprintf(stderr, "WebGPU device wait failed\n");
+  return acquired_device;
+}
+
+bool initialize_webgpu(AppState& app, int width, int height) {
+  wgpu::InstanceDescriptor instance_descriptor{};
+  static constexpr wgpu::InstanceFeatureName timed_wait_any = wgpu::InstanceFeatureName::TimedWaitAny;
+  instance_descriptor.requiredFeatureCount = 1;
+  instance_descriptor.requiredFeatures = &timed_wait_any;
+  app.instance = wgpu::CreateInstance(&instance_descriptor);
+  if (!app.instance) return false;
+
+  wgpu::Adapter adapter = request_adapter(app.instance);
+  if (!adapter) return false;
+  ImGui_ImplWGPU_DebugPrintAdapterInfo(adapter.Get());
+  app.device = request_device(app.instance, adapter);
+  if (!app.device) return false;
+  app.queue = app.device.GetQueue();
+
+  wgpu::EmscriptenSurfaceSourceCanvasHTMLSelector canvas_source{};
+  canvas_source.selector = "#canvas";
+  wgpu::SurfaceDescriptor surface_descriptor{};
+  surface_descriptor.label = "Vertex Studio canvas surface";
+  surface_descriptor.nextInChain = &canvas_source;
+  app.surface = app.instance.CreateSurface(&surface_descriptor);
+  if (!app.surface) return false;
+
+  wgpu::SurfaceCapabilities capabilities{};
+  if (app.surface.GetCapabilities(adapter, &capabilities) != wgpu::Status::Success || capabilities.formatCount == 0) {
+    return false;
+  }
+  app.surface_configuration.device = app.device;
+  app.surface_configuration.format = capabilities.formats[0];
+  app.surface_configuration.usage = wgpu::TextureUsage::RenderAttachment;
+  app.surface_configuration.presentMode = wgpu::PresentMode::Fifo;
+  app.surface_configuration.alphaMode = wgpu::CompositeAlphaMode::Auto;
+  app.surface_configuration.width = std::max(1, width);
+  app.surface_configuration.height = std::max(1, height);
+  app.surface.Configure(&app.surface_configuration);
+  app.surface_width = std::max(1, width);
+  app.surface_height = std::max(1, height);
+  if (!app.renderer.initialize(app.device, app.queue, app.surface_configuration.format)) return false;
+  app.renderer.resize(app.surface_width, app.surface_height);
+  app.asset.initialize(app.device, app.queue);
+  return true;
+}
+
+void resize_surface(AppState& app, int width, int height) {
+  width = std::max(1, width);
+  height = std::max(1, height);
+  if (width == app.surface_width && height == app.surface_height) return;
+  app.surface_width = width;
+  app.surface_height = height;
+  app.surface_configuration.width = static_cast<std::uint32_t>(width);
+  app.surface_configuration.height = static_cast<std::uint32_t>(height);
+  app.surface.Configure(&app.surface_configuration);
+  app.renderer.resize(static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height));
+}
 
 const char* kAssetPaths[] = {
     "/assets/meshes/industrial-robot-arm-rigged.glb",
@@ -686,7 +677,7 @@ ViewportRect draw_ui(AppState& app, float delta_time) {
   if (ImGui::Button("Animate")) {}
   if (app.asset_index != 0) ImGui::PopStyleColor();
   ImGui::SameLine(io.DisplaySize.x - 330.0F);
-  ImGui::Text("WebGL2 direct | WASM heap | %.1f FPS", io.Framerate);
+  ImGui::Text("WebGPU direct | WASM heap | %.1f FPS", io.Framerate);
   ImGui::End();
 
   ImGui::SetNextWindowPos({0, top});
@@ -785,7 +776,7 @@ ViewportRect draw_ui(AppState& app, float delta_time) {
   ImGui::TextWrapped("CAD feature evaluation, tessellation, morphing and VBO upload consume the same C++-owned vertex arena.");
   ImGui::Spacing();
   ImGui::TextColored({0.36F, 0.82F, 0.49F, 1.0F}, "No JS mesh copy");
-  ImGui::TextDisabled("One required CPU -> GPU upload remains.");
+  ImGui::TextDisabled("One required WASM CPU -> WebGPU buffer upload remains.");
   ImGui::End();
 
   ImGui::SetNextWindowPos({left_width, top});
@@ -795,7 +786,7 @@ ViewportRect draw_ui(AppState& app, float delta_time) {
   ImGui::TextDisabled("Perspective  |  RMB orbit  |  Wheel zoom");
   ImVec2 viewport_position = ImGui::GetCursorScreenPos();
   ImVec2 viewport_size = ImGui::GetContentRegionAvail();
-  ImGui::InvisibleButton("DirectWebGLViewport", viewport_size, ImGuiButtonFlags_MouseButtonRight);
+  ImGui::InvisibleButton("DirectWebGPUViewport", viewport_size, ImGuiButtonFlags_MouseButtonRight);
   if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Right)) {
     app.camera_yaw += io.MouseDelta.x * 0.006F;
     app.camera_pitch = std::clamp(app.camera_pitch + io.MouseDelta.y * 0.006F, -1.25F, 1.25F);
@@ -853,7 +844,7 @@ ViewportRect draw_ui(AppState& app, float delta_time) {
   ImGui::Begin("Status", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
   ImGui::TextColored({0.36F, 0.82F, 0.49F, 1.0F}, "WASM READY");
   ImGui::SameLine(115); ImGui::TextDisabled("Dear ImGui / C++");
-  ImGui::SameLine(275); ImGui::TextDisabled("Direct WebGL2");
+  ImGui::SameLine(275); ImGui::TextDisabled("Direct WebGPU");
   ImGui::SameLine(415);
   if (app.asset_index == 0) {
     ImGui::TextDisabled("CAD topology revision %llu", static_cast<unsigned long long>(app.cad_revision));
@@ -871,17 +862,14 @@ ViewportRect draw_ui(AppState& app, float delta_time) {
   };
 }
 
-void render_asset(const AppState& app, ViewportRect viewport, int display_height) {
+void render_asset(const AppState& app, const wgpu::RenderPassEncoder& pass, ViewportRect viewport) {
   if (viewport.width <= 0 || viewport.height <= 0) return;
-  glEnable(GL_SCISSOR_TEST);
-  const int viewport_y = display_height - viewport.y - viewport.height;
-  glViewport(viewport.x, viewport_y, viewport.width, viewport.height);
-  glScissor(viewport.x, viewport_y, viewport.width, viewport.height);
-  glClearColor(0.84F, 0.85F, 0.86F, 1.0F);
-  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-  glDisable(GL_SCISSOR_TEST);
-  glEnable(GL_DEPTH_TEST);
-  glEnable(GL_CULL_FACE);
+  const cad::gpu::Viewport gpu_viewport{
+      static_cast<std::uint32_t>(std::clamp(viewport.x, 0, app.surface_width - 1)),
+      static_cast<std::uint32_t>(std::clamp(viewport.y, 0, app.surface_height - 1)),
+      static_cast<std::uint32_t>(std::clamp(viewport.width, 1, app.surface_width - std::clamp(viewport.x, 0, app.surface_width - 1))),
+      static_cast<std::uint32_t>(std::clamp(viewport.height, 1, app.surface_height - std::clamp(viewport.y, 0, app.surface_height - 1))),
+  };
 
   const Vec3 center = app.asset.center();
   const float cos_pitch = std::cos(app.camera_pitch);
@@ -896,19 +884,17 @@ void render_asset(const AppState& app, ViewportRect viewport, int display_height
   const Mat4 model = rotate_y(0.0F);
   const Mat4 mvp = multiply(projection, multiply(view, model));
 
-  glUseProgram(app.program);
-  glUniformMatrix4fv(glGetUniformLocation(app.program, "uMvp"), 1, GL_FALSE, mvp.value.data());
-  glUniformMatrix4fv(glGetUniformLocation(app.program, "uModel"), 1, GL_FALSE, model.value.data());
-  glUniform3f(glGetUniformLocation(app.program, "uColor"), 0.56F, 0.58F, 0.61F);
-  app.asset.draw();
+  app.renderer.prepare_scene(mvp.value, model.value, app.show_rig_points);
+  app.renderer.draw_background(pass, gpu_viewport);
+  app.renderer.draw_mesh(
+      pass, gpu_viewport,
+      app.asset.position_buffer(), app.asset.normal_buffer(), app.asset.index_buffer(), app.asset.index_count());
   if (app.show_rig_points) {
-    glDisable(GL_DEPTH_TEST);
-    glDisable(GL_CULL_FACE);
-    app.asset.draw_rig(app.rig_program, mvp);
+    app.renderer.draw_rig(
+        pass, gpu_viewport,
+        app.asset.rig_line_buffer(), app.asset.rig_line_vertex_count(),
+        app.asset.rig_point_buffer(), app.asset.rig_point_vertex_count());
   }
-  glBindVertexArray(0);
-  glDisable(GL_CULL_FACE);
-  glDisable(GL_DEPTH_TEST);
 }
 
 void frame(void* user_data) {
@@ -918,36 +904,84 @@ void frame(void* user_data) {
   app.last_time = now;
   glfwPollEvents();
 
-  ImGui_ImplOpenGL3_NewFrame();
+  ImGui_ImplWGPU_NewFrame();
   ImGui_ImplGlfw_NewFrame();
   ImGui::NewFrame();
   const ViewportRect viewport = draw_ui(app, delta_time);
+  ImGui::Render();
 
   int display_width = 0;
   int display_height = 0;
   glfwGetFramebufferSize(app.window, &display_width, &display_height);
-  glViewport(0, 0, display_width, display_height);
-  glClearColor(0.11F, 0.12F, 0.14F, 1.0F);
-  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-  render_asset(app, viewport, display_height);
+  if (display_width <= 0 || display_height <= 0) return;
+  resize_surface(app, display_width, display_height);
 
-  glViewport(0, 0, display_width, display_height);
-  ImGui::Render();
-  ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-  glfwSwapBuffers(app.window);
+  wgpu::SurfaceTexture surface_texture{};
+  app.surface.GetCurrentTexture(&surface_texture);
+  const auto surface_status = static_cast<WGPUSurfaceGetCurrentTextureStatus>(surface_texture.status);
+  if (ImGui_ImplWGPU_IsSurfaceStatusError(surface_status)) {
+    std::fprintf(stderr, "WebGPU surface acquisition failed: %d\n", static_cast<int>(surface_texture.status));
+    return;
+  }
+  if (ImGui_ImplWGPU_IsSurfaceStatusSubOptimal(surface_status)) {
+    app.surface.Configure(&app.surface_configuration);
+    return;
+  }
+
+  wgpu::TextureViewDescriptor view_descriptor{};
+  view_descriptor.format = app.surface_configuration.format;
+  view_descriptor.dimension = wgpu::TextureViewDimension::e2D;
+  view_descriptor.aspect = wgpu::TextureAspect::All;
+  wgpu::TextureView surface_view = surface_texture.texture.CreateView(&view_descriptor);
+  wgpu::RenderPassColorAttachment color_attachment{};
+  color_attachment.view = surface_view;
+  color_attachment.loadOp = wgpu::LoadOp::Clear;
+  color_attachment.storeOp = wgpu::StoreOp::Store;
+  color_attachment.clearValue = {0.11, 0.12, 0.14, 1.0};
+  wgpu::RenderPassDepthStencilAttachment depth_attachment{};
+  depth_attachment.view = app.renderer.depth_view();
+  depth_attachment.depthLoadOp = wgpu::LoadOp::Clear;
+  depth_attachment.depthStoreOp = wgpu::StoreOp::Store;
+  depth_attachment.depthClearValue = 1.0F;
+  depth_attachment.depthReadOnly = false;
+  depth_attachment.stencilLoadOp = wgpu::LoadOp::Undefined;
+  depth_attachment.stencilStoreOp = wgpu::StoreOp::Undefined;
+
+  wgpu::RenderPassDescriptor pass_descriptor{};
+  pass_descriptor.label = "Vertex Studio frame";
+  pass_descriptor.colorAttachmentCount = 1;
+  pass_descriptor.colorAttachments = &color_attachment;
+  pass_descriptor.depthStencilAttachment = &depth_attachment;
+  wgpu::CommandEncoderDescriptor encoder_descriptor{};
+  encoder_descriptor.label = "Vertex Studio command encoder";
+  wgpu::CommandEncoder encoder = app.device.CreateCommandEncoder(&encoder_descriptor);
+  wgpu::RenderPassEncoder pass = encoder.BeginRenderPass(&pass_descriptor);
+  render_asset(app, pass, viewport);
+  ImGui_ImplWGPU_RenderDrawData(ImGui::GetDrawData(), pass.Get());
+  pass.End();
+
+  wgpu::CommandBufferDescriptor command_buffer_descriptor{};
+  wgpu::CommandBuffer command_buffer = encoder.Finish(&command_buffer_descriptor);
+  app.queue.Submit(1, &command_buffer);
 }
 
 }  // namespace
 
 int main() {
   if (glfwInit() == GLFW_FALSE) return 1;
-  glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_ES_API);
-  glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-  glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
+  glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
   GLFWwindow* window = glfwCreateWindow(1440, 900, "Vertex Studio Native WASM", nullptr, nullptr);
   if (window == nullptr) return 2;
-  glfwMakeContextCurrent(window);
-  glfwSwapInterval(1);
+
+  static AppState app;
+  app.window = window;
+  int display_width = 0;
+  int display_height = 0;
+  glfwGetFramebufferSize(window, &display_width, &display_height);
+  if (!initialize_webgpu(app, display_width, display_height)) {
+    std::fprintf(stderr, "Unable to initialize WebGPU\n");
+    return 3;
+  }
 
   IMGUI_CHECKVERSION();
   ImGui::CreateContext();
@@ -955,16 +989,23 @@ int main() {
   io.IniFilename = nullptr;
   io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
   apply_technical_style();
-  ImGui_ImplGlfw_InitForOpenGL(window, true);
+  ImGui_ImplGlfw_InitForOther(window, true);
   ImGui_ImplGlfw_InstallEmscriptenCallbacks(window, "#canvas");
-  ImGui_ImplOpenGL3_Init("#version 300 es");
+  ImGui_ImplWGPU_InitInfo init_info{};
+  init_info.Device = app.device.Get();
+  init_info.NumFramesInFlight = 3;
+  init_info.RenderTargetFormat = static_cast<WGPUTextureFormat>(app.surface_configuration.format);
+  init_info.DepthStencilFormat = static_cast<WGPUTextureFormat>(cad::gpu::WebGpuRenderer::kDepthFormat);
+  if (!ImGui_ImplWGPU_Init(&init_info)) return 4;
 
-  static AppState app;
-  app.window = window;
-  app.program = create_program();
-  app.rig_program = create_rig_program();
   app.last_time = glfwGetTime();
   load_asset(app, 0);
+  EM_ASM({
+    const loading = document.getElementById("loading");
+    if (loading) loading.remove();
+    document.getElementById("runtime-status").textContent =
+        "C++ WebAssembly CAD runtime is ready. Dear ImGui and the CAD viewport render directly with WebGPU.";
+  });
   emscripten_set_main_loop_arg(frame, &app, 0, true);
   return 0;
 }

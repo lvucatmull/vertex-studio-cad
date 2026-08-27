@@ -12,9 +12,9 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 
 - The approved visual target is the third generated concept: a professional desktop CAD/DCC production workspace built around synchronized Perspective, Top, Front, and Side viewports.
 - The product combines precise CAD modeling with rigging, animation clips, keyframes, joint limits, and real-time playback.
-- Production runtime has no React/Three.js application layer. C++ WebAssembly owns CAD topology, scene evaluation, rigging, constraints, morphing, Dear ImGui UI, and direct WebGL2 rendering.
+- Production runtime has no React/Three.js application layer. C++ WebAssembly owns CAD topology, scene evaluation, rigging, constraints, morphing, Dear ImGui UI, and direct WebGPU rendering through Emscripten's Dawn port.
 - The React screen under `src/` is a UX wireframe only. The runtime proof is built from `native/` into `public/native-runtime/`.
-- Mesh data stays in a C++ vertex arena; direct GL uploads may copy CPU data to the GPU, but must not add a WASM-to-JS mesh copy.
+- Mesh data stays in a C++ vertex arena; direct WebGPU queue uploads may copy CPU data to GPU buffers, but must not add a WASM-to-JS mesh copy. Do not reintroduce WebGL as a production fallback unless explicitly requested.
 - Every polygon showcase asset must be an actual glTF skin: all primitives carry JOINTS_0 and WEIGHTS_0, every vertex is weighted, and mechanical parts use a rigid 1.0 binding to their owning joint. The native viewport must expose rig points and bone links for every showcase model; the procedural CAD part uses feature control points instead of a skeletal skin.
 - The native runtime must open on a genuinely computed CAD document, not an image or imported showcase mesh. The minimum proof is rectangle sketch → extrusion → cylindrical through-hole cut with live C++ topology/tessellation rebuilds.
 - Describe the in-repo kernel accurately as a lightweight parametric analytic-solid kernel. Do not call it a full OCCT-class B-Rep kernel until OCCT or an equivalent exact boundary-representation engine is actually integrated.

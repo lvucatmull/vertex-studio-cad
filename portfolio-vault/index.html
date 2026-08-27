@@ -51,7 +51,7 @@
             <p class="eyebrow">PORTFOLIO CASE STUDY · EDUCATIONAL ARCHITECTURE</p>
             <h1>CAD의 정밀도와 DCC의 움직임을<br />브라우저 안에 결합한다.</h1>
             <p class="lede">
-              Vertex Studio는 C++ WebAssembly 기반 CAD 엔진, 직접 WebGL2 렌더러, Dear ImGui UI를 하나의 런타임에 결합한다.
+              Vertex Studio는 C++ WebAssembly 기반 CAD 엔진, 직접 WebGPU 렌더러, Dear ImGui UI를 하나의 런타임에 결합한다.
               현재 proof는 파라메트릭 스케치·Extrude·원통 Cut, mesh morphing, glTF skin 검증과 rig point 표시를 실제 C++에서 실행한다. 전체 B-Rep와 skeletal deformation 평가는 단계적으로 확장한다.
             </p>
             <div class="hero-actions">
@@ -61,7 +61,7 @@
           </div>
           <dl class="hero-facts">
             <div><dt>Surface</dt><dd>Desktop web app</dd></div>
-            <div><dt>Renderer</dt><dd>C++ / WebGL2 direct</dd></div>
+            <div><dt>Renderer</dt><dd>C++ / WebGPU direct</dd></div>
             <div><dt>Geometry core</dt><dd>Parametric C++ / WASM</dd></div>
             <div><dt>Primary mode</dt><dd>Local-first</dd></div>
             <div><dt>Target frame</dt><dd>60 FPS viewport</dd></div>
@@ -156,7 +156,7 @@
           <div class="principle-grid">
             <article><span>01</span><h3>B-Rep is truth</h3><p>정확한 형상과 토폴로지는 C++ 문서가 소유한다. 화면용 메시, 리그 결과, 모핑 결과는 동일 문서 revision에서 파생된다.</p></article>
             <article><span>02</span><h3>Command, not mutation</h3><p>Dear ImGui에서 발생한 변경은 직렬화 가능한 C++ Command로 표현해 Undo/Redo, 협업, 리플레이의 공통 언어로 사용한다.</p></article>
-            <article><span>03</span><h3>One native runtime</h3><p>CAD, 리그, 모핑, 타임라인, UI와 WebGL2 렌더러를 같은 C++ WASM 모듈에 두고 JS 애플리케이션 상태를 만들지 않는다.</p></article>
+            <article><span>03</span><h3>One native runtime</h3><p>CAD, 리그, 모핑, 타임라인, UI와 WebGPU 렌더러를 같은 C++ WASM 모듈에 두고 JS 애플리케이션 상태를 만들지 않는다.</p></article>
             <article><span>04</span><h3>One vertex arena</h3><p>테셀레이션·모핑·렌더가 같은 WASM 메모리를 사용한다. 별도 JS mesh copy 없이 C++ 포인터로 GPU buffer를 갱신하며, production에서는 이를 dirty range로 좁힌다.</p></article>
             <article><span>05</span><h3>Local-first, server-verified</h3><p>편집은 오프라인에서도 동작하고 백엔드는 버전, 공유, 협업, 대형 변환과 장기 저장을 담당한다.</p></article>
             <article><span>06</span><h3>Deterministic evaluation</h3><p>동일 문서·명령·프레임은 동일 결과를 만들어야 테스트, 재생, 서버 검증이 가능하다.</p></article>
@@ -180,7 +180,7 @@ flowchart LR
     BOOT["Minimal bootstrap\ncanvas · wasm load"]
     RUNTIME["C++ WASM Runtime\nCAD · rig · morph · command"]
     UI["Dear ImGui\n패널 · 타임라인 · 입력"]
-    VIEW["Direct WebGL2 Renderer\nVBO · picking · camera"]
+    VIEW["Direct WebGPU Renderer\nWGSL · buffers · camera"]
     ARENA["WASM Linear Memory\nB-Rep · mesh arena · history"]
     LOCAL["Emscripten FS / IndexedDB\n스냅샷 · recovery"]
   end
@@ -197,7 +197,7 @@ flowchart LR
   BOOT -->|"Emscripten callbacks"| UI
   UI -->|"C++ command"| RUNTIME
   RUNTIME &lt;--> ARENA
-  VIEW -->|"glBufferSubData(ptr, dirty bytes)"| ARENA
+  ARENA -->|"queue.writeBuffer(ptr, dirty bytes)"| VIEW
   RUNTIME --> VIEW
   RUNTIME &lt;--> LOCAL
   RUNTIME &lt;-->|"Fetch / WebSocket C API"| API
@@ -219,7 +219,7 @@ flowchart LR
               <tbody>
                 <tr><th>Browser bootstrap</th><td>canvas reference, WASM loader</td><td>모듈 로딩, resize, 브라우저 lifecycle</td><td>scene·mesh·UI 상태 보관</td></tr>
                 <tr><th>Dear ImGui</th><td>선택, 패널, 툴, draft input</td><td>C++ 입력 해석, Command 생성, docking</td><td>브라우저 DOM component 생성</td></tr>
-                <tr><th>Direct renderer</th><td>VBO, IBO, shader, camera, picking</td><td>WebGL2 호출, dirty range 업로드, multi-view</td><td>JS BufferGeometry 생성</td></tr>
+                <tr><th>Direct renderer</th><td>vertex/index buffer, WGSL pipeline, camera, picking</td><td>WebGPU command encoding, dirty range 업로드, multi-view</td><td>JS GPU resource·BufferGeometry 생성</td></tr>
                 <tr><th>WASM engine</th><td>Document, B-Rep, mesh, rig, morph, animation</td><td>형상 연산, 평가, 테셀레이션, 검증</td><td>별도 JS application state 사용</td></tr>
                 <tr><th>Backend</th><td>project metadata, version, ACL</td><td>저장, 공유, 협업, 대형 작업</td><td>포인터 상호작용의 동기 경로</td></tr>
               </tbody>
@@ -245,7 +245,7 @@ flowchart TB
   CAD["CAD + Rig + Morph\nB-Rep · constraints · deformation"]
   ARENA["Mesh Arena\nbase · deformed · dirty ranges"]
   VPM["Viewport Manager\n4 cameras · picking"]
-  GL["Direct WebGL2\nVAO · VBO · shader"]
+  GL["Direct WebGPU\nWGSL · pipeline · bind group"]
   GPU[("GPU memory")]
   IDB[("Emscripten FS / IndexedDB")]
 
@@ -260,7 +260,7 @@ flowchart TB
   CMD --> IDB
   LOOP --> VPM
             </pre>
-            <p class="diagram-summary"><strong>핵심:</strong> `std::vector`/arena에 있는 vertex를 JS 객체로 바꾸지 않는다. C++ WebGL 호출이 같은 포인터와 dirty byte range를 직접 사용한다.</p>
+            <p class="diagram-summary"><strong>핵심:</strong> `std::vector`/arena에 있는 vertex를 JS 객체로 바꾸지 않는다. C++ WebGPU queue가 같은 포인터와 dirty byte range를 직접 사용한다.</p>
           </figure>
 
           <div class="two-column">
@@ -278,7 +278,7 @@ flowchart TB
               <ul>
                 <li><code>native/ui/</code> Dear ImGui 패널 배치와 입력 라우팅</li>
                 <li><code>native/commands/</code> Command schema와 Undo stack</li>
-                <li><code>native/render/</code> WebGL2 camera·picking·GPU resource</li>
+                <li><code>native/render/</code> WebGPU surface·WGSL pipeline·camera·picking·GPU resource</li>
                 <li><code>native/cad/</code> B-Rep, tessellation, feature graph</li>
                 <li><code>native/morph/</code> blend, RBF, FFD와 CAD adapter</li>
                 <li><code>native/persistence/</code> Emscripten FS snapshot과 복구</li>
@@ -295,7 +295,7 @@ sequenceDiagram
   participant BUS as C++ Command Bus
   participant CAD as CAD / Rig Evaluator
   participant A as WASM Mesh Arena
-  participant GL as Direct WebGL2
+  participant GL as Direct WebGPU
   participant P as C++ Persistence
 
   U->>UI: wrist controller drag
@@ -303,7 +303,7 @@ sequenceDiagram
     UI->>BUS: previewTransform(handle, matrix)
     BUS->>CAD: evaluatePreview()
     CAD->>A: write changed transforms / vertices
-    A->>GL: glBufferSubData(ptr, dirtyBytes)
+    A->>GL: queue.writeBuffer(ptr, dirtyBytes)
     GL-->>U: render synchronized 4 views
   end
   U->>UI: pointer up
@@ -351,7 +351,7 @@ struct EngineResult {
 
           <div class="insight-callout warning">
             <strong>중요한 선택</strong>
-            <p>OCCT 같은 B-Rep 커널은 정확한 CAD 문서의 원본으로 사용하고, C++ WebGL2 renderer는 테셀레이션 결과를 직접 그린다. 변형된 삼각형 메시를 제품의 최종 B-Rep 진실로 사용하지 않는다.</p>
+            <p>OCCT 같은 B-Rep 커널은 정확한 CAD 문서의 원본으로 사용하고, C++ WebGPU renderer는 테셀레이션 결과를 직접 그린다. 변형된 삼각형 메시를 제품의 최종 B-Rep 진실로 사용하지 않는다.</p>
           </div>
 
           <div class="insight-callout">
@@ -372,7 +372,7 @@ flowchart TB
   RIG["Rig Graph\njoint · parent space · IK"]
   MORPH["Morph Library\nblend · RBF · lattice FFD"]
   ARENA["Mesh Arena\nbase · deformed · dirty range"]
-  GL["Direct WebGL2\nVBO · IBO · picking"]
+  GL["Direct WebGPU\nWGSL · buffer · picking"]
   ANIM["Animation Engine\ncurve · clip · sampler"]
   IO["Import / Export\nSTEP · IGES · BREP · glTF"]
   SER["Serializer\nsnapshot · command log"]
@@ -393,7 +393,7 @@ flowchart TB
   DOC --> IO
   DOC --> SER
             </pre>
-            <p class="diagram-summary"><strong>평가 방향:</strong> 피처가 B-Rep을 만들고, 애니메이션이 리그와 모핑을 샘플링하며, 같은 mesh arena의 dirty range가 직접 WebGL2로 올라간다.</p>
+            <p class="diagram-summary"><strong>평가 방향:</strong> 피처가 B-Rep을 만들고, 애니메이션이 리그와 모핑을 샘플링하며, 같은 mesh arena의 dirty range가 WebGPU buffer로 직접 올라간다.</p>
           </figure>
 
           <figure class="diagram-card">
@@ -443,7 +443,7 @@ flowchart LR
   SKIN --> WASM["cgltf / C++ WASM"]
   WASM --> ARENA["C++ vertex arena"]
   WASM --> RIG["Rig points + bone lines"]
-  ARENA --> GL["Direct WebGL2"]
+  ARENA --> GL["Direct WebGPU"]
   RIG --> GL
             </pre>
             <p class="diagram-summary"><strong>검증 규칙:</strong> 모든 primitive가 POSITION·JOINTS_0·WEIGHTS_0를 함께 가져야 하고, 각 정점의 weight 합은 1이어야 한다. CAD 파트는 스킨 대신 sketch corner, extrude distance, hole axis를 feature control로 표시한다.</p>
@@ -458,7 +458,7 @@ sequenceDiagram
   participant K as CAD Kernel
   participant M as Morph Library
   participant A as WASM Mesh Arena
-  participant GL as C++ WebGL2 Calls
+  participant GL as C++ WebGPU Queue
   participant GPU as GPU Buffer
 
   UI->>K: execute(command)
@@ -466,12 +466,12 @@ sequenceDiagram
   K->>M: apply geometry view
   M->>A: update vertices in place
   A-->>GL: pointer + byte offset + dirty length
-  GL->>GPU: glBufferSubData(pointer, bytes)
+  GL->>GPU: queue.writeBuffer(pointer, bytes)
   GPU-->>UI: draw frame
   Note over A,GPU: JS BufferGeometry / ArrayBuffer clone 없음
   Note over GL,GPU: CPU → GPU upload은 필수이며 dirty range로 최소화
             </pre>
-            <p class="diagram-summary"><strong>정확한 의미:</strong> “zero-copy”는 JS 중간 복사를 제거한다는 뜻이다. WebGL 보안·드라이버 모델상 시스템 메모리에서 GPU buffer로 가는 업로드까지 제거하는 것은 아니다.</p>
+            <p class="diagram-summary"><strong>정확한 의미:</strong> “zero-copy”는 JS 중간 복사를 제거한다는 뜻이다. WebGPU 메모리 모델상 WASM CPU 메모리에서 GPU buffer로 가는 <code>queue.writeBuffer</code> 업로드까지 제거하는 것은 아니다.</p>
           </figure>
 
           <div class="two-column">
@@ -492,7 +492,7 @@ void upload_dirty_ranges(MeshArena&amp;);
               <h3>멀티스레드 전략</h3>
               <ul>
                 <li><strong>Tier A:</strong> single-thread WASM에서 ImGui·CAD·렌더를 순서대로 실행하는 기본 모드.</li>
-                <li><strong>Tier B:</strong> main runtime은 ImGui/WebGL2, pthread pool은 CAD·테셀레이션을 담당. COOP/COEP 필수.</li>
+                <li><strong>Tier B:</strong> main runtime은 ImGui/WebGPU command encoding, pthread pool은 CAD·테셀레이션을 담당. COOP/COEP 필수.</li>
                 <li><strong>Tier C:</strong> 서버 Job. 모바일·저사양·초대형 변환의 우회 경로.</li>
                 <li>빌드 시 single/threaded 두 번들을 만들고 capability로 선택한다.</li>
               </ul>
@@ -778,11 +778,12 @@ gantt
             <span>결정은 구현보다 오래 남기 때문에 이유와 포기한 대안을 기록한다.</span>
           </header>
           <div class="adr-list">
-            <details open><summary><span>ADR-001</span> UI와 렌더러까지 C++ WASM으로 통합한다.</summary><p><strong>결정:</strong> Dear ImGui, CAD kernel, morph library, 직접 WebGL2 renderer를 한 C++ runtime에 둔다. <strong>이유:</strong> scene과 mesh의 JS 복제를 없애고 native/wasm 코드 경로를 공유한다. <strong>대안:</strong> React + Three.js는 접근성에는 유리하지만 이 프로젝트의 memory ownership 목표와 충돌한다.</p></details>
+            <details open><summary><span>ADR-001</span> UI와 WebGPU 렌더러까지 C++ WASM으로 통합한다.</summary><p><strong>결정:</strong> Dear ImGui, CAD kernel, morph library, WGSL WebGPU renderer를 한 C++ runtime에 둔다. <strong>이유:</strong> scene과 mesh의 JS 복제를 없애고 명시적인 pipeline·bind group·command buffer로 native/wasm 코드 경로를 공유한다. <strong>대안:</strong> React + Three.js는 접근성에는 유리하지만 이 프로젝트의 memory ownership 목표와 충돌한다.</p></details>
             <details><summary><span>ADR-002</span> Mesh Arena는 안정된 C++ 포인터를 제공한다.</summary><p><strong>결정:</strong> tessellation과 morphing은 같은 arena를 수정하고 renderer는 dirty byte range만 GPU로 올린다. <strong>이유:</strong> 소유권과 수명주기를 명확히 하면서 WASM → JS 배열 복사를 제거한다.</p></details>
             <details><summary><span>ADR-003</span> 사용자 변경을 Command log로 남긴다.</summary><p><strong>결정:</strong> 모든 확정 편집은 schema-versioned command다. <strong>이유:</strong> Undo/Redo, autosave, collaboration, replay, server verification을 하나의 모델로 통합한다.</p></details>
             <details><summary><span>ADR-004</span> 협업은 기하학보다 늦게 도입한다.</summary><p><strong>결정:</strong> 초기 버전은 single geometry editor와 reviewer presence만 지원한다. <strong>이유:</strong> topology edit의 의미 충돌은 일반 CRDT만으로 해결되지 않는다.</p></details>
-            <details><summary><span>ADR-005</span> threaded WASM은 progressive enhancement다.</summary><p><strong>결정:</strong> single-thread native runtime이 기준이며 COOP/COEP와 SharedArrayBuffer가 가능할 때 CAD job용 pthread pool을 선택한다. ImGui와 WebGL2 호출은 main runtime thread가 소유한다.</p></details>
+            <details><summary><span>ADR-005</span> threaded WASM은 progressive enhancement다.</summary><p><strong>결정:</strong> single-thread native runtime이 기준이며 COOP/COEP와 SharedArrayBuffer가 가능할 때 CAD job용 pthread pool을 선택한다. ImGui와 WebGPU command encoding은 main runtime thread가 소유한다.</p></details>
+            <details><summary><span>ADR-006</span> production renderer는 WebGPU-only다.</summary><p><strong>결정:</strong> Emscripten의 Dawn WebGPU port와 Dear ImGui WebGPU backend를 사용하고 WebGL fallback은 두지 않는다. <strong>이유:</strong> renderer 경로를 하나로 유지하고 명시적인 GPU resource lifetime과 pipeline 모델을 포트폴리오의 핵심 역량으로 보여준다. <strong>영향:</strong> WebGPU 미지원 브라우저에는 기능 축소 대신 지원 필요 상태를 표시한다.</p></details>
           </div>
         </section>
 
@@ -794,9 +795,10 @@ gantt
           </header>
           <ol>
             <li><a href="https://dev.opencascade.org/doc/overview/html/index.html">Open CASCADE Technology — Overview</a><span>B-Rep, modeling algorithms, mesh, data exchange, OCAF.</span></li>
-            <li><a href="https://emscripten.org/docs/porting/multimedia_and_graphics/OpenGL-support.html">Emscripten — OpenGL support</a><span>WebGL에 직접 매핑되는 OpenGL ES 3 subset과 WebGL2 build flags.</span></li>
+            <li><a href="https://dawn.googlesource.com/dawn/+/refs/heads/main/src/emdawnwebgpu/README.md">Emscripten Dawn WebGPU</a><span>C/C++ WebGPU bindings, browser surface, command encoding과 WASM 빌드 port.</span></li>
+            <li><a href="https://gpuweb.github.io/gpuweb/">W3C GPU for the Web</a><span>WebGPU object model, pipeline, buffer, render pass 표준.</span></li>
             <li><a href="https://emscripten.org/docs/porting/pthreads.html">Emscripten — Pthreads support</a><span>SharedArrayBuffer, COOP/COEP, browser threading.</span></li>
-            <li><a href="https://github.com/ocornut/imgui/blob/master/docs/BACKENDS.md">Dear ImGui — Backends</a><span>Emscripten을 지원하는 GLFW/SDL + OpenGL/WebGL backend.</span></li>
+            <li><a href="https://github.com/ocornut/imgui/blob/master/docs/BACKENDS.md">Dear ImGui — Backends</a><span>Emscripten GLFW platform backend와 WebGPU renderer backend.</span></li>
             <li><a href="https://github.com/jkuhlmann/cgltf">cgltf — glTF 2.0 loader</a><span>C99 single-file GLB/glTF parser used by the native runtime.</span></li>
             <li><a href="https://mermaid.js.org/intro/syntax-reference">Mermaid — Syntax reference</a><span>이 문서의 source-backed 다이어그램 렌더러.</span></li>
           </ol>
