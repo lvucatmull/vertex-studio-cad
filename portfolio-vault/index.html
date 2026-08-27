@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="브라우저 기반 CAD·리깅·애니메이션 스튜디오의 제품 기획과 C++ WebAssembly 아키텍처 교육 문서" />
+    <title>Vertex Studio — Product & Architecture Vault</title>
+    <link rel="stylesheet" href="/portfolio-vault/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#content">본문으로 바로가기</a>
+
+    <header class="vault-header">
+      <div class="brand-lockup">
+        <span class="brand-mark">VS</span>
+        <div>
+          <strong>Vertex Studio</strong>
+          <span>Product & Architecture Vault</span>
+        </div>
+      </div>
+      <nav aria-label="상단 탐색">
+        <a href="/">Interactive wireframe</a>
+        <a href="#product">Product plan</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#delivery">Delivery</a>
+      </nav>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="vault-nav">목차</button>
+    </header>
+
+    <div class="vault-layout">
+      <aside class="vault-nav" id="vault-nav" aria-label="문서 목차">
+        <p class="nav-kicker">2026.08 · v0.1</p>
+        <a href="#overview" class="is-active">00. 개요</a>
+        <a href="#product">01. 제품 기획</a>
+        <a href="#principles">02. 설계 원칙</a>
+        <a href="#architecture">03. 전체 아키텍처</a>
+        <a href="#frontend">04. 프런트엔드</a>
+        <a href="#wasm">05. C++ WASM 엔진</a>
+        <a href="#backend">06. 백엔드</a>
+        <a href="#data">07. 데이터 모델</a>
+        <a href="#security">08. 보안·성능</a>
+        <a href="#testing">09. 테스트</a>
+        <a href="#delivery">10. 로드맵</a>
+        <a href="#decisions">11. ADR</a>
+        <a href="#references">12. 참고자료</a>
+      </aside>
+
+      <main id="content">
+        <section class="hero" id="overview">
+          <div class="hero-copy">
+            <p class="eyebrow">PORTFOLIO CASE STUDY · EDUCATIONAL ARCHITECTURE</p>
+            <h1>CAD의 정밀도와 DCC의 움직임을<br />브라우저 안에 결합한다.</h1>
+            <p class="lede">
+              Vertex Studio는 Three.js 기반 4분할 뷰포트와 C++ WebAssembly CAD 엔진을 결합해
+              모델링, 리깅, 키프레임 편집, 애니메이션 재생을 하나의 웹 작업대로 제공하는 제품 콘셉트다.
+            </p>
+            <div class="hero-actions">
+              <a class="primary-action" href="/">와이어프레임 열기</a>
+              <a class="secondary-action" href="#architecture">아키텍처부터 읽기</a>
+            </div>
+          </div>
+          <dl class="hero-facts">
+            <div><dt>Surface</dt><dd>Desktop web app</dd></div>
+            <div><dt>Renderer</dt><dd>Three.js</dd></div>
+            <div><dt>Geometry core</dt><dd>C++ / WASM</dd></div>
+            <div><dt>Primary mode</dt><dd>Local-first</dd></div>
+            <div><dt>Target frame</dt><dd>60 FPS viewport</dd></div>
+            <div><dt>Source date</dt><dd>2026-08-27</dd></div>
+          </dl>
+        </section>
+
+        <section class="chapter" id="product">
+          <header class="chapter-heading">
+            <p>01 · PRODUCT PLAN</p>
+            <h2>제품 기획</h2>
+            <span>범용 Maya 복제가 아니라, 정밀 기계 모델을 움직이는 웹 제작 환경을 목표로 한다.</span>
+          </header>
+
+          <div class="insight-callout">
+            <strong>한 문장 정의</strong>
+            <p>기계·로봇 모델을 브라우저에서 정밀하게 편집하고, 조인트를 연결하고, 키프레임으로 움직임을 검증하는 로컬 우선 CAD/DCC 스튜디오.</p>
+          </div>
+
+          <div class="two-column">
+            <article>
+              <h3>해결하려는 문제</h3>
+              <ul>
+                <li>전통 CAD는 정확하지만 리깅과 애니메이션 흐름이 분리되어 있다.</li>
+                <li>DCC 도구는 움직임에 강하지만 B-Rep 기반 형상 정밀도와 제조 데이터 교환이 약하다.</li>
+                <li>설치형 툴은 리뷰·교육·포트폴리오 공유에 진입 장벽이 있다.</li>
+                <li>브라우저 3D 데모는 많지만 Undo/Redo, 히스토리, 제약조건까지 갖춘 편집기는 드물다.</li>
+              </ul>
+            </article>
+            <article>
+              <h3>핵심 사용자</h3>
+              <dl class="persona-list">
+                <div><dt>Mechanical designer</dt><dd>STEP/IGES 모델을 불러와 조인트와 가동 범위를 검증한다.</dd></div>
+                <div><dt>Technical artist</dt><dd>계층, 컨트롤러, 키프레임과 클립을 구성한다.</dd></div>
+                <div><dt>Robotics engineer</dt><dd>링크 구조와 제한각을 시각적으로 점검한다.</dd></div>
+                <div><dt>Reviewer / learner</dt><dd>설치 없이 링크만으로 모델과 동작을 재생한다.</dd></div>
+              </dl>
+            </article>
+          </div>
+
+          <h3>핵심 사용자 여정</h3>
+          <div class="journey" role="list" aria-label="핵심 사용자 여정">
+            <article role="listitem"><span>01</span><strong>Import</strong><p>STEP·IGES·glTF를 읽고 단위와 좌표계를 정규화한다.</p></article>
+            <article role="listitem"><span>02</span><strong>Model</strong><p>B-Rep 피처를 편집하고 화면용 메시를 재생성한다.</p></article>
+            <article role="listitem"><span>03</span><strong>Rig</strong><p>조인트, 부모 공간, 제한각과 컨트롤러를 연결한다.</p></article>
+            <article role="listitem"><span>04</span><strong>Animate</strong><p>타임라인과 커브로 키프레임과 클립을 편집한다.</p></article>
+            <article role="listitem"><span>05</span><strong>Review</strong><p>4개 뷰를 동기화해 충돌과 동작 범위를 검증한다.</p></article>
+          </div>
+
+          <h3>범위와 우선순위</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>영역</th><th>P0 · Portfolio MVP</th><th>P1 · Beta</th><th>P2 · Production</th></tr></thead>
+              <tbody>
+                <tr><th>Modeling</th><td>기본 프리미티브, Transform, Boolean, Feature history</td><td>Sketch/Extrude, Fillet, Pattern</td><td>고급 서피스, Assembly constraint</td></tr>
+                <tr><th>Rigging</th><td>Joint hierarchy, parent, limits, controller</td><td>IK chain, skin weights</td><td>Constraint graph, retargeting</td></tr>
+                <tr><th>Animation</th><td>Timeline, keyframe, clip, playback</td><td>Graph editor, easing, layers</td><td>NLA, state machine, export</td></tr>
+                <tr><th>Files</th><td>로컬 프로젝트, JSON, glTF</td><td>STEP/IGES import, STL export</td><td>버전, 공유, 권한</td></tr>
+                <tr><th>Collaboration</th><td>읽기 전용 공유 링크</td><td>댓글과 presence</td><td>명령 단위 공동 편집</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="two-column">
+            <article>
+              <h3>성공 지표</h3>
+              <ul class="metric-list">
+                <li><strong>&lt; 5분</strong><span>첫 모델 import부터 첫 키프레임까지</span></li>
+                <li><strong>60 FPS</strong><span>중간 복잡도 조립체에서 조작 중 목표</span></li>
+                <li><strong>&lt; 100 ms</strong><span>일반 변형 명령의 체감 응답</span></li>
+                <li><strong>&gt; 99%</strong><span>Undo/Redo 명령 왕복 결정성</span></li>
+              </ul>
+            </article>
+            <article>
+              <h3>명시적 비목표</h3>
+              <ul>
+                <li>MVP에서 상용 Maya 전체 기능을 복제하지 않는다.</li>
+                <li>브라우저 메인 스레드에서 무거운 CAD 연산을 실행하지 않는다.</li>
+                <li>삼각형 메시를 CAD 원본 데이터의 진실로 취급하지 않는다.</li>
+                <li>초기 공동 편집에서 바이너리 메시를 실시간 동기화하지 않는다.</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <section class="chapter" id="principles">
+          <header class="chapter-heading">
+            <p>02 · DESIGN PRINCIPLES</p>
+            <h2>설계 원칙</h2>
+            <span>편집기의 복잡도는 경계를 명확하게 만들 때만 통제할 수 있다.</span>
+          </header>
+          <div class="principle-grid">
+            <article><span>01</span><h3>B-Rep is truth</h3><p>정확한 형상과 토폴로지는 C++ 문서가 소유한다. Three.js 메시와 BVH는 화면 표시와 선택을 위한 파생 데이터다.</p></article>
+            <article><span>02</span><h3>Command, not mutation</h3><p>사용자 변경은 모두 직렬화 가능한 Command로 표현해 Undo/Redo, 협업, 리플레이의 공통 언어로 사용한다.</p></article>
+            <article><span>03</span><h3>Main thread stays interactive</h3><p>React, 포인터 입력, 패널 배치만 메인 스레드에 둔다. 형상, 테셀레이션, 대형 import는 Worker의 WASM에서 실행한다.</p></article>
+            <article><span>04</span><h3>Handles cross the boundary</h3><p>JS와 C++ 사이에는 복잡한 객체 대신 정수 Handle과 평평한 TypedArray만 전달한다.</p></article>
+            <article><span>05</span><h3>Local-first, server-verified</h3><p>편집은 오프라인에서도 동작하고 백엔드는 버전, 공유, 협업, 대형 변환과 장기 저장을 담당한다.</p></article>
+            <article><span>06</span><h3>Deterministic evaluation</h3><p>동일 문서·명령·프레임은 동일 결과를 만들어야 테스트, 재생, 서버 검증이 가능하다.</p></article>
+          </div>
+        </section>
+
+        <section class="chapter" id="architecture">
+          <header class="chapter-heading">
+            <p>03 · SYSTEM ARCHITECTURE</p>
+            <h2>전체 아키텍처</h2>
+            <span>C4 Container 수준에서 브라우저, WASM, 백엔드의 책임을 먼저 분리한다.</span>
+          </header>
+
+          <figure class="diagram-card">
+            <figcaption><span>C4 · Container view</span><strong>사용자 명령은 브라우저에서 평가되고, 서버는 보존과 협업을 담당한다.</strong></figcaption>
+            <pre class="mermaid">
+flowchart LR
+  USER["3D Designer\n브라우저 사용자"]
+
+  subgraph BROWSER["Browser Application"]
+    UI["React Workspace\n패널 · 타임라인 · 명령"]
+    VIEW["Three.js Viewports\n렌더 · 선택 · 카메라"]
+    WORKER["CAD Worker\nC++ WebAssembly"]
+    LOCAL["IndexedDB\n로컬 프로젝트 · 스냅샷"]
+  end
+
+  subgraph CLOUD["Optional Cloud Platform"]
+    API["Project API\nAuth · metadata · version"]
+    COLLAB["Collaboration Gateway\nWebSocket · command log"]
+    JOBS["Geometry Job Workers\n변환 · 검증 · 썸네일"]
+    DB[("PostgreSQL")]
+    OBJ[("Object Storage")]
+  end
+
+  USER -->|"pointer · keyboard"| UI
+  UI -->|"serializable command"| WORKER
+  WORKER -->|"mesh buffers · results"| VIEW
+  UI &lt;--> VIEW
+  UI &lt;--> LOCAL
+  UI &lt;-->|"HTTPS / JSON"| API
+  UI &lt;-->|"WebSocket / commands"| COLLAB
+  API --> DB
+  API --> OBJ
+  API --> JOBS
+  JOBS --> OBJ
+  COLLAB --> DB
+            </pre>
+            <p class="diagram-summary"><strong>읽는 법:</strong> 굵은 제품 경계는 브라우저다. 편집 결과는 네트워크 왕복 없이 먼저 로컬에서 결정되고, 클라우드는 동기화 가능한 명령과 버전 스냅샷을 받는다.</p>
+            <p class="source-note">Source: proposed architecture · generated 2026-08-27 · 관계는 기획 단계의 설계 가정</p>
+          </figure>
+
+          <h3>책임 경계 요약</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>경계</th><th>소유 데이터</th><th>주요 책임</th><th>금지되는 책임</th></tr></thead>
+              <tbody>
+                <tr><th>React UI</th><td>선택, 패널, 툴, draft input</td><td>입력 해석, Command 생성, 접근성</td><td>B-Rep 직접 변경</td></tr>
+                <tr><th>Three.js</th><td>Object3D, GPU resource, camera</td><td>표시, picking, overlay, multi-view</td><td>CAD 원본 저장</td></tr>
+                <tr><th>WASM engine</th><td>Document, shape, rig, animation</td><td>형상 연산, 평가, 테셀레이션</td><td>DOM·React 상태 접근</td></tr>
+                <tr><th>Backend</th><td>project metadata, version, ACL</td><td>저장, 공유, 협업, 대형 작업</td><td>포인터 상호작용의 동기 경로</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="chapter" id="frontend">
+          <header class="chapter-heading">
+            <p>04 · FRONTEND</p>
+            <h2>프런트엔드 상세 설계</h2>
+            <span>한 화면에 네 개의 카메라가 있어도 문서 상태는 하나다.</span>
+          </header>
+
+          <figure class="diagram-card">
+            <figcaption><span>Module map</span><strong>UI 상태, 문서 명령, 렌더 상태를 별도 계층으로 관리한다.</strong></figcaption>
+            <pre class="mermaid">
+flowchart TB
+  SHELL["App Shell\nlayout · shortcuts · panels"]
+  STORE["UI Store\nselection · active tool · layout"]
+  CMD["Command Bus\nvalidate · execute · undo/redo"]
+  VPM["Viewport Manager\n4 cameras · controls · picking"]
+  TL["Timeline Controller\nframe · clips · auto-key"]
+  WC["WASM Client\nrequest id · handles · cancellation"]
+  CACHE["Derived Cache\nmesh · BVH · thumbnails"]
+  IDB[("IndexedDB")]
+  GPU["Three.js Renderer\nscene mirrors · GPU resources"]
+
+  SHELL --> STORE
+  SHELL --> CMD
+  SHELL --> VPM
+  SHELL --> TL
+  CMD --> WC
+  TL --> CMD
+  WC --> CACHE
+  CACHE --> GPU
+  VPM --> GPU
+  STORE --> VPM
+  CMD --> IDB
+  IDB --> CMD
+            </pre>
+            <p class="diagram-summary"><strong>핵심:</strong> React Store에는 가벼운 UI 상태만 둔다. 모델 자체를 Store에 복제하지 않고 `documentId`, `entityHandle`, `revision`으로 참조한다.</p>
+          </figure>
+
+          <div class="two-column">
+            <article>
+              <h3>상태 소유권</h3>
+              <ul>
+                <li><strong>UI state:</strong> 활성 뷰, 선택, 패널 크기, 현재 도구, hover.</li>
+                <li><strong>Document state:</strong> 형상, 계층, 리그, 키프레임, 피처 히스토리.</li>
+                <li><strong>Derived state:</strong> 삼각형 메시, BVH, outline, 썸네일.</li>
+                <li><strong>Server state:</strong> 버전 번호, 공유 권한, 협업 세션, 작업 상태.</li>
+              </ul>
+            </article>
+            <article>
+              <h3>권장 모듈</h3>
+              <ul>
+                <li><code>workspace/</code> 패널 배치와 단축키 라우팅</li>
+                <li><code>commands/</code> Command schema와 Undo stack</li>
+                <li><code>viewport/</code> 카메라·선택·오버레이·GPU 수명주기</li>
+                <li><code>engine-client/</code> Worker RPC와 Handle 관리</li>
+                <li><code>timeline/</code> 시간, 클립, 키프레임, 재생</li>
+                <li><code>persistence/</code> IndexedDB snapshot과 복구</li>
+              </ul>
+            </article>
+          </div>
+
+          <figure class="diagram-card">
+            <figcaption><span>Sequence</span><strong>드래그 중에는 미리보기, 포인터 해제 시에는 하나의 확정 명령을 남긴다.</strong></figcaption>
+            <pre class="mermaid">
+sequenceDiagram
+  actor U as User
+  participant UI as Transform Tool
+  participant BUS as Command Bus
+  participant W as CAD Worker
+  participant E as C++ Engine
+  participant V as Viewport Manager
+  participant P as Persistence
+
+  U->>UI: wrist controller drag
+  loop pointer move / preview
+    UI->>W: previewTransform(handle, matrix)
+    W->>E: evaluatePreview()
+    E-->>W: transforms + dirty mesh ranges
+    W-->>V: transferable buffers
+    V-->>U: render synchronized 4 views
+  end
+  U->>UI: pointer up
+  UI->>BUS: CommitTransform command
+  BUS->>W: execute(command, baseRevision)
+  W->>E: apply + validate + recompute
+  E-->>W: result + inverse command + revision
+  W-->>BUS: EngineResult
+  BUS->>P: append command + checkpoint policy
+  BUS-->>UI: committed / undo available
+            </pre>
+            <p class="diagram-summary"><strong>성능 포인트:</strong> 드래그 이벤트마다 Undo 항목을 만들지 않는다. Preview는 폐기 가능하고 Commit만 영속화된다.</p>
+          </figure>
+
+          <h3>Command 계약</h3>
+          <pre class="code-block"><code>type CadCommand = {
+  id: string;                 // idempotency key
+  documentId: string;
+  baseRevision: number;       // optimistic concurrency
+  actorId: string;
+  kind: "transform.commit" | "feature.boolean" | "rig.parent" | "animation.key.set";
+  targetHandles: number[];
+  payload: ArrayBuffer | JsonValue;
+  createdAt: string;
+};
+
+type EngineResult = {
+  commandId: string;
+  revision: number;
+  dirtyHandles: number[];
+  meshPackets: MeshPacket[];
+  inverse?: CadCommand;
+  diagnostics: Diagnostic[];
+};</code></pre>
+
+          <h3>4분할 뷰포트 동기화 규칙</h3>
+          <div class="decision-grid">
+            <article><strong>공유</strong><p>선택, 모델 revision, visibility, frame, 조인트 결과.</p></article>
+            <article><strong>뷰별 독립</strong><p>camera, zoom, grid plane, shading mode, active overlay.</p></article>
+            <article><strong>업데이트</strong><p>한 revision을 네 Scene Mirror가 함께 소비한 뒤 한 번에 화면 교체.</p></article>
+            <article><strong>Picking</strong><p>각 뷰의 raycast 결과를 stable entity handle로 역매핑.</p></article>
+          </div>
+        </section>
+
+        <section class="chapter" id="wasm">
+          <header class="chapter-heading">
+            <p>05 · C++ WEBASSEMBLY ENGINE</p>
+            <h2>C++ WASM 엔진 상세 설계</h2>
+            <span>브라우저에서 실행되지만, 책임은 네이티브 CAD 커널과 동일하게 유지한다.</span>
+          </header>
+
+          <div class="insight-callout warning">
+            <strong>중요한 선택</strong>
+            <p>OCCT 같은 B-Rep 커널은 정확한 CAD 문서의 원본으로 사용하고, Three.js는 테셀레이션 결과만 렌더한다. 메시 Boolean을 제품의 최종 형상 진실로 사용하지 않는다.</p>
+          </div>
+
+          <figure class="diagram-card">
+            <figcaption><span>Engine components</span><strong>문서·형상·리그·애니메이션을 같은 revision 그래프로 평가한다.</strong></figcaption>
+            <pre class="mermaid">
+flowchart TB
+  API["C ABI / Embind Facade\nhandle · command · buffer"]
+  DOC["Document Kernel\nrevision · entity registry · undo"]
+  FEAT["Feature Graph\nparametric dependencies"]
+  BREP["B-Rep Kernel\nshape · topology · boolean"]
+  MESH["Tessellator\nLOD · normals · edge ids"]
+  RIG["Rig Graph\njoint · parent space · IK"]
+  ANIM["Animation Engine\ncurve · clip · sampler"]
+  IO["Import / Export\nSTEP · IGES · BREP · glTF"]
+  SER["Serializer\nsnapshot · command log"]
+
+  API --> DOC
+  DOC --> FEAT
+  FEAT --> BREP
+  BREP --> MESH
+  DOC --> RIG
+  DOC --> ANIM
+  ANIM --> RIG
+  RIG --> MESH
+  DOC --> IO
+  DOC --> SER
+            </pre>
+            <p class="diagram-summary"><strong>평가 방향:</strong> 피처가 형상을 만들고, 애니메이션이 리그를 샘플링하며, 리그 결과가 화면용 변환과 필요 시 변형 메시를 갱신한다.</p>
+          </figure>
+
+          <figure class="diagram-card">
+            <figcaption><span>Memory boundary</span><strong>큰 배열은 복사보다 수명주기 관리가 더 중요하다.</strong></figcaption>
+            <pre class="mermaid">
+sequenceDiagram
+  participant JS as Worker JS
+  participant B as Binding Facade
+  participant H as WASM Heap
+  participant K as CAD Kernel
+  participant GL as Main thread / GPU
+
+  JS->>B: execute(command bytes)
+  B->>K: resolve handles + apply
+  K->>H: allocate MeshPacket
+  K-->>B: packetHandle, ptr, length, revision
+  B-->>JS: typed memory view metadata
+  JS->>JS: copy or transfer policy
+  JS-->>GL: ArrayBuffer + handle + revision
+  GL->>GL: update BufferGeometry ranges
+  GL-->>JS: release(packetHandle)
+  JS->>B: release
+  B->>H: free / return to pool
+            </pre>
+            <p class="diagram-summary"><strong>안전 규칙:</strong> Emscripten memory view는 raw pointer처럼 취급한다. Heap 성장이나 C++ 해제 이후 기존 TypedArray view를 재사용하지 않는다.</p>
+          </figure>
+
+          <div class="two-column">
+            <article>
+              <h3>공개 API 최소화</h3>
+              <pre class="code-block small"><code>Engine* engine_create(const EngineConfig*);
+DocumentHandle document_open(...);
+Result execute(CommandView);
+MeshPacketView mesh_packet(PacketHandle);
+void release_packet(PacketHandle);
+void document_close(DocumentHandle);
+void engine_destroy(Engine*);</code></pre>
+            </article>
+            <article>
+              <h3>멀티스레드 전략</h3>
+              <ul>
+                <li><strong>Tier A:</strong> Worker + single-thread WASM. 기본 호환 모드.</li>
+                <li><strong>Tier B:</strong> SharedArrayBuffer + pthreads. COOP/COEP 배포 헤더 필수.</li>
+                <li><strong>Tier C:</strong> 서버 Job. 모바일·저사양·초대형 변환의 우회 경로.</li>
+                <li>빌드 시 single/threaded 두 번들을 만들고 capability로 선택한다.</li>
+              </ul>
+            </article>
+          </div>
+
+          <h3>오류와 취소</h3>
+          <ul class="check-list">
+            <li>모든 장기 연산은 <code>requestId</code>, progress, cancel token을 가진다.</li>
+            <li>Boolean 실패는 문서를 파괴하지 않고 Diagnostic과 실패한 operand handle을 반환한다.</li>
+            <li>OOM 전에 memory budget을 검사하고 LOD/서버 job 대안을 제시한다.</li>
+            <li>Worker crash 시 마지막 checkpoint와 command log로 문서를 복구한다.</li>
+          </ul>
+        </section>
+
+        <section class="chapter" id="backend">
+          <header class="chapter-heading">
+            <p>06 · BACKEND</p>
+            <h2>백엔드 상세 설계</h2>
+            <span>백엔드는 편집 루프에 끼어들지 않고, 오래 남아야 하는 것과 여러 사람이 공유하는 것을 맡는다.</span>
+          </header>
+
+          <figure class="diagram-card">
+            <figcaption><span>Deployment topology</span><strong>API, collaboration, geometry job을 별도 확장 단위로 나눈다.</strong></figcaption>
+            <pre class="mermaid">
+flowchart TB
+  CDN["Static CDN\nReact · Three.js · WASM bundles"]
+  EDGE["Edge / API Gateway\nTLS · auth · rate limit"]
+  API["Project API\nTypeScript / Fastify"]
+  WS["Collaboration Gateway\nWebSocket"]
+  QUEUE["Job Queue\nRedis compatible"]
+  WORKER["Native Geometry Workers\nOCCT build"]
+  DB[("PostgreSQL\nmetadata · versions · ACL")]
+  OBJ[("Object Storage\nsource · snapshots · exports")]
+  OBS["Observability\nlogs · traces · metrics"]
+
+  CDN --> EDGE
+  EDGE --> API
+  EDGE --> WS
+  API --> DB
+  API --> OBJ
+  API --> QUEUE
+  QUEUE --> WORKER
+  WORKER --> OBJ
+  WORKER --> DB
+  WS --> DB
+  API --> OBS
+  WS --> OBS
+  WORKER --> OBS
+            </pre>
+            <p class="diagram-summary"><strong>확장 단위:</strong> 일반 API 트래픽과 CPU·메모리 집약적인 형상 변환 작업을 분리한다. Geometry Worker는 브라우저 WASM과 동일한 Command schema를 소비하되 네이티브 빌드를 사용한다.</p>
+          </figure>
+
+          <div class="two-column">
+            <article>
+              <h3>서비스 책임</h3>
+              <dl class="persona-list">
+                <div><dt>Project API</dt><dd>프로젝트, 버전, 공유 권한, 업로드 세션, job 조회.</dd></div>
+                <div><dt>Collaboration</dt><dd>presence, cursor, command ordering, revision conflict.</dd></div>
+                <div><dt>Geometry Worker</dt><dd>대형 import/export, 형상 검증, 썸네일, 서버 재현.</dd></div>
+                <div><dt>Storage</dt><dd>작은 메타데이터는 DB, 큰 원본과 snapshot은 object storage.</dd></div>
+              </dl>
+            </article>
+            <article>
+              <h3>동기화 전략</h3>
+              <ul>
+                <li>텍스트나 패널 상태가 아닌 <strong>도메인 Command</strong>를 동기화한다.</li>
+                <li>Raw mesh는 전송하지 않고 shape snapshot의 content hash만 공유한다.</li>
+                <li>같은 entity에 충돌한 명령은 revision 기반 재평가 후 사용자에게 표시한다.</li>
+                <li>협업 초기 버전은 한 명의 geometry editor + 다수 reviewer로 제한한다.</li>
+              </ul>
+            </article>
+          </div>
+
+          <h3>API 표면</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Method</th><th>Path</th><th>책임</th><th>멱등성</th></tr></thead>
+              <tbody>
+                <tr><td>POST</td><td><code>/v1/projects</code></td><td>프로젝트와 첫 revision 생성</td><td>Idempotency-Key</td></tr>
+                <tr><td>POST</td><td><code>/v1/projects/:id/uploads</code></td><td>직접 업로드 URL 발급</td><td>upload token</td></tr>
+                <tr><td>PUT</td><td><code>/v1/projects/:id/versions/:rev</code></td><td>snapshot과 command log 확정</td><td>revision key</td></tr>
+                <tr><td>POST</td><td><code>/v1/jobs</code></td><td>import/export/validate 작업 등록</td><td>content hash</td></tr>
+                <tr><td>GET</td><td><code>/v1/jobs/:id</code></td><td>진행률과 결과 조회</td><td>read only</td></tr>
+                <tr><td>WS</td><td><code>/v1/sessions/:id</code></td><td>presence와 command stream</td><td>sequence number</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="chapter" id="data">
+          <header class="chapter-heading">
+            <p>07 · DATA MODEL</p>
+            <h2>데이터 모델과 생명주기</h2>
+            <span>프로젝트 메타데이터와 대형 CAD 바이너리는 분리 저장한다.</span>
+          </header>
+
+          <figure class="diagram-card">
+            <figcaption><span>ERD</span><strong>Version은 immutable snapshot과 command 범위를 가리킨다.</strong></figcaption>
+            <pre class="mermaid">
+erDiagram
+  USER ||--o{ PROJECT_MEMBER : joins
+  PROJECT ||--o{ PROJECT_MEMBER : grants
+  PROJECT ||--o{ VERSION : contains
+  VERSION ||--o{ COMMAND : includes
+  VERSION ||--o{ ASSET : references
+  PROJECT ||--o{ COLLAB_SESSION : opens
+  COLLAB_SESSION ||--o{ PRESENCE : contains
+  PROJECT ||--o{ JOB : requests
+  JOB }o--o| ASSET : produces
+
+  PROJECT {
+    uuid id PK
+    string name
+    int head_revision
+    string unit
+  }
+  VERSION {
+    uuid id PK
+    uuid project_id FK
+    int revision
+    string snapshot_hash
+    timestamp created_at
+  }
+  COMMAND {
+    uuid id PK
+    uuid version_id FK
+    string kind
+    json payload
+    int sequence
+  }
+  ASSET {
+    uuid id PK
+    string content_hash
+    string object_key
+    string media_type
+  }
+  JOB {
+    uuid id PK
+    string kind
+    string status
+    int progress
+  }
+            </pre>
+            <p class="diagram-summary"><strong>저장 원칙:</strong> CAD snapshot은 content-addressed object로 저장하고 DB는 hash, 크기, 타입, revision 관계만 기록한다.</p>
+          </figure>
+
+          <figure class="diagram-card">
+            <figcaption><span>State machine</span><strong>문서 저장 상태를 UI가 추측하지 않고 명시적으로 모델링한다.</strong></figcaption>
+            <pre class="mermaid">
+stateDiagram-v2
+  [*] --> Loading
+  Loading --> Ready : snapshot + engine initialized
+  Loading --> Recovery : worker crash / invalid snapshot
+  Ready --> Previewing : pointer drag
+  Previewing --> Ready : cancel preview
+  Previewing --> Dirty : commit command
+  Dirty --> Saving : debounce or explicit save
+  Saving --> Synced : version accepted
+  Saving --> Conflict : base revision stale
+  Conflict --> Dirty : rebase succeeds
+  Conflict --> Recovery : manual resolution
+  Synced --> Dirty : next command
+  Recovery --> Ready : checkpoint restored
+  Recovery --> [*] : unrecoverable
+            </pre>
+            <p class="diagram-summary"><strong>UI 연결:</strong> 상태바는 Ready/Dirty/Saving/Synced/Conflict를 그대로 표시하고, 단순한 “Saved” 불리언으로 축약하지 않는다.</p>
+          </figure>
+        </section>
+
+        <section class="chapter" id="security">
+          <header class="chapter-heading">
+            <p>08 · QUALITY ATTRIBUTES</p>
+            <h2>보안·성능·복구 설계</h2>
+            <span>CAD 파일은 복잡한 입력이므로 일반 웹 업로드보다 보수적으로 다룬다.</span>
+          </header>
+          <div class="three-column">
+            <article><h3>Security</h3><ul><li>파일 크기·포맷·압축 비율 제한</li><li>Worker 격리와 memory budget</li><li>Signed URL 직접 업로드</li><li>CSP, COOP/COEP 정책 검증</li><li>서버 변환 Worker sandbox</li></ul></article>
+            <article><h3>Performance</h3><ul><li>UI frame budget 16.7 ms</li><li>포인터 이벤트 coalescing</li><li>dirty mesh range만 GPU 반영</li><li>LOD와 progressive tessellation</li><li>LRU derived cache</li></ul></article>
+            <article><h3>Recovery</h3><ul><li>Command log append first</li><li>주기적 IndexedDB checkpoint</li><li>Worker heartbeat</li><li>crash 후 deterministic replay</li><li>exportable recovery bundle</li></ul></article>
+          </div>
+          <h3>초기 성능 예산</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>항목</th><th>목표</th><th>측정 위치</th><th>초과 시 대응</th></tr></thead>
+              <tbody>
+                <tr><th>메인 스레드 입력</th><td>p95 &lt; 8 ms</td><td>PerformanceObserver</td><td>batching, Worker 이동</td></tr>
+                <tr><th>뷰포트 프레임</th><td>p95 &lt; 16.7 ms</td><td>renderer telemetry</td><td>LOD, viewport pause</td></tr>
+                <tr><th>일반 transform 평가</th><td>p95 &lt; 12 ms</td><td>WASM span</td><td>dirty graph 축소</td></tr>
+                <tr><th>Boolean</th><td>진행률 &lt; 100 ms 시작</td><td>worker request</td><td>cancel, server job</td></tr>
+                <tr><th>복구</th><td>&lt; 3 s / 50 commands</td><td>startup trace</td><td>checkpoint 간격 축소</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="chapter" id="testing">
+          <header class="chapter-heading">
+            <p>09 · TESTING</p>
+            <h2>테스트 전략</h2>
+            <span>화면 픽셀보다 먼저 결정성, 토폴로지 유효성, 명령 왕복을 검증한다.</span>
+          </header>
+          <div class="test-pyramid">
+            <article><span>01 · C++</span><h3>Kernel tests</h3><p>Boolean, tessellation, shape validity, handle lifetime, deterministic serialization.</p></article>
+            <article><span>02 · Contract</span><h3>WASM boundary</h3><p>Command bytes, memory view invalidation, cancellation, error mapping, worker restart.</p></article>
+            <article><span>03 · Frontend</span><h3>Component & state</h3><p>selection, multi-view sync, undo/redo, timeline, keyboard, empty/error states.</p></article>
+            <article><span>04 · System</span><h3>E2E & visual</h3><p>import → rig → key → playback → save → restore, browser matrix, screenshot diff.</p></article>
+          </div>
+
+          <figure class="diagram-card">
+            <figcaption><span>CI pipeline</span><strong>네이티브 C++와 WASM 결과를 같은 fixture로 비교한다.</strong></figcaption>
+            <pre class="mermaid">
+flowchart LR
+  SRC["Pull request"] --> LINT["TS lint · type check"]
+  SRC --> CPP["Native C++ tests"]
+  SRC --> WASM["WASM contract tests"]
+  FIX["Golden CAD fixtures"] --> CPP
+  FIX --> WASM
+  CPP --> PARITY["Native/WASM parity"]
+  WASM --> PARITY
+  PARITY --> E2E["Browser E2E"]
+  LINT --> E2E
+  E2E --> VIS["Visual regression"]
+  VIS --> PERF["Performance budget"]
+  PERF --> RELEASE["Preview artifact"]
+            </pre>
+            <p class="diagram-summary"><strong>고위험 fixture:</strong> 작은 edge, 거의 접하는 면, self-intersection, 빈 document, 큰 assembly, 240-frame rig clip.</p>
+          </figure>
+        </section>
+
+        <section class="chapter" id="delivery">
+          <header class="chapter-heading">
+            <p>10 · DELIVERY</p>
+            <h2>구현 로드맵</h2>
+            <span>포트폴리오에서는 “보이는 기능”과 “깊이 있는 엔진 경계”를 동시에 증명한다.</span>
+          </header>
+          <figure class="diagram-card">
+            <figcaption><span>Phased roadmap</span><strong>먼저 명령·문서·렌더의 수직 슬라이스를 완성한다.</strong></figcaption>
+            <pre class="mermaid">
+gantt
+  title Vertex Studio implementation roadmap
+  dateFormat  YYYY-MM-DD
+  axisFormat  %m/%d
+  section Foundation
+  Document + Command schema      :a1, 2026-09-01, 14d
+  WASM worker boundary           :a2, after a1, 14d
+  section Modeling
+  B-Rep primitive + tessellation :b1, after a2, 18d
+  Selection + 4 viewports        :b2, after a2, 14d
+  Undo / redo + local snapshot   :b3, after b1, 10d
+  section Rig & Animation
+  Joint hierarchy + limits       :c1, after b2, 14d
+  Timeline + keyframe sampler    :c2, after c1, 16d
+  section Cloud
+  Project version API            :d1, after b3, 12d
+  Share + review mode            :d2, after d1, 10d
+  section Portfolio
+  Test fixtures + telemetry      :e1, after c2, 10d
+  Case study + demo recording    :e2, after e1, 7d
+            </pre>
+            <p class="diagram-summary"><strong>우선순위:</strong> 모델링 기능을 넓히기 전에 Command schema와 복구 가능한 문서 수명주기를 먼저 닫는다.</p>
+          </figure>
+
+          <h3>리스크 레지스터</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>리스크</th><th>확률</th><th>영향</th><th>완화</th></tr></thead>
+              <tbody>
+                <tr><th>OCCT WASM 크기와 초기 로드</th><td>높음</td><td>높음</td><td>toolkit 최소 빌드, lazy load, cache, streaming instantiate</td></tr>
+                <tr><th>Boolean 특이 케이스</th><td>높음</td><td>높음</td><td>shape validation, healing, non-destructive failure</td></tr>
+                <tr><th>메모리 복사 비용</th><td>중간</td><td>높음</td><td>flat buffer, dirty range, packet pool, profiling</td></tr>
+                <tr><th>Undo와 협업 의미 충돌</th><td>중간</td><td>높음</td><td>inverse command와 author-scoped undo 규칙</td></tr>
+                <tr><th>브라우저별 threaded WASM</th><td>중간</td><td>중간</td><td>single-thread fallback과 capability telemetry</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="chapter" id="decisions">
+          <header class="chapter-heading">
+            <p>11 · ARCHITECTURE DECISIONS</p>
+            <h2>핵심 ADR</h2>
+            <span>결정은 구현보다 오래 남기 때문에 이유와 포기한 대안을 기록한다.</span>
+          </header>
+          <div class="adr-list">
+            <details open><summary><span>ADR-001</span> Three.js와 CAD 커널을 분리한다.</summary><p><strong>결정:</strong> Three.js는 렌더와 interaction, C++는 B-Rep과 평가를 소유한다. <strong>이유:</strong> GPU scene graph와 정확한 topology의 수명주기가 다르다. <strong>대안:</strong> mesh-only CSG는 MVP 데모에는 빠르지만 정밀 CAD 목표와 충돌한다.</p></details>
+            <details><summary><span>ADR-002</span> Worker RPC는 Handle 기반으로 설계한다.</summary><p><strong>결정:</strong> JS는 C++ 객체를 직접 보관하지 않고 uint32 handle과 revision을 사용한다. <strong>이유:</strong> 소유권, 해제, 직렬화, crash recovery를 명확하게 만든다.</p></details>
+            <details><summary><span>ADR-003</span> 사용자 변경을 Command log로 남긴다.</summary><p><strong>결정:</strong> 모든 확정 편집은 schema-versioned command다. <strong>이유:</strong> Undo/Redo, autosave, collaboration, replay, server verification을 하나의 모델로 통합한다.</p></details>
+            <details><summary><span>ADR-004</span> 협업은 기하학보다 늦게 도입한다.</summary><p><strong>결정:</strong> 초기 버전은 single geometry editor와 reviewer presence만 지원한다. <strong>이유:</strong> topology edit의 의미 충돌은 일반 CRDT만으로 해결되지 않는다.</p></details>
+            <details><summary><span>ADR-005</span> threaded WASM은 progressive enhancement다.</summary><p><strong>결정:</strong> single-thread Worker가 기준이며 COOP/COEP와 SharedArrayBuffer가 가능할 때 pthread 빌드를 선택한다. <strong>이유:</strong> 배포 환경과 embed 시나리오의 호환성을 보존한다.</p></details>
+          </div>
+        </section>
+
+        <section class="chapter references" id="references">
+          <header class="chapter-heading">
+            <p>12 · PRIMARY REFERENCES</p>
+            <h2>참고자료</h2>
+            <span>구현 시 버전과 라이선스를 다시 고정해야 한다.</span>
+          </header>
+          <ol>
+            <li><a href="https://dev.opencascade.org/doc/overview/html/index.html">Open CASCADE Technology — Overview</a><span>B-Rep, modeling algorithms, mesh, data exchange, OCAF.</span></li>
+            <li><a href="https://emscripten.org/docs/porting/connecting_cpp_and_javascript/embind.html">Emscripten — Embind</a><span>C++/JavaScript binding과 typed memory view.</span></li>
+            <li><a href="https://emscripten.org/docs/porting/pthreads.html">Emscripten — Pthreads support</a><span>SharedArrayBuffer, COOP/COEP, browser threading.</span></li>
+            <li><a href="https://threejs.org/docs/pages/AnimationMixer.html">Three.js — AnimationMixer</a><span>클립 재생과 시간 제어.</span></li>
+            <li><a href="https://threejs.org/docs/pages/SkinnedMesh.html">Three.js — SkinnedMesh</a><span>스켈레톤 기반 mesh deformation.</span></li>
+            <li><a href="https://mermaid.js.org/intro/syntax-reference">Mermaid — Syntax reference</a><span>이 문서의 source-backed 다이어그램 렌더러.</span></li>
+          </ol>
+          <p class="license-note">주의: OCCT는 LGPL 2.1 + additional exception 조건을 가지므로 실제 배포 전에 링크 방식, 소스 제공, 사용자 교체 가능성, 고지 의무를 법률 검토와 함께 확인한다.</p>
+        </section>
+
+        <footer class="doc-footer">
+          <span>Vertex Studio · Portfolio architecture vault</span>
+          <span>Last updated 2026-08-27</span>
+        </footer>
+      </main>
+    </div>
+
+    <script type="module" src="/portfolio-vault/docs.js"></script>
+  </body>
+</html>
