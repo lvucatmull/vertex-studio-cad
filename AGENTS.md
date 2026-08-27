@@ -12,6 +12,8 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 
 - The approved visual target is the third generated concept: a professional desktop CAD/DCC production workspace built around synchronized Perspective, Top, Front, and Side viewports.
 - The product combines precise CAD modeling with rigging, animation clips, keyframes, joint limits, and real-time playback.
-- Three.js owns browser viewport rendering and interaction; a C++ WebAssembly engine owns CAD topology, scene evaluation, rigging, constraints, and animation sampling.
+- Production runtime has no React/Three.js application layer. C++ WebAssembly owns CAD topology, scene evaluation, rigging, constraints, morphing, Dear ImGui UI, and direct WebGL2 rendering.
+- The React screen under `src/` is a UX wireframe only. The runtime proof is built from `native/` into `public/native-runtime/`.
+- Mesh data stays in a C++ vertex arena; direct GL uploads may copy CPU data to the GPU, but must not add a WASM-to-JS mesh copy.
 - The portfolio deliverable includes an interactive wireframe plus Korean educational HTML documentation covering product planning, frontend architecture, backend architecture, the WASM boundary, data flow, lifecycle state, testing, and rollout.
 - Keep the UI original and portfolio-safe; do not use Autodesk or Maya logos or copy proprietary branding.

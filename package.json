@@ -5,8 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/prepare-sites-build.mjs",
+    "generate:meshes": "node scripts/generate-mesh-assets.mjs",
+    "build:native": "sh scripts/build-wasm-runtime.sh",
+    "build": "npm run generate:meshes && vite build && node scripts/prepare-sites-build.mjs",
     "preview": "vite preview",
+    "test:meshes": "node scripts/validate-mesh-assets.mjs",
+    "test:morph": "c++ -std=c++20 -Inative/include native/src/morph_library.cpp native/tests/morph_library_test.cpp -o /private/tmp/cad-morph-tests && /private/tmp/cad-morph-tests",
     "test:sites": "node --test tests/sites-worker.test.mjs"
   },
   "dependencies": {
@@ -16,5 +20,8 @@
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "vite": "6.4.2"
+  },
+  "devDependencies": {
+    "three": "^0.185.1"
   }
 }

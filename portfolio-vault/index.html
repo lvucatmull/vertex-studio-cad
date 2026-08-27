@@ -34,7 +34,7 @@
         <a href="#product">01. 제품 기획</a>
         <a href="#principles">02. 설계 원칙</a>
         <a href="#architecture">03. 전체 아키텍처</a>
-        <a href="#frontend">04. 프런트엔드</a>
+        <a href="#frontend">04. WASM UI·Render</a>
         <a href="#wasm">05. C++ WASM 엔진</a>
         <a href="#backend">06. 백엔드</a>
         <a href="#data">07. 데이터 모델</a>
@@ -51,17 +51,17 @@
             <p class="eyebrow">PORTFOLIO CASE STUDY · EDUCATIONAL ARCHITECTURE</p>
             <h1>CAD의 정밀도와 DCC의 움직임을<br />브라우저 안에 결합한다.</h1>
             <p class="lede">
-              Vertex Studio는 Three.js 기반 4분할 뷰포트와 C++ WebAssembly CAD 엔진을 결합해
-              모델링, 리깅, 키프레임 편집, 애니메이션 재생을 하나의 웹 작업대로 제공하는 제품 콘셉트다.
+              Vertex Studio는 C++ WebAssembly 기반 CAD 엔진, 직접 WebGL2 렌더러, Dear ImGui UI를 하나의 런타임에 결합해
+              모델링, 리깅, 모핑, 키프레임 편집, 애니메이션 재생을 제공하는 웹 제작 환경이다.
             </p>
             <div class="hero-actions">
-              <a class="primary-action" href="/">와이어프레임 열기</a>
+              <a class="primary-action" href="/native-runtime/index.html">네이티브 WASM 실행</a>
               <a class="secondary-action" href="#architecture">아키텍처부터 읽기</a>
             </div>
           </div>
           <dl class="hero-facts">
             <div><dt>Surface</dt><dd>Desktop web app</dd></div>
-            <div><dt>Renderer</dt><dd>Three.js</dd></div>
+            <div><dt>Renderer</dt><dd>C++ / WebGL2 direct</dd></div>
             <div><dt>Geometry core</dt><dd>C++ / WASM</dd></div>
             <div><dt>Primary mode</dt><dd>Local-first</dd></div>
             <div><dt>Target frame</dt><dd>60 FPS viewport</dd></div>
@@ -154,10 +154,10 @@
             <span>편집기의 복잡도는 경계를 명확하게 만들 때만 통제할 수 있다.</span>
           </header>
           <div class="principle-grid">
-            <article><span>01</span><h3>B-Rep is truth</h3><p>정확한 형상과 토폴로지는 C++ 문서가 소유한다. Three.js 메시와 BVH는 화면 표시와 선택을 위한 파생 데이터다.</p></article>
-            <article><span>02</span><h3>Command, not mutation</h3><p>사용자 변경은 모두 직렬화 가능한 Command로 표현해 Undo/Redo, 협업, 리플레이의 공통 언어로 사용한다.</p></article>
-            <article><span>03</span><h3>Main thread stays interactive</h3><p>React, 포인터 입력, 패널 배치만 메인 스레드에 둔다. 형상, 테셀레이션, 대형 import는 Worker의 WASM에서 실행한다.</p></article>
-            <article><span>04</span><h3>Handles cross the boundary</h3><p>JS와 C++ 사이에는 복잡한 객체 대신 정수 Handle과 평평한 TypedArray만 전달한다.</p></article>
+            <article><span>01</span><h3>B-Rep is truth</h3><p>정확한 형상과 토폴로지는 C++ 문서가 소유한다. 화면용 메시, 리그 결과, 모핑 결과는 동일 문서 revision에서 파생된다.</p></article>
+            <article><span>02</span><h3>Command, not mutation</h3><p>Dear ImGui에서 발생한 변경은 직렬화 가능한 C++ Command로 표현해 Undo/Redo, 협업, 리플레이의 공통 언어로 사용한다.</p></article>
+            <article><span>03</span><h3>One native runtime</h3><p>CAD, 리그, 모핑, 타임라인, UI와 WebGL2 렌더러를 같은 C++ WASM 모듈에 두고 JS 애플리케이션 상태를 만들지 않는다.</p></article>
+            <article><span>04</span><h3>One vertex arena</h3><p>테셀레이션·모핑·렌더가 같은 WASM 메모리를 사용한다. 별도 JS mesh copy 없이 C++ 포인터로 GPU buffer를 갱신하며, production에서는 이를 dirty range로 좁힌다.</p></article>
             <article><span>05</span><h3>Local-first, server-verified</h3><p>편집은 오프라인에서도 동작하고 백엔드는 버전, 공유, 협업, 대형 변환과 장기 저장을 담당한다.</p></article>
             <article><span>06</span><h3>Deterministic evaluation</h3><p>동일 문서·명령·프레임은 동일 결과를 만들어야 테스트, 재생, 서버 검증이 가능하다.</p></article>
           </div>
@@ -177,10 +177,12 @@ flowchart LR
   USER["3D Designer\n브라우저 사용자"]
 
   subgraph BROWSER["Browser Application"]
-    UI["React Workspace\n패널 · 타임라인 · 명령"]
-    VIEW["Three.js Viewports\n렌더 · 선택 · 카메라"]
-    WORKER["CAD Worker\nC++ WebAssembly"]
-    LOCAL["IndexedDB\n로컬 프로젝트 · 스냅샷"]
+    BOOT["Minimal bootstrap\ncanvas · wasm load"]
+    RUNTIME["C++ WASM Runtime\nCAD · rig · morph · command"]
+    UI["Dear ImGui\n패널 · 타임라인 · 입력"]
+    VIEW["Direct WebGL2 Renderer\nVBO · picking · camera"]
+    ARENA["WASM Linear Memory\nB-Rep · mesh arena · history"]
+    LOCAL["Emscripten FS / IndexedDB\n스냅샷 · recovery"]
   end
 
   subgraph CLOUD["Optional Cloud Platform"]
@@ -191,20 +193,22 @@ flowchart LR
     OBJ[("Object Storage")]
   end
 
-  USER -->|"pointer · keyboard"| UI
-  UI -->|"serializable command"| WORKER
-  WORKER -->|"mesh buffers · results"| VIEW
-  UI &lt;--> VIEW
-  UI &lt;--> LOCAL
-  UI &lt;-->|"HTTPS / JSON"| API
-  UI &lt;-->|"WebSocket / commands"| COLLAB
+  USER -->|"pointer · keyboard"| BOOT
+  BOOT -->|"Emscripten callbacks"| UI
+  UI -->|"C++ command"| RUNTIME
+  RUNTIME &lt;--> ARENA
+  VIEW -->|"glBufferSubData(ptr, dirty bytes)"| ARENA
+  RUNTIME --> VIEW
+  RUNTIME &lt;--> LOCAL
+  RUNTIME &lt;-->|"Fetch / WebSocket C API"| API
+  RUNTIME &lt;-->|"ordered commands"| COLLAB
   API --> DB
   API --> OBJ
   API --> JOBS
   JOBS --> OBJ
   COLLAB --> DB
             </pre>
-            <p class="diagram-summary"><strong>읽는 법:</strong> 굵은 제품 경계는 브라우저다. 편집 결과는 네트워크 왕복 없이 먼저 로컬에서 결정되고, 클라우드는 동기화 가능한 명령과 버전 스냅샷을 받는다.</p>
+            <p class="diagram-summary"><strong>읽는 법:</strong> 커스텀 JS 애플리케이션은 없다. 브라우저 bootstrap은 canvas와 WASM 로딩만 수행하고, UI·문서·모핑·렌더는 하나의 C++ 런타임이 평가한다.</p>
             <p class="source-note">Source: proposed architecture · generated 2026-08-27 · 관계는 기획 단계의 설계 가정</p>
           </figure>
 
@@ -213,9 +217,10 @@ flowchart LR
             <table>
               <thead><tr><th>경계</th><th>소유 데이터</th><th>주요 책임</th><th>금지되는 책임</th></tr></thead>
               <tbody>
-                <tr><th>React UI</th><td>선택, 패널, 툴, draft input</td><td>입력 해석, Command 생성, 접근성</td><td>B-Rep 직접 변경</td></tr>
-                <tr><th>Three.js</th><td>Object3D, GPU resource, camera</td><td>표시, picking, overlay, multi-view</td><td>CAD 원본 저장</td></tr>
-                <tr><th>WASM engine</th><td>Document, shape, rig, animation</td><td>형상 연산, 평가, 테셀레이션</td><td>DOM·React 상태 접근</td></tr>
+                <tr><th>Browser bootstrap</th><td>canvas reference, WASM loader</td><td>모듈 로딩, resize, 브라우저 lifecycle</td><td>scene·mesh·UI 상태 보관</td></tr>
+                <tr><th>Dear ImGui</th><td>선택, 패널, 툴, draft input</td><td>C++ 입력 해석, Command 생성, docking</td><td>브라우저 DOM component 생성</td></tr>
+                <tr><th>Direct renderer</th><td>VBO, IBO, shader, camera, picking</td><td>WebGL2 호출, dirty range 업로드, multi-view</td><td>JS BufferGeometry 생성</td></tr>
+                <tr><th>WASM engine</th><td>Document, B-Rep, mesh, rig, morph, animation</td><td>형상 연산, 평가, 테셀레이션, 검증</td><td>별도 JS application state 사용</td></tr>
                 <tr><th>Backend</th><td>project metadata, version, ACL</td><td>저장, 공유, 협업, 대형 작업</td><td>포인터 상호작용의 동기 경로</td></tr>
               </tbody>
             </table>
@@ -224,60 +229,59 @@ flowchart LR
 
         <section class="chapter" id="frontend">
           <header class="chapter-heading">
-            <p>04 · FRONTEND</p>
-            <h2>프런트엔드 상세 설계</h2>
-            <span>한 화면에 네 개의 카메라가 있어도 문서 상태는 하나다.</span>
+            <p>04 · NATIVE WEB RUNTIME</p>
+            <h2>WASM UI·렌더러 상세 설계</h2>
+            <span>UI와 렌더러도 C++에 두고, 브라우저는 네이티브 런타임의 실행 표면으로만 사용한다.</span>
           </header>
 
           <figure class="diagram-card">
             <figcaption><span>Module map</span><strong>UI 상태, 문서 명령, 렌더 상태를 별도 계층으로 관리한다.</strong></figcaption>
             <pre class="mermaid">
 flowchart TB
-  SHELL["App Shell\nlayout · shortcuts · panels"]
-  STORE["UI Store\nselection · active tool · layout"]
+  BOOT["Emscripten bootstrap\ncanvas · module load"]
+  LOOP["C++ Main Loop\ninput · update · render"]
+  IMGUI["Dear ImGui Workspace\nlayout · panels · timeline"]
   CMD["Command Bus\nvalidate · execute · undo/redo"]
-  VPM["Viewport Manager\n4 cameras · controls · picking"]
-  TL["Timeline Controller\nframe · clips · auto-key"]
-  WC["WASM Client\nrequest id · handles · cancellation"]
-  CACHE["Derived Cache\nmesh · BVH · thumbnails"]
-  IDB[("IndexedDB")]
-  GPU["Three.js Renderer\nscene mirrors · GPU resources"]
+  CAD["CAD + Rig + Morph\nB-Rep · constraints · deformation"]
+  ARENA["Mesh Arena\nbase · deformed · dirty ranges"]
+  VPM["Viewport Manager\n4 cameras · picking"]
+  GL["Direct WebGL2\nVAO · VBO · shader"]
+  GPU[("GPU memory")]
+  IDB[("Emscripten FS / IndexedDB")]
 
-  SHELL --> STORE
-  SHELL --> CMD
-  SHELL --> VPM
-  SHELL --> TL
-  CMD --> WC
-  TL --> CMD
-  WC --> CACHE
-  CACHE --> GPU
-  VPM --> GPU
-  STORE --> VPM
+  BOOT --> LOOP
+  LOOP --> IMGUI
+  IMGUI --> CMD
+  CMD --> CAD
+  CAD --> ARENA
+  VPM --> GL
+  ARENA -->|"C++ pointer"| GL
+  GL -->|"required upload"| GPU
   CMD --> IDB
-  IDB --> CMD
+  LOOP --> VPM
             </pre>
-            <p class="diagram-summary"><strong>핵심:</strong> React Store에는 가벼운 UI 상태만 둔다. 모델 자체를 Store에 복제하지 않고 `documentId`, `entityHandle`, `revision`으로 참조한다.</p>
+            <p class="diagram-summary"><strong>핵심:</strong> `std::vector`/arena에 있는 vertex를 JS 객체로 바꾸지 않는다. C++ WebGL 호출이 같은 포인터와 dirty byte range를 직접 사용한다.</p>
           </figure>
 
           <div class="two-column">
             <article>
               <h3>상태 소유권</h3>
               <ul>
-                <li><strong>UI state:</strong> 활성 뷰, 선택, 패널 크기, 현재 도구, hover.</li>
-                <li><strong>Document state:</strong> 형상, 계층, 리그, 키프레임, 피처 히스토리.</li>
-                <li><strong>Derived state:</strong> 삼각형 메시, BVH, outline, 썸네일.</li>
+                <li><strong>ImGui state:</strong> 활성 뷰, 선택, 패널 크기, 현재 도구, hover.</li>
+                <li><strong>Document state:</strong> C++ 형상, 계층, 리그, 모핑, 키프레임, 피처 히스토리.</li>
+                <li><strong>Derived state:</strong> WASM mesh arena, BVH, outline, GPU dirty range.</li>
                 <li><strong>Server state:</strong> 버전 번호, 공유 권한, 협업 세션, 작업 상태.</li>
               </ul>
             </article>
             <article>
               <h3>권장 모듈</h3>
               <ul>
-                <li><code>workspace/</code> 패널 배치와 단축키 라우팅</li>
-                <li><code>commands/</code> Command schema와 Undo stack</li>
-                <li><code>viewport/</code> 카메라·선택·오버레이·GPU 수명주기</li>
-                <li><code>engine-client/</code> Worker RPC와 Handle 관리</li>
-                <li><code>timeline/</code> 시간, 클립, 키프레임, 재생</li>
-                <li><code>persistence/</code> IndexedDB snapshot과 복구</li>
+                <li><code>native/ui/</code> Dear ImGui 패널 배치와 입력 라우팅</li>
+                <li><code>native/commands/</code> Command schema와 Undo stack</li>
+                <li><code>native/render/</code> WebGL2 camera·picking·GPU resource</li>
+                <li><code>native/cad/</code> B-Rep, tessellation, feature graph</li>
+                <li><code>native/morph/</code> blend, RBF, FFD와 CAD adapter</li>
+                <li><code>native/persistence/</code> Emscripten FS snapshot과 복구</li>
               </ul>
             </article>
           </div>
@@ -287,27 +291,25 @@ flowchart TB
             <pre class="mermaid">
 sequenceDiagram
   actor U as User
-  participant UI as Transform Tool
-  participant BUS as Command Bus
-  participant W as CAD Worker
-  participant E as C++ Engine
-  participant V as Viewport Manager
-  participant P as Persistence
+  participant UI as Dear ImGui Tool
+  participant BUS as C++ Command Bus
+  participant CAD as CAD / Rig Evaluator
+  participant A as WASM Mesh Arena
+  participant GL as Direct WebGL2
+  participant P as C++ Persistence
 
   U->>UI: wrist controller drag
   loop pointer move / preview
-    UI->>W: previewTransform(handle, matrix)
-    W->>E: evaluatePreview()
-    E-->>W: transforms + dirty mesh ranges
-    W-->>V: transferable buffers
-    V-->>U: render synchronized 4 views
+    UI->>BUS: previewTransform(handle, matrix)
+    BUS->>CAD: evaluatePreview()
+    CAD->>A: write changed transforms / vertices
+    A->>GL: glBufferSubData(ptr, dirtyBytes)
+    GL-->>U: render synchronized 4 views
   end
   U->>UI: pointer up
   UI->>BUS: CommitTransform command
-  BUS->>W: execute(command, baseRevision)
-  W->>E: apply + validate + recompute
-  E-->>W: result + inverse command + revision
-  W-->>BUS: EngineResult
+  BUS->>CAD: apply + validate + recompute
+  CAD-->>BUS: inverse command + revision
   BUS->>P: append command + checkpoint policy
   BUS-->>UI: committed / undo available
             </pre>
@@ -315,32 +317,28 @@ sequenceDiagram
           </figure>
 
           <h3>Command 계약</h3>
-          <pre class="code-block"><code>type CadCommand = {
-  id: string;                 // idempotency key
-  documentId: string;
-  baseRevision: number;       // optimistic concurrency
-  actorId: string;
-  kind: "transform.commit" | "feature.boolean" | "rig.parent" | "animation.key.set";
-  targetHandles: number[];
-  payload: ArrayBuffer | JsonValue;
-  createdAt: string;
+          <pre class="code-block"><code>struct CadCommand {
+  CommandId id;                // idempotency key
+  DocumentId document_id;
+  Revision base_revision;      // optimistic concurrency
+  CommandKind kind;
+  std::span&lt;const EntityHandle> targets;
+  std::span&lt;const std::byte> payload;
 };
 
-type EngineResult = {
-  commandId: string;
-  revision: number;
-  dirtyHandles: number[];
-  meshPackets: MeshPacket[];
-  inverse?: CadCommand;
-  diagnostics: Diagnostic[];
+struct EngineResult {
+  Revision revision;
+  DirtyRangeList gpu_dirty_ranges;
+  std::optional&lt;CadCommand> inverse;
+  std::vector&lt;Diagnostic> diagnostics;
 };</code></pre>
 
           <h3>4분할 뷰포트 동기화 규칙</h3>
           <div class="decision-grid">
             <article><strong>공유</strong><p>선택, 모델 revision, visibility, frame, 조인트 결과.</p></article>
             <article><strong>뷰별 독립</strong><p>camera, zoom, grid plane, shading mode, active overlay.</p></article>
-            <article><strong>업데이트</strong><p>한 revision을 네 Scene Mirror가 함께 소비한 뒤 한 번에 화면 교체.</p></article>
-            <article><strong>Picking</strong><p>각 뷰의 raycast 결과를 stable entity handle로 역매핑.</p></article>
+            <article><strong>업데이트</strong><p>한 revision의 dirty range를 네 native viewport가 공유하고 한 프레임 경계에서 반영.</p></article>
+            <article><strong>Picking</strong><p>C++ BVH의 raycast 결과를 stable entity handle로 역매핑.</p></article>
           </div>
         </section>
 
@@ -353,23 +351,28 @@ type EngineResult = {
 
           <div class="insight-callout warning">
             <strong>중요한 선택</strong>
-            <p>OCCT 같은 B-Rep 커널은 정확한 CAD 문서의 원본으로 사용하고, Three.js는 테셀레이션 결과만 렌더한다. 메시 Boolean을 제품의 최종 형상 진실로 사용하지 않는다.</p>
+            <p>OCCT 같은 B-Rep 커널은 정확한 CAD 문서의 원본으로 사용하고, C++ WebGL2 renderer는 테셀레이션 결과를 직접 그린다. 변형된 삼각형 메시를 제품의 최종 B-Rep 진실로 사용하지 않는다.</p>
           </div>
 
           <figure class="diagram-card">
             <figcaption><span>Engine components</span><strong>문서·형상·리그·애니메이션을 같은 revision 그래프로 평가한다.</strong></figcaption>
             <pre class="mermaid">
 flowchart TB
-  API["C ABI / Embind Facade\nhandle · command · buffer"]
+  UI["Dear ImGui UI\ncommand · selection · timeline"]
+  API["Internal C++ Facade\nhandle · command · geometry view"]
   DOC["Document Kernel\nrevision · entity registry · undo"]
   FEAT["Feature Graph\nparametric dependencies"]
   BREP["B-Rep Kernel\nshape · topology · boolean"]
   MESH["Tessellator\nLOD · normals · edge ids"]
   RIG["Rig Graph\njoint · parent space · IK"]
+  MORPH["Morph Library\nblend · RBF · lattice FFD"]
+  ARENA["Mesh Arena\nbase · deformed · dirty range"]
+  GL["Direct WebGL2\nVBO · IBO · picking"]
   ANIM["Animation Engine\ncurve · clip · sampler"]
   IO["Import / Export\nSTEP · IGES · BREP · glTF"]
   SER["Serializer\nsnapshot · command log"]
 
+  UI --> API
   API --> DOC
   DOC --> FEAT
   FEAT --> BREP
@@ -377,54 +380,97 @@ flowchart TB
   DOC --> RIG
   DOC --> ANIM
   ANIM --> RIG
-  RIG --> MESH
+  RIG --> MORPH
+  BREP --> MORPH
+  MORPH --> MESH
+  MESH --> ARENA
+  ARENA --> GL
   DOC --> IO
   DOC --> SER
             </pre>
-            <p class="diagram-summary"><strong>평가 방향:</strong> 피처가 형상을 만들고, 애니메이션이 리그를 샘플링하며, 리그 결과가 화면용 변환과 필요 시 변형 메시를 갱신한다.</p>
+            <p class="diagram-summary"><strong>평가 방향:</strong> 피처가 B-Rep을 만들고, 애니메이션이 리그와 모핑을 샘플링하며, 같은 mesh arena의 dirty range가 직접 WebGL2로 올라간다.</p>
           </figure>
 
           <figure class="diagram-card">
-            <figcaption><span>Memory boundary</span><strong>큰 배열은 복사보다 수명주기 관리가 더 중요하다.</strong></figcaption>
+            <figcaption><span>Morph integration</span><strong>하나의 모핑 API가 preview mesh와 B-Rep control net adapter를 함께 지원한다.</strong></figcaption>
+            <pre class="mermaid">
+flowchart LR
+  TL["Timeline / Rig\nweight · handle · lattice"]
+  LIB["C++ Morph Library\nlinear blend · RBF · FFD"]
+  VIEW["MutableGeometryView\nfloat* · count · stride"]
+  MESH["Mesh Adapter\nin-place vertex deformation"]
+  BREP["B-Rep Adapter\nBSpline poles · feature params"]
+  VALIDATE["CAD Validation\ntopology · tolerance · healing"]
+  ARENA["GPU Dirty Range\nsame WASM vertex arena"]
+  DOC["New Document Revision"]
+
+  TL --> LIB
+  LIB --> VIEW
+  VIEW --> MESH
+  VIEW --> BREP
+  MESH --> ARENA
+  BREP --> VALIDATE
+  VALIDATE --> DOC
+  DOC --> ARENA
+            </pre>
+            <p class="diagram-summary"><strong>구분:</strong> mesh adapter는 빠른 애니메이션과 preview에 사용한다. Boolean 같은 정밀 CAD 연산에 다시 투입할 형상은 B-Rep adapter가 control point를 반영하고 커널 검증을 통과해야 한다.</p>
+          </figure>
+
+          <h3>제공하는 rigged mesh asset</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Asset</th><th>구성</th><th>Animation</th><th>용도</th></tr></thead>
+              <tbody>
+                <tr><th><a href="/assets/meshes/industrial-robot-arm-rigged.glb" download>Industrial Robot Arm GLB</a></th><td>51 mesh · 59 node · 7 joint</td><td><code>RobotArm_Demo</code></td><td>6축 arm, gripper rig, morph·picking fixture</td></tr>
+                <tr><th><a href="/assets/meshes/quadruped-robot-rigged.glb" download>Quadruped Robot GLB</a></th><td>91 mesh · 105 node · 12 joint</td><td><code>Quadruped_Walk</code></td><td>사족 rig, 보행 clip, 대형 vertex arena fixture</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="hero-actions"><a class="primary-action" href="/native-runtime/index.html">C++ WASM runtime에서 두 asset 실행</a></div>
+
+          <figure class="diagram-card">
+            <figcaption><span>Zero JS mesh copy</span><strong>WASM heap과 JS heap 사이에 메시 배열 복제를 만들지 않는다.</strong></figcaption>
             <pre class="mermaid">
 sequenceDiagram
-  participant JS as Worker JS
-  participant B as Binding Facade
-  participant H as WASM Heap
+  participant UI as Dear ImGui / C++
   participant K as CAD Kernel
-  participant GL as Main thread / GPU
+  participant M as Morph Library
+  participant A as WASM Mesh Arena
+  participant GL as C++ WebGL2 Calls
+  participant GPU as GPU Buffer
 
-  JS->>B: execute(command bytes)
-  B->>K: resolve handles + apply
-  K->>H: allocate MeshPacket
-  K-->>B: packetHandle, ptr, length, revision
-  B-->>JS: typed memory view metadata
-  JS->>JS: copy or transfer policy
-  JS-->>GL: ArrayBuffer + handle + revision
-  GL->>GL: update BufferGeometry ranges
-  GL-->>JS: release(packetHandle)
-  JS->>B: release
-  B->>H: free / return to pool
+  UI->>K: execute(command)
+  K->>A: tessellate into stable arena
+  K->>M: apply geometry view
+  M->>A: update vertices in place
+  A-->>GL: pointer + byte offset + dirty length
+  GL->>GPU: glBufferSubData(pointer, bytes)
+  GPU-->>UI: draw frame
+  Note over A,GPU: JS BufferGeometry / ArrayBuffer clone 없음
+  Note over GL,GPU: CPU → GPU upload은 필수이며 dirty range로 최소화
             </pre>
-            <p class="diagram-summary"><strong>안전 규칙:</strong> Emscripten memory view는 raw pointer처럼 취급한다. Heap 성장이나 C++ 해제 이후 기존 TypedArray view를 재사용하지 않는다.</p>
+            <p class="diagram-summary"><strong>정확한 의미:</strong> “zero-copy”는 JS 중간 복사를 제거한다는 뜻이다. WebGL 보안·드라이버 모델상 시스템 메모리에서 GPU buffer로 가는 업로드까지 제거하는 것은 아니다.</p>
           </figure>
 
           <div class="two-column">
             <article>
-              <h3>공개 API 최소화</h3>
-              <pre class="code-block small"><code>Engine* engine_create(const EngineConfig*);
-DocumentHandle document_open(...);
-Result execute(CommandView);
-MeshPacketView mesh_packet(PacketHandle);
-void release_packet(PacketHandle);
-void document_close(DocumentHandle);
-void engine_destroy(Engine*);</code></pre>
+              <h3>브라우저 경계 최소화</h3>
+              <pre class="code-block small"><code>int main();
+void frame(void* app);
+
+// application API is internal C++
+Result execute(const CadCommand&amp;);
+MorphResult morph(GeometryAdapter&amp;,
+                  const MorphProgram&amp;);
+void upload_dirty_ranges(MeshArena&amp;);
+
+// no JS scene or mesh API exported</code></pre>
             </article>
             <article>
               <h3>멀티스레드 전략</h3>
               <ul>
-                <li><strong>Tier A:</strong> Worker + single-thread WASM. 기본 호환 모드.</li>
-                <li><strong>Tier B:</strong> SharedArrayBuffer + pthreads. COOP/COEP 배포 헤더 필수.</li>
+                <li><strong>Tier A:</strong> single-thread WASM에서 ImGui·CAD·렌더를 순서대로 실행하는 기본 모드.</li>
+                <li><strong>Tier B:</strong> main runtime은 ImGui/WebGL2, pthread pool은 CAD·테셀레이션을 담당. COOP/COEP 필수.</li>
                 <li><strong>Tier C:</strong> 서버 Job. 모바일·저사양·초대형 변환의 우회 경로.</li>
                 <li>빌드 시 single/threaded 두 번들을 만들고 capability로 선택한다.</li>
               </ul>
@@ -451,7 +497,7 @@ void engine_destroy(Engine*);</code></pre>
             <figcaption><span>Deployment topology</span><strong>API, collaboration, geometry job을 별도 확장 단위로 나눈다.</strong></figcaption>
             <pre class="mermaid">
 flowchart TB
-  CDN["Static CDN\nReact · Three.js · WASM bundles"]
+  CDN["Static CDN\nHTML shell · WASM · asset pack"]
   EDGE["Edge / API Gateway\nTLS · auth · rate limit"]
   API["Project API\nTypeScript / Fastify"]
   WS["Collaboration Gateway\nWebSocket"]
@@ -710,11 +756,11 @@ gantt
             <span>결정은 구현보다 오래 남기 때문에 이유와 포기한 대안을 기록한다.</span>
           </header>
           <div class="adr-list">
-            <details open><summary><span>ADR-001</span> Three.js와 CAD 커널을 분리한다.</summary><p><strong>결정:</strong> Three.js는 렌더와 interaction, C++는 B-Rep과 평가를 소유한다. <strong>이유:</strong> GPU scene graph와 정확한 topology의 수명주기가 다르다. <strong>대안:</strong> mesh-only CSG는 MVP 데모에는 빠르지만 정밀 CAD 목표와 충돌한다.</p></details>
-            <details><summary><span>ADR-002</span> Worker RPC는 Handle 기반으로 설계한다.</summary><p><strong>결정:</strong> JS는 C++ 객체를 직접 보관하지 않고 uint32 handle과 revision을 사용한다. <strong>이유:</strong> 소유권, 해제, 직렬화, crash recovery를 명확하게 만든다.</p></details>
+            <details open><summary><span>ADR-001</span> UI와 렌더러까지 C++ WASM으로 통합한다.</summary><p><strong>결정:</strong> Dear ImGui, CAD kernel, morph library, 직접 WebGL2 renderer를 한 C++ runtime에 둔다. <strong>이유:</strong> scene과 mesh의 JS 복제를 없애고 native/wasm 코드 경로를 공유한다. <strong>대안:</strong> React + Three.js는 접근성에는 유리하지만 이 프로젝트의 memory ownership 목표와 충돌한다.</p></details>
+            <details><summary><span>ADR-002</span> Mesh Arena는 안정된 C++ 포인터를 제공한다.</summary><p><strong>결정:</strong> tessellation과 morphing은 같은 arena를 수정하고 renderer는 dirty byte range만 GPU로 올린다. <strong>이유:</strong> 소유권과 수명주기를 명확히 하면서 WASM → JS 배열 복사를 제거한다.</p></details>
             <details><summary><span>ADR-003</span> 사용자 변경을 Command log로 남긴다.</summary><p><strong>결정:</strong> 모든 확정 편집은 schema-versioned command다. <strong>이유:</strong> Undo/Redo, autosave, collaboration, replay, server verification을 하나의 모델로 통합한다.</p></details>
             <details><summary><span>ADR-004</span> 협업은 기하학보다 늦게 도입한다.</summary><p><strong>결정:</strong> 초기 버전은 single geometry editor와 reviewer presence만 지원한다. <strong>이유:</strong> topology edit의 의미 충돌은 일반 CRDT만으로 해결되지 않는다.</p></details>
-            <details><summary><span>ADR-005</span> threaded WASM은 progressive enhancement다.</summary><p><strong>결정:</strong> single-thread Worker가 기준이며 COOP/COEP와 SharedArrayBuffer가 가능할 때 pthread 빌드를 선택한다. <strong>이유:</strong> 배포 환경과 embed 시나리오의 호환성을 보존한다.</p></details>
+            <details><summary><span>ADR-005</span> threaded WASM은 progressive enhancement다.</summary><p><strong>결정:</strong> single-thread native runtime이 기준이며 COOP/COEP와 SharedArrayBuffer가 가능할 때 CAD job용 pthread pool을 선택한다. ImGui와 WebGL2 호출은 main runtime thread가 소유한다.</p></details>
           </div>
         </section>
 
@@ -726,10 +772,10 @@ gantt
           </header>
           <ol>
             <li><a href="https://dev.opencascade.org/doc/overview/html/index.html">Open CASCADE Technology — Overview</a><span>B-Rep, modeling algorithms, mesh, data exchange, OCAF.</span></li>
-            <li><a href="https://emscripten.org/docs/porting/connecting_cpp_and_javascript/embind.html">Emscripten — Embind</a><span>C++/JavaScript binding과 typed memory view.</span></li>
+            <li><a href="https://emscripten.org/docs/porting/multimedia_and_graphics/OpenGL-support.html">Emscripten — OpenGL support</a><span>WebGL에 직접 매핑되는 OpenGL ES 3 subset과 WebGL2 build flags.</span></li>
             <li><a href="https://emscripten.org/docs/porting/pthreads.html">Emscripten — Pthreads support</a><span>SharedArrayBuffer, COOP/COEP, browser threading.</span></li>
-            <li><a href="https://threejs.org/docs/pages/AnimationMixer.html">Three.js — AnimationMixer</a><span>클립 재생과 시간 제어.</span></li>
-            <li><a href="https://threejs.org/docs/pages/SkinnedMesh.html">Three.js — SkinnedMesh</a><span>스켈레톤 기반 mesh deformation.</span></li>
+            <li><a href="https://github.com/ocornut/imgui/blob/master/docs/BACKENDS.md">Dear ImGui — Backends</a><span>Emscripten을 지원하는 GLFW/SDL + OpenGL/WebGL backend.</span></li>
+            <li><a href="https://github.com/jkuhlmann/cgltf">cgltf — glTF 2.0 loader</a><span>C99 single-file GLB/glTF parser used by the native runtime.</span></li>
             <li><a href="https://mermaid.js.org/intro/syntax-reference">Mermaid — Syntax reference</a><span>이 문서의 source-backed 다이어그램 렌더러.</span></li>
           </ol>
           <p class="license-note">주의: OCCT는 LGPL 2.1 + additional exception 조건을 가지므로 실제 배포 전에 링크 방식, 소스 제공, 사용자 교체 가능성, 고지 의무를 법률 검토와 함께 확인한다.</p>

@@ -1,0 +1,63 @@
+#!/bin/sh
+set -eu
+
+PROJECT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+EMSDK_DIR=${CAD_EMSDK_DIR:-/private/tmp/cad-emsdk}
+IMGUI_DIR=${CAD_IMGUI_DIR:-/private/tmp/cad-imgui}
+CGLTF_DIR=${CAD_CGLTF_DIR:-/private/tmp/cad-cgltf}
+OUTPUT_DIR="$PROJECT_DIR/public/native-runtime"
+EMCXX="$EMSDK_DIR/upstream/emscripten/em++"
+EMSDK_PYTHON=${CAD_EMSDK_PYTHON:-$EMSDK_DIR/python/3.13.3_64bit/bin/python3}
+EM_CONFIG=${CAD_EM_CONFIG:-$EMSDK_DIR/.emscripten}
+
+export EMSDK_PYTHON
+export EM_CONFIG
+
+if [ ! -x "$EMCXX" ]; then
+  echo "Emscripten compiler not found: $EMCXX" >&2
+  exit 1
+fi
+
+if [ ! -f "$IMGUI_DIR/imgui.cpp" ]; then
+  echo "Dear ImGui source not found: $IMGUI_DIR" >&2
+  exit 1
+fi
+
+if [ ! -f "$CGLTF_DIR/cgltf.h" ]; then
+  echo "cgltf source not found: $CGLTF_DIR" >&2
+  exit 1
+fi
+
+mkdir -p "$OUTPUT_DIR"
+
+"$EMCXX" \
+  "$PROJECT_DIR/native/src/main.cpp" \
+  "$PROJECT_DIR/native/src/morph_library.cpp" \
+  "$IMGUI_DIR/imgui.cpp" \
+  "$IMGUI_DIR/imgui_draw.cpp" \
+  "$IMGUI_DIR/imgui_tables.cpp" \
+  "$IMGUI_DIR/imgui_widgets.cpp" \
+  "$IMGUI_DIR/backends/imgui_impl_glfw.cpp" \
+  "$IMGUI_DIR/backends/imgui_impl_opengl3.cpp" \
+  -I"$PROJECT_DIR/native/include" \
+  -I"$IMGUI_DIR" \
+  -I"$IMGUI_DIR/backends" \
+  -I"$CGLTF_DIR" \
+  -std=c++20 \
+  -O3 \
+  -DIMGUI_IMPL_OPENGL_ES3 \
+  -sUSE_GLFW=3 \
+  -sMIN_WEBGL_VERSION=2 \
+  -sMAX_WEBGL_VERSION=2 \
+  -sALLOW_MEMORY_GROWTH=1 \
+  -sINITIAL_MEMORY=268435456 \
+  -sMAXIMUM_MEMORY=2147483648 \
+  -sFILESYSTEM=1 \
+  -sENVIRONMENT=web \
+  --preload-file "$PROJECT_DIR/public/assets/meshes@/assets/meshes" \
+  --shell-file "$PROJECT_DIR/native/shell.html" \
+  -o "$OUTPUT_DIR/index.html"
+
+chmod 0644 "$OUTPUT_DIR"/index.html "$OUTPUT_DIR"/index.js "$OUTPUT_DIR"/index.wasm "$OUTPUT_DIR"/index.data
+
+echo "Built native runtime in $OUTPUT_DIR"

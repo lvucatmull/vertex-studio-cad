@@ -39,13 +39,32 @@
 ## 문서·다이어그램 검증
 
 - 교육 문서 chapter: 12개
-- Mermaid source-backed diagram: 10개
-- 브라우저 SVG 렌더 성공: 10 / 10
+- Mermaid source-backed diagram: 11개
+- 브라우저 SVG 렌더 성공: 11 / 11
 - 작은 화면에서도 목차와 다이어그램 렌더 유지
+
+## Native WASM runtime QA
+
+- URL: `/native-runtime/index.html`
+- Browser path: 인앱 브라우저 사용, 별도 Playwright fallback 없음
+- Page identity: `Vertex Studio — Native WASM Runtime`
+- DOM fallback: runtime-ready 문구와 접근 가능한 application canvas 확인
+- Runtime: C++ WASM + Dear ImGui + 직접 WebGL2, 커스텀 JS scene/mesh 계층 없음
+- Robot arm: 63,024 vertices / 25,892 triangles, 렌더 성공
+- Quadruped: 117,080 vertices / 51,172 triangles, C++ UI에서 전환 성공
+- Morph: linear blend, RBF handles, lattice FFD를 같은 WASM vertex arena에서 적용
+- Timeline: frame 48 → 69 재생, morph arena revision 1 → 69 갱신
+- 콘솔 error/warning: 0
+- 증빙: `native-runtime-preview.png`, `native-quadruped-preview.png`
+
+GPU 경계의 “zero-copy”는 WASM → JS mesh clone 제거를 의미한다. CPU 메모리에서 GPU buffer로 가는 WebGL 업로드는 남는다. 현재 proof는 단일 position buffer 전체를 갱신하며, production 설계는 알고리즘이 기록한 dirty byte range만 전송하도록 확장한다.
 
 ## 기술 검증
 
 - `npm run build`: Pass
+- `npm run build:native`: Pass
+- `npm run test:meshes`: 2 / 2 GLB Pass
+- `npm run test:morph`: blend shape / RBF / FFD / reset Pass
 - `npm run test:sites`: 4 / 4 Pass
 - 프로토타입 콘솔 error/warning: 0
 - 교육 문서 콘솔 error/warning: 0

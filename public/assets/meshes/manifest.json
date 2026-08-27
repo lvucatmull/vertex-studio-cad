@@ -1,0 +1,53 @@
+{
+  "generatedAt": "2026-08-27",
+  "license": "Original portfolio assets; reusable within this project",
+  "coordinateSystem": {
+    "upAxis": "Y",
+    "units": "meter"
+  },
+  "assets": [
+    {
+      "id": "robot-arm-v1",
+      "label": "Industrial Robot Arm",
+      "file": "/assets/meshes/industrial-robot-arm-rigged.glb",
+      "sourceDirection": "Concept option 1",
+      "animationClips": [
+        "RobotArm_Demo"
+      ],
+      "rootNode": "RobotArm_Assembly",
+      "joints": [
+        "Base_Yaw_JNT",
+        "Shoulder_JNT",
+        "Elbow_JNT",
+        "Wrist_Pitch_JNT",
+        "Wrist_Roll_JNT",
+        "Left_Gripper_JNT",
+        "Right_Gripper_JNT"
+      ]
+    },
+    {
+      "id": "quadruped-v1",
+      "label": "Quadruped Robot",
+      "file": "/assets/meshes/quadruped-robot-rigged.glb",
+      "sourceDirection": "Concept option 2",
+      "animationClips": [
+        "Quadruped_Walk"
+      ],
+      "rootNode": "Quadruped_Assembly",
+      "joints": [
+        "FrontLeft_Hip_JNT",
+        "FrontLeft_Knee_JNT",
+        "FrontLeft_Ankle_JNT",
+        "FrontRight_Hip_JNT",
+        "FrontRight_Knee_JNT",
+        "FrontRight_Ankle_JNT",
+        "RearLeft_Hip_JNT",
+        "RearLeft_Knee_JNT",
+        "RearLeft_Ankle_JNT",
+        "RearRight_Hip_JNT",
+        "RearRight_Knee_JNT",
+        "RearRight_Ankle_JNT"
+      ]
+    }
+  ]
+}

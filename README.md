@@ -1,21 +1,35 @@
 # Vertex Studio
 
-브라우저에서 정밀 CAD 모델링, 리깅, 키프레임 애니메이션을 한 작업대로 연결하는 포트폴리오 프로젝트입니다. 화면은 Three.js 기반 4분할 뷰포트를 전제로 하고, 정확한 B-Rep 문서와 평가 로직은 C++ WebAssembly 엔진이 소유하도록 설계했습니다.
+브라우저에서 정밀 CAD 모델링, 리깅, 키프레임 애니메이션을 한 작업대로 연결하는 포트폴리오 프로젝트입니다. 실행 아키텍처는 C++ WebAssembly가 B-Rep 문서, 메시, 모핑, 직접 WebGL2 렌더링, Dear ImGui UI를 함께 소유하며, 브라우저에는 캔버스와 Emscripten 부트스트랩만 남깁니다.
 
 ## 결과물
 
 - `/` — 선택한 3안 기반 인터랙티브 CAD/DCC 와이어프레임
+- `/native-runtime/index.html` — Three.js 없이 실행되는 C++ WASM + Dear ImGui 네이티브 런타임
 - `/portfolio-vault/` — 제품 기획부터 프런트엔드, C++ WASM, 백엔드, 데이터, 배포, 테스트까지 다루는 교육용 HTML 문서
+- `public/assets/meshes/` — 1안 로봇 암과 2안 사족보행 로봇의 rigged GLB 자산
 - `public/assets/reference-quad-view.png` — 선택한 시각 방향 원본
 - `design-qa.md` — 동일 해상도 비교와 브라우저 검증 기록
 
 ## 설계 핵심
 
-1. C++ WASM 문서가 B-Rep, 리그, 애니메이션, revision의 원본이다.
-2. Three.js scene과 GPU buffer는 화면 표시와 picking을 위한 파생 데이터다.
-3. React는 UI 상태를 관리하고, 모든 확정 편집은 직렬화 가능한 Command로 엔진에 전달한다.
-4. 무거운 형상 연산은 Web Worker에서 수행해 메인 스레드를 입력과 렌더링에 남겨 둔다.
+1. C++ WASM 문서가 B-Rep, 리그, 애니메이션, 모핑, revision의 원본이다.
+2. Dear ImGui와 직접 WebGL2 렌더러도 C++ 안에서 실행해 별도 JS 애플리케이션 계층을 제거한다.
+3. 테셀레이션, 모핑, GPU 업로드가 같은 C++ vertex arena를 사용해 WASM → JS mesh 복사를 만들지 않는다.
+4. CPU → GPU 업로드는 남는다. 현재 proof는 position buffer 전체를 `glBufferSubData`로 갱신하고, production 단계에서는 알고리즘별 dirty range로 좁힌다.
 5. 백엔드는 버전, 공유, 협업, 대형 import/export 작업을 담당하며 실시간 편집의 동기 경로에서는 빠진다.
+
+## 메시 자산
+
+- `industrial-robot-arm-rigged.glb` — 7개 관절 node와 `RobotArm_Demo` clip
+- `quadruped-robot-rigged.glb` — 12개 다리 관절 node와 `Quadruped_Walk` clip
+- `manifest.json` — 좌표계, 단위, root node, joint 이름, animation clip 목록
+
+두 GLB는 원본 레퍼런스를 바탕으로 새로 만든 프로젝트 고유 메시이며, 제조용 정밀 B-Rep가 아닌 리깅·모핑·렌더링 검증용 polygon asset입니다.
+
+## 네이티브 WASM 런타임
+
+`native/`에는 C++ runtime source가 있습니다. Dear ImGui, cgltf, WebGL2를 C++에서 사용하고, `native/src/morph_library.cpp`가 선형 blend shape, RBF, lattice FFD를 동일한 geometry view 위에서 실행합니다.
 
 ## 로컬 실행
 
@@ -28,5 +42,13 @@ npm run dev
 
 ```bash
 npm run build
+npm run test:morph
 npm run test:sites
+```
+
+Emscripten과 공식 Dear ImGui/cgltf checkout이 준비된 환경에서는 다음 명령으로 네이티브 결과물을 다시 생성합니다.
+
+```bash
+npm run generate:meshes
+npm run build:native
 ```
