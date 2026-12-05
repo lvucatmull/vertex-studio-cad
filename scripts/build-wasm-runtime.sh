@@ -61,6 +61,7 @@ mkdir -p "$OUTPUT_DIR"
   -sENVIRONMENT=web \
   --use-port=emdawnwebgpu \
   --preload-file "$PROJECT_DIR/public/assets/meshes@/assets/meshes" \
+  --preload-file "$PROJECT_DIR/public/assets/textures@/assets/textures" \
   --preload-file "$PROJECT_DIR/public/assets/fonts@/assets/fonts" \
   --shell-file "$PROJECT_DIR/platform/web/shell.html" \
   -o "$OUTPUT_DIR/index.html"

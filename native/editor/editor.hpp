@@ -2,6 +2,7 @@
 #include "../assets/asset_data.hpp"
 #include "imgui.h"
 #include <functional>
+#include <memory>
 namespace studio {
 class Editor {
 public:
@@ -15,6 +16,16 @@ public:
   bool tween_dragging=false;
   bool controls_open=false;
   bool modeling_open=false,vertex_editing=false;
+  bool render_open=false,textures_open=false,lights_open=false;
+  int light_selected=0;
+  std::function<void()> import_texture;
+  Json texture_source,shadow_mask;
+  float render_ms=0;
+  std::vector<std::unique_ptr<ImTextureData>> material_textures;
+  ImTextureData *material_texture=nullptr;
+  bool texture_registered=false;
+  void rendering_panels();
+  ImTextureRef texture_ref();
   int vertex_selected=0;
   std::array<bool,5> panel_visible{true,true,true,true,true};
   void menu_bar();

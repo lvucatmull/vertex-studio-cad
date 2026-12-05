@@ -6,6 +6,7 @@ struct AssetData {
   std::vector<float> rest, normals, positions, posed_normals;
   std::vector<std::array<int, 4>> owners;
   std::vector<std::array<float, 4>> weights;
+  std::vector<std::array<float,2>> uv;
   std::vector<unsigned> indices;
   std::vector<Joint> joints;
   std::array<float, 3> center{};

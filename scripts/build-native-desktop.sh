@@ -14,6 +14,7 @@ xcrun clang++ -std=c++20 -O2 -fobjc-arc \
  -framework Cocoa -framework Metal -framework MetalKit -framework QuartzCore -framework GameController -framework AVFoundation -framework CoreMedia -framework CoreVideo \
  -o "$APP/Contents/MacOS/AnimationStudioNative"
 ditto "$ROOT/public/assets/meshes" "$APP/Contents/Resources/assets/meshes"
+ditto "$ROOT/public/assets/textures" "$APP/Contents/Resources/assets/textures"
 ditto "$ROOT/public/assets/fonts" "$APP/Contents/Resources/assets/fonts"
 python3 -c 'import plistlib,sys;plistlib.dump({"CFBundleName":"Animation Studio Native","CFBundleExecutable":"AnimationStudioNative","CFBundleIdentifier":"studio.animation.native","CFBundlePackageType":"APPL","CFBundleVersion":"1","LSMinimumSystemVersion":"26.0","NSHighResolutionCapable":True,"NSPrincipalClass":"NSApplication"},open(sys.argv[1],"wb"))' "$APP/Contents/Info.plist"
 codesign --force --sign - "$APP"

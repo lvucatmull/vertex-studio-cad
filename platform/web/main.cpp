@@ -578,6 +578,7 @@ int main() {
     };
     shared_editor->open_file = []() { EM_ASM({ window.studioOpen(); }); };
     shared_editor->restore_recovery = []() { EM_ASM({ window.studioRestore(); }); };
+    shared_editor->import_texture = []() { EM_ASM({ window.studioImportTexture(); }); };
     shared_editor->export_video = []() { EM_ASM({ window.studioExport(); }); };
   }
   EM_ASM({

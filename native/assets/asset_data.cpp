@@ -43,9 +43,10 @@ void AssetData::load(const std::string &path) {
     cgltf_node_transform_world(&node, world.data());
     for (size_t pi = 0; pi < node.mesh->primitives_count; pi++) {
       auto &primitive = node.mesh->primitives[pi];
-      const cgltf_accessor *p = nullptr, *n = nullptr, *j = nullptr, *w = nullptr;
+      const cgltf_accessor *p = nullptr, *n = nullptr, *j = nullptr, *w = nullptr, *tex = nullptr;
       for (size_t a = 0; a < primitive.attributes_count; a++) {
         auto &at = primitive.attributes[a];
+        if(at.type==cgltf_attribute_type_texcoord && at.index==0)tex=at.data;
         if (at.type == cgltf_attribute_type_position)
           p = at.data;
         if (at.type == cgltf_attribute_type_normal)
@@ -64,6 +65,9 @@ void AssetData::load(const std::string &path) {
         if (n)
           cgltf_accessor_read_float(n, v, normal.data(), 3);
         pos = point(world, pos);
+        std::array<float,2> coords{pos[0]*.2f+.5f,pos[1]*.2f+.5f};
+        if(tex)cgltf_accessor_read_float(tex,v,coords.data(),2);
+        uv.push_back(coords);
         normal = point(world, normal, true);
         for (int a = 0; a < 3; a++) {
           rest.push_back(pos[a]);

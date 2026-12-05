@@ -1,4 +1,5 @@
 #include "document.hpp"
+#include "rendering.hpp"
 #include <algorithm>
 namespace studio {
 Json Document::history_state() const {
@@ -103,6 +104,8 @@ void Document::mutate(const Json &cmd) {
     int f=cmd.at("frame");if(f<1||f>end)throw std::runtime_error("Invalid tween frame");
     for(auto &k:cmd.at("keys")){int j=k.at("joint"),c=k.at("channel");float v=k.at("value");if(j<0||j>=int(joints.size())||c<0||c>8)throw std::runtime_error("Invalid tween channel");validate_value(v,active_layer<0?c:0);upsert(editable(j,c),f,v,"linear",false);draft.erase({j,c});}return;
   }
+  if(op=="renderSettings"){rendering.update(cmd.at("settings"));validate_rendering(rendering,lights);return;}
+  if(op=="lights"){lights=cmd.at("lights");validate_rendering(rendering,lights);return;}
   if(op=="vertexOffset"){
     int id=cmd.at("vertex");auto delta=cmd.at("offset").get<std::array<float,3>>();
     if(id<0||id>=vertex_count)throw std::runtime_error("Invalid vertex index");

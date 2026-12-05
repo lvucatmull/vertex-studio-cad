@@ -1,4 +1,5 @@
 #include "document.hpp"
+#include "rendering.hpp"
 #include <algorithm>
 namespace studio {
 Json Document::save() const {
@@ -22,7 +23,7 @@ Json Document::save() const {
   for(size_t l=0;l<ls.size();l++){ls[l]["channels"]=Json::array();for(auto &joint:layer_channels[l]){Json cs=Json::array();for(auto &ch:joint){Json ks=Json::array();for(auto &k:ch.keys)ks.push_back({{"frame",k.frame},{"value",k.value},{"mode",k.mode},{"inSlope",k.inSlope},{"outSlope",k.outSlope}});cs.push_back({{"value",ch.value},{"authored",ch.authored},{"keys",ks}});}ls[l]["channels"].push_back(cs);}}
   Json offsets=Json::array();
   for(auto &[id,delta]:vertex_offsets) offsets.push_back({{"vertex",id},{"offset",delta}});
-  return {{"vertexOffsets",offsets},{"ik",ik},{"constraints",constraints},{"layers",ls},{"activeLayer",active_layer},{"format", "animation-studio"},
+  return {{"rendering",rendering},{"lights",lights},{"vertexOffsets",offsets},{"ik",ik},{"constraints",constraints},{"layers",ls},{"activeLayer",active_layer},{"format", "animation-studio"},
           {"version", 2},
           {"model", model},
           {"name", name},
@@ -41,6 +42,8 @@ void Document::load(const Json &data) {
   if (newEnd < 2 || newEnd > 2400 || newFps < 1 || newFps > 60 || !std::isfinite(newFrame) ||
       newFrame < 1 || newFrame > newEnd)
     throw std::runtime_error("Invalid shot range");
+  Json nextRendering=data.value("rendering",default_rendering()),nextLights=data.value("lights",default_lights());
+  validate_rendering(nextRendering,nextLights);
   std::map<int,std::array<float,3>> offsets;
   const auto edits=data.value("vertexOffsets",Json::array());
   if(!edits.is_array() || edits.size()>size_t(vertex_count))throw std::runtime_error("Invalid vertex edits");
@@ -96,6 +99,7 @@ void Document::load(const Json &data) {
   for(auto &l:controls.layers){if(l.at("channels").size()!=copy.size())throw std::runtime_error("Layer joint count");std::vector<std::array<Channel,9>> channels(copy.size());for(size_t j=0;j<copy.size();j++){if(l["channels"][j].size()!=9)throw std::runtime_error("Layer channels");for(int c=0;c<9;c++){auto &dst=channels[j][c];auto &src=l["channels"][j][c];dst.value=src.at("value");dst.authored=src.value("authored",true);if(!std::isfinite(dst.value)||std::abs(dst.value)>10000)throw std::runtime_error("Layer value");for(auto &k:src.at("keys")){Key key{k.at("frame"),k.at("value"),k.at("mode")};key.inSlope=k.value("inSlope",0.f);key.outSlope=k.value("outSlope",0.f);if(key.frame<1||key.frame>newEnd||!valid_mode(key.mode)||!std::isfinite(key.value)||!std::isfinite(key.inSlope)||!std::isfinite(key.outSlope)||std::abs(key.value)>10000)throw std::runtime_error("Invalid layer key");dst.keys.push_back(key);}sort(dst);for(size_t n=1;n<dst.keys.size();n++)if(dst.keys[n-1].frame==dst.keys[n].frame)throw std::runtime_error("Duplicate layer key");}}controls.layer_channels.push_back(channels);l.erase("channels");}
   controls.joints=copy;controls.draft.clear();controls.frame=newFrame;controls.evaluate_scene();
   ik=controls.ik;constraints=controls.constraints;layers=controls.layers;active_layer=controls.active_layer;layer_channels=std::move(controls.layer_channels);
+  rendering=std::move(nextRendering);lights=std::move(nextLights);
   vertex_offsets=std::move(offsets);
   draft.clear();
   joints = std::move(copy);

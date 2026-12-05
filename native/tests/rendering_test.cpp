@@ -1,0 +1,14 @@
+#include "../core/rendering.hpp"
+#include "../core/engine.hpp"
+#include <cassert>
+#include <iostream>
+using namespace studio;
+int main(){
+  auto settings=default_rendering(),lights=default_lights();validate_rendering(settings,lights);
+  auto checker=texture_pixels(settings);settings["texture"]="fabric";assert(texture_pixels(settings).rgba!=checker.rgba);
+  settings.update({{"texture","custom"},{"width",1},{"height",1},{"pixels","ff0000ff"}});validate_rendering(settings,lights);assert(texture_pixels(settings).rgba==std::vector<unsigned char>({255,0,0,255}));
+  auto invalid=settings;invalid["pixels"]="zz0000ff";try{validate_rendering(invalid,lights);assert(false);}catch(const std::exception&){}
+  Engine e;Joint j;j.name="root";j.bind=identity();e.document.initialize({j});auto base=e.document.save();e.command({{"op","renderSettings"},{"settings",settings}});auto custom=e.document.save();e.command({{"op","undo"}});assert(e.document.save()==base);e.command({{"op","redo"}});assert(e.document.save()==custom);e.document.load(custom);assert(e.document.save()==custom);
+  auto legacy=base;legacy.erase("rendering");legacy.erase("lights");e.document.load(legacy);assert(e.document.rendering==default_rendering());
+  std::cout<<"PASS texture assets, embedded RGBA, atomic validation, undo and legacy project roundtrip\n";
+}

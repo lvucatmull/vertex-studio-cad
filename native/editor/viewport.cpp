@@ -5,6 +5,8 @@
 #include <tuple>
 #include <limits>
 #include "../core/graphics.hpp"
+#include "../core/rendering.hpp"
+#include <chrono>
 namespace studio {
 void Editor::viewport(ImVec2 size) {
   using namespace viewmath;
@@ -159,7 +161,13 @@ void Editor::viewport(ImVec2 size) {
   auto &triangles=drawing.triangles;
   auto previous_flags = list->Flags;
   list->Flags &= ~ImDrawListFlags_AntiAliasedFill;
-  for(auto t:triangles){auto a=projected[t.a],b=projected[t.b],c=projected[t.c];float shade=t.shade;list->AddTriangleFilled({a[0],a[1]},{b[0],b[1]},{c[0],c[1]},IM_COL32(int(145*shade),int(178*shade),int(195*shade),255));}
+  bool textured=d.rendering["mode"]=="Textured",wire=d.rendering["mode"]=="Wireframe";
+  if(textured)list->PushTexture(texture_ref());
+  for(auto t:triangles){auto a=projected[t.a],b=projected[t.b],c=projected[t.c];auto color=IM_COL32(int(145*t.shade),int(178*t.shade),int(195*t.shade),255);
+    if(wire)list->AddTriangle({a[0],a[1]},{b[0],b[1]},{c[0],c[1]},color);
+    else if(textured){list->PrimReserve(3,3);for(auto id:{t.a,t.b,t.c}){auto q=projected[id];auto uv=asset.uv[id];list->PrimVtx({q[0],q[1]},{uv[0],uv[1]},IM_COL32(int(255*t.shade),int(255*t.shade),int(255*t.shade),255));}}
+    else list->AddTriangleFilled({a[0],a[1]},{b[0],b[1]},{c[0],c[1]},color);
+  }if(textured)list->PopTexture();
   if(modeling_open){
     int hit=-1;float distance=9,depth=1e9;
     for(int i=0;i<int(projected.size());i++){auto q=projected[i];float r=std::hypot(q[0]-io.MousePos.x,q[1]-io.MousePos.y);if(r<distance||(r==distance&&q[2]<depth)){distance=r;depth=q[2];hit=i;}}

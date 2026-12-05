@@ -1,4 +1,5 @@
 #include "document.hpp"
+#include "rendering.hpp"
 #include <algorithm>
 namespace studio {
 float Document::posed(int j, int c) const {
@@ -15,6 +16,7 @@ float Document::posed(int j, int c) const {
   return v;
 }
 void Document::initialize(std::vector<Joint> nodes) {
+  rendering=default_rendering();lights=default_lights();
   vertex_offsets.clear();vertex_count=0;
   joints = std::move(nodes);
   ik=constraints=layers=Json::array(); layer_channels.clear(); active_layer=-1; draft.clear();

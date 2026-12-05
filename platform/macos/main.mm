@@ -721,6 +721,24 @@ int main(int argc, char **argv) {
         editor->status = e.what();
       }
     };
+    editor->import_texture = []() {
+      NSURL *url;
+      if(self_test)url=[NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"assets/textures/checker.png"];
+      else {NSOpenPanel *panel=[NSOpenPanel openPanel];if([panel runModal]!=NSModalResponseOK)return;url=panel.URL;}
+      try {
+        NSData *data=[NSData dataWithContentsOfURL:url];
+        const unsigned char signature[]={137,80,78,71,13,10,26,10};
+        if(data.length<8||data.length>8*1024*1024||memcmp(data.bytes,signature,8))throw std::runtime_error("Choose a valid PNG image (maximum 8 MB)");
+        NSBitmapImageRep *image=[NSBitmapImageRep imageRepWithData:data];
+        if(!image||image.pixelsWide<1||image.pixelsHigh<1||image.pixelsWide>512||image.pixelsHigh>512)throw std::runtime_error("PNG maximum size is 512 x 512");
+        std::string pixels;pixels.reserve(image.pixelsWide*image.pixelsHigh*8);const char *hex="0123456789abcdef";
+        for(int y=0;y<image.pixelsHigh;y++)for(int x=0;x<image.pixelsWide;x++){
+          NSColor *color=[[image colorAtX:x y:y] colorUsingColorSpace:NSColorSpace.deviceRGBColorSpace];
+          for(CGFloat v:{color.redComponent,color.greenComponent,color.blueComponent,color.alphaComponent}){int b=int(std::round(v*255));pixels+=hex[(b>>4)&15];pixels+=hex[b&15];}
+        }
+        editor->command({{"op","renderSettings"},{"settings",{{"texture","custom"},{"mode","Textured"},{"width",int(image.pixelsWide)},{"height",int(image.pixelsHigh)},{"pixels",pixels}}}});
+      }catch(const std::exception &e){editor->status=e.what();}
+    };
     editor->export_video = []() { start_export(); };
     NSMenu *menu = [NSMenu new];
     NSMenuItem *item = [NSMenuItem new];

@@ -41,12 +41,19 @@ void Editor::menu_bar(){
     item("Wave example",nullptr,idle,[&]{wave();});
     ImGui::EndMenu();
   }
+  if(menu("Rendering")){
+    item("Render Settings",nullptr,true,[&]{render_open=true;});
+    item("Texture Assets",nullptr,true,[&]{textures_open=true;});
+    ImGui::EndMenu();
+  }
   if(menu("Window")){
     const char* names[]={"Tool Box","Outliner","Channel Box","Tool Settings","Timeline"};
     for(int n=0;n<5;n++){ImGui::MenuItem(names[n],nullptr,&panel_visible[n]);remember((std::string("Menu ")+names[n]).c_str());}
     ImGui::MenuItem("Modeling Toolkit",nullptr,&modeling_open);remember("Menu Window Modeling Toolkit");
     ImGui::MenuItem("Rig / Layers",nullptr,&controls_open);
-    ImGui::Separator();item("Restore workspace",nullptr,true,[&]{if(engine.drag_base)command({{"op","cancelDrag"}});vertex_editing=false;panel_visible.fill(true);modeling_open=controls_open=false;graph=false;});
+    ImGui::MenuItem("Render Settings",nullptr,&render_open);
+    ImGui::MenuItem("Texture Assets",nullptr,&textures_open);
+    ImGui::Separator();item("Restore workspace",nullptr,true,[&]{if(engine.drag_base)command({{"op","cancelDrag"}});vertex_editing=false;panel_visible.fill(true);modeling_open=controls_open=render_open=textures_open=lights_open=false;graph=false;});
     ImGui::EndMenu();
   }
   ImGui::EndMainMenuBar();

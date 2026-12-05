@@ -10,6 +10,7 @@ void Editor::remember(const char *name) {
 }
 bool Editor::command(const Json &c) {
   try {
+    if(c.at("op")=="textureError")throw std::runtime_error(c.at("message").get<std::string>());
     engine.command(c);
     asset.pose(engine.document);
     status = "Pose evaluated";
@@ -112,6 +113,7 @@ Json Editor::state() const {
     s["screenAxes"].push_back(a);
   }
   s["meshProbe"] = asset.probes();
+  s["shadowMask"]=shadow_mask;s["renderMs"]=render_ms;
   s["modelingOpen"]=modeling_open;s["vertexCount"]=engine.document.vertex_count;s["vertexSelected"]=vertex_selected;
   if(vertex_selected>=0 && vertex_selected<engine.document.vertex_count){int i=vertex_selected*3;s["vertexPosition"]={asset.positions[i],asset.positions[i+1],asset.positions[i+2]};}
   s["panelVisibility"]=panel_visible;

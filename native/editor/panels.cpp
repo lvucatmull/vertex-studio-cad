@@ -37,6 +37,7 @@ void Editor::draw(float dt) {
   view_panel(toolbox+left,top,w-toolbox-left-right,height);
   if(controls_open) character_panel();
   if(modeling_open) modeling_panel();
+  rendering_panels();
 }
 void Editor::set_tool(int mode) {
   if (dragging || key_dragging) command({{"op", "endDrag"}});
