@@ -26,5 +26,6 @@ test('Core packet WGSL parity: materials, point lights, shadows, reflections and
   }return results;
  },cases);
  for(const r of result){expect(r.mae,JSON.stringify(r)).toBeLessThan(.1);expect(r.large,JSON.stringify(r)).toBeLessThan(30);}
- console.log(JSON.stringify(result));
+ const system=await page.locator("iframe").evaluate(el=>el.contentWindow.studioRaySystem);
+ console.log(JSON.stringify({system,cases:result}));
 });
