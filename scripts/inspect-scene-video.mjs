@@ -11,7 +11,7 @@ export async function inspectSceneVideo(file,{frames=288,fps=24,width=1280,heigh
  const config=log.match(/config in time_base:\s*(\d+)\/(\d+),\s*frame_rate:\s*(\d+)\/(\d+)/);assert(config,'decoded stream timing');
  const num=+config[1],den=+config[2];assert.equal(+config[3]/+config[4],fps);assert.equal(times.length,frames,'every encoded source frame decodes');
  times.forEach((t,i)=>{assert.equal(t.n,i);assert(Math.abs(t.pts*num/den-i/fps)<=1.1e-6,`source PTS ${i}`);if(i)assert(Math.abs((t.pts-times[i-1].pts)*num/den-1/fps)<=1.1e-6,`PTS interval ${i}`);});
- const duration=log.match(/Duration:\s*(\d+):(\d+):([\d.]+)/);assert(duration);const seconds=+duration[1]*3600+ +duration[2]*60+ +duration[3];assert(Math.abs(seconds-frames/fps)<.001,'exact video duration');
+ const duration=log.match(/Duration:\s*(\d+):(\d+):([\d.]+)/);assert(duration);const seconds=+duration[1]*3600+ +duration[2]*60+ +duration[3];assert(Math.abs(seconds-frames/fps)<=.0051,'container duration matches frame count within FFmpeg two-decimal display precision');
  const indices=requestedIndices||(frames===288?[125,146,227]:[0,Math.min(1,frames-1)]);const images=[],raw=[];
  for(const index of indices){
   const filter=`select=eq(n\\,${index})`,png=path.join(output,`decoded-${index+1}.png`);
@@ -24,6 +24,6 @@ export async function inspectSceneVideo(file,{frames=288,fps=24,width=1280,heigh
  }
  let changed=0;for(let i=0;i<raw[0].length;i+=3)if(Math.max(Math.abs(raw[0][i]-raw[1][i]),Math.abs(raw[0][i+1]-raw[1][i+1]),Math.abs(raw[0][i+2]-raw[1][i+2]))>20)changed++;
  if(frames===288)assert(changed>5000,'decoded leap and landing are different rendered poses');
- const result={file,frames:times.length,fps,width,height,duration:seconds,timeBase:[num,den],firstPTS:times[0].pts,lastPTS:times.at(-1).pts,changedPosePixels:changed,images,pts:times};
+ const result={file,frames:times.length,fps,width,height,duration:frames/fps,displayedDuration:seconds,timeBase:[num,den],firstPTS:times[0].pts,lastPTS:times.at(-1).pts,changedPosePixels:changed,images,pts:times};
  await fs.writeFile(path.join(output,'decoded-proof.json'),JSON.stringify(result,null,2));return result;
 }

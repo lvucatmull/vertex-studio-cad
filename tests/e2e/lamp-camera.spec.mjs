@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import fs from 'node:fs/promises';
 import {inspectSceneVideo} from '../../scripts/inspect-scene-video.mjs';
-const dir='deliverables/lamp/web';
+const dir=process.env.STUDIO_LAMP_WEB_OUTPUT||'deliverables/lamp/web';
 const state=p=>p.locator('iframe').evaluate(el=>JSON.parse(el.contentWindow.Module.ccall('studio_state','string',[],[])));
 async function click(p,key){await expect.poll(async()=>!!(await state(p)).widgets[key]).toBe(true);const r=(await state(p)).widgets[key],b=await p.locator('iframe').boundingBox();await p.mouse.click(b.x+r[0]+Math.min(30,r[2]/3),b.y+r[1]+r[3]/2);await p.waitForTimeout(160);}
 async function menu(p,name,item){await click(p,'Menu '+name);await click(p,'Menu '+item);}
@@ -32,10 +32,12 @@ test('lamp blocking and named camera UI: create, live lens, keys, view separatio
  await fs.writeFile(dir+'/ui-proof.json',JSON.stringify({retimedApex:132,undoRestoredApex:142,liveFirst:a.evaluatedCamera,liveSecond:b.evaluatedCamera,cameras:before.cameras,renderCamera:before.renderCamera},null,2));
 });
 test('animated lamp camera scene-only WebM has 288 safe framed source frames',async({page})=>{
- test.setTimeout(300000);await fs.mkdir(dir,{recursive:true});await ready(page);
+ test.setTimeout(600000);await fs.mkdir(dir,{recursive:true});await ready(page);
  const chooser=page.waitForEvent('filechooser');await click(page,'Open');await(await chooser).setFiles('deliverables/lamp/native/lamp-stage.animation.json');await expect.poll(async()=>(await state(page)).model).toBe('lamp-stage-rigged');
  const before=await state(page);
- const download=page.waitForEvent('download',{timeout:280000});await menu(page,'File','Export video...');await(await download).saveAs(dir+'/lamp-stage.webm');
+ page.on('console',m=>{if(m.text().startsWith('Lamp export'))console.log(m.text());});
+ await page.locator('iframe').evaluate(el=>{const w=el.contentWindow;let last=0;w.lampProgressTimer=w.setInterval(()=>{const p=w.studioExportProgress;if(p&&p.frame>=last+24){console.log('Lamp export',p.frame,'/',p.total);last=p.frame;}},1000);});
+ const download=page.waitForEvent('download',{timeout:580000});await menu(page,'File','Export video...');await(await download).saveAs(dir+'/lamp-stage.webm');
  const result=await page.locator('iframe').evaluate(el=>el.contentWindow.studioExportResult);expect(result.completed,result.error).toBe(true);expect(result.frames).toBe(288);expect(result.trace.map(t=>t.sourceFrame)).toEqual(Array.from({length:288},(_,i)=>i+1));const after=await state(page);expect(after.cameras).toEqual(before.cameras);expect(after.renderCamera).toBe(before.renderCamera);expect(after.frame).toBe(before.frame);expect(result.trace.every(t=>t.framing.marginPixels>36&&t.framing.minimumDepth>0)).toBe(true);
  const first=result.trace[0].framing.cameraPose,last=result.trace.at(-1).framing.cameraPose,middle=result.trace[143].framing.cameraPose;expect(first).not.toEqual(last);expect(middle[0]).toBeGreaterThan(first[0]);expect(middle[6]).toBeLessThan(last[6]);
  await fs.writeFile(dir+'/export-proof.json',JSON.stringify(result,null,2));

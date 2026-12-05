@@ -4,7 +4,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import {inspectSceneVideo} from './inspect-scene-video.mjs';
-const root=path.resolve(import.meta.dirname,'..'),output=path.join(root,'deliverables/lamp/native');
+const root=path.resolve(import.meta.dirname,'..'),output=path.resolve(root,process.env.STUDIO_LAMP_OUTPUT||'deliverables/lamp/native');
 await mkdir(output,{recursive:true});await rm(path.join(output,'native-video-status.json'),{force:true});
 const original=await readFile(path.join(root,'tests/fixtures/hop-study.animation.json'));
 const proc=spawn(path.join(root,'release/Animation Studio Native.app/Contents/MacOS/AnimationStudioNative'),['--self-test','--output',output],{env:{...process.env,STUDIO_LAMP_TEST:'1',STUDIO_EXPORT_TEST:'1',STUDIO_TEST_DPI:'1'},stdio:['ignore','pipe','pipe']});
