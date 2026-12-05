@@ -27,10 +27,10 @@ void Editor::new_shot(const std::string &model) {
   Document document;
   document.initialize(next.joints);
   document.vertex_count=int(next.rest.size()/3);
-  document.vertex_count=int(next.rest.size()/3);
   document.model = model;
   document.camera = {.72f, .28f, std::max(2.5f, next.radius * 3.1f)};
   engine.document = std::move(document);
+  vertex_selected=0;
   engine.selected = 0;
   engine.drag_base.reset();
   asset = std::move(next);
@@ -55,10 +55,10 @@ void Editor::load_project(const Json &data) {
   doc.model = model;
   doc.initialize(next.joints);
   doc.vertex_count=int(next.rest.size()/3);
-  doc.vertex_count=int(next.rest.size()/3);
   doc.load(data);
   next.pose(doc);
   engine.document = std::move(doc);
+  vertex_selected=0;
   engine.selected = 0;
   engine.drag_base.reset();
   asset = std::move(next);
@@ -112,6 +112,9 @@ Json Editor::state() const {
     s["screenAxes"].push_back(a);
   }
   s["meshProbe"] = asset.probes();
+  s["modelingOpen"]=modeling_open;s["vertexCount"]=engine.document.vertex_count;s["vertexSelected"]=vertex_selected;
+  if(vertex_selected>=0 && vertex_selected<engine.document.vertex_count){int i=vertex_selected*3;s["vertexPosition"]={asset.positions[i],asset.positions[i+1],asset.positions[i+2]};}
+  s["panelVisibility"]=panel_visible;
   s["dragging"] = dragging;
   s["tool"] = select_only ? "Select" : tools[tool];
   s["panels"] = {"Tool Box","Outliner","Viewport","Channel Box","Tool Settings","Timeline / Range / Graph Editor"};

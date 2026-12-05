@@ -14,6 +14,12 @@ public:
   float tween_weight=50;
   bool tween_dragging=false;
   bool controls_open=false;
+  bool modeling_open=false,vertex_editing=false;
+  int vertex_selected=0;
+  std::array<bool,5> panel_visible{true,true,true,true,true};
+  void menu_bar();
+  void modeling_panel();
+  bool edit_available() const { return !engine.drag_base && !engine.tween && !dragging && !key_dragging; }
   void character_panel();
   int constraint_source=0;
   bool constraint_offset=true;

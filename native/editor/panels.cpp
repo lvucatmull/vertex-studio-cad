@@ -17,7 +17,7 @@ void Editor::draw(float dt) {
   widgets = Json::object();
   if (playing && !dragging) command({{"op", "tick"}, {"delta", dt}});
   if (!io.WantTextInput) {
-    if ((io.KeyCtrl || io.KeySuper) && ImGui::IsKeyPressed(ImGuiKey_Z))
+    if (edit_available() && (io.KeyCtrl || io.KeySuper) && ImGui::IsKeyPressed(ImGuiKey_Z))
       command({{"op", io.KeyShift ? "redo" : "undo"}});
     if (ImGui::IsKeyPressed(ImGuiKey_Space)) playing = !playing;
     if (ImGui::IsKeyPressed(ImGuiKey_Q)) set_tool(-1);
@@ -27,14 +27,16 @@ void Editor::draw(float dt) {
   }
   float w = io.DisplaySize.x, h = io.DisplaySize.y, bottom = std::clamp(h-670.f,180.f,291.f), top = 88;
   float toolbox = 102, left = 225, right = 268, height = h-top-bottom;
+  menu_bar();
   toolbar_panel(w,top);
-  toolbox_panel(top,height);
-  outliner_panel(toolbox,top,left,height);
-  channels_panel(w-right,top,right,height-236);
-  settings_panel(w-right,top+height-236,right,236);
-  timeline_panel(w,h-bottom,bottom);
+  if(panel_visible[0])toolbox_panel(top,height);
+  if(panel_visible[1])outliner_panel(toolbox,top,left,height);
+  if(panel_visible[2])channels_panel(w-right,top,right,height-236);
+  if(panel_visible[3])settings_panel(w-right,top+height-236,right,236);
+  if(panel_visible[4])timeline_panel(w,h-bottom,bottom);
   view_panel(toolbox+left,top,w-toolbox-left-right,height);
   if(controls_open) character_panel();
+  if(modeling_open) modeling_panel();
 }
 void Editor::set_tool(int mode) {
   if (dragging || key_dragging) command({{"op", "endDrag"}});
@@ -55,13 +57,15 @@ void Editor::toolbox_panel(float top, float height) {
   ImGui::Separator();
   if(ImGui::Button("Rig / Layers"))controls_open=!controls_open;
   remember("Rig / Layers");
+  if(ImGui::Button("Modeling\nToolkit"))modeling_open=!modeling_open;remember("Modeling Toolkit");
   ImGui::TextDisabled("Q W E R");
   ImGui::TextWrapped("Select a joint, then transform.");
   ImGui::End();
 }
 void Editor::toolbar_panel(float w,float top) {
   auto &d = engine.document;
-  panel("Toolbar", 0, 0, w, top);
+  panel("Toolbar", 0, 24, w, top-24);
+  ImGui::BeginDisabled(!edit_available());
   ImGui::TextColored({.85f, .73f, .5f, 1}, "ANIMATION STUDIO");
   ImGui::SameLine();
   ImGui::SetNextItemWidth(145);
@@ -109,6 +113,7 @@ void Editor::toolbar_panel(float w,float top) {
   if (ImGui::InputInt("FPS", &fps, 1, 6, ImGuiInputTextFlags_EnterReturnsTrue))
     command({{"op", "shot"}, {"fps", fps}});
   remember("FPS");
+  ImGui::EndDisabled();
   ImGui::End();
 }
 void Editor::outliner_panel(float x,float top,float width,float height) {
@@ -202,13 +207,13 @@ void Editor::channels_panel(float x,float top,float width,float height) {
   ImGui::EndDisabled();
   ImGui::TextDisabled(!tween_available && !tween_dragging ? "Tweener: needs keys on both sides" : "Blend neighboring poses on active channel");
 
-  ImGui::BeginDisabled(d.past.empty());
+  ImGui::BeginDisabled(d.past.empty() || !edit_available());
   if (ImGui::Button("Undo"))
     command({{"op", "undo"}});
   remember("Undo");
   ImGui::EndDisabled();
   ImGui::SameLine();
-  ImGui::BeginDisabled(d.future.empty());
+  ImGui::BeginDisabled(d.future.empty() || !edit_available());
   if (ImGui::Button("Redo"))
     command({{"op", "redo"}});
   remember("Redo");

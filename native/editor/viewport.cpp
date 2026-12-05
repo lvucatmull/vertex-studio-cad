@@ -55,7 +55,7 @@ void Editor::viewport(ImVec2 size) {
     return std::hypot(p.x - a.x - t * x, p.y - a.y - t * y);
   };
   hover_axis = -1;
-  if (!select_only && !dragging && hovered && show_rig) {
+  if (!modeling_open && !select_only && !dragging && hovered && show_rig) {
     float best = 8, best_depth = std::numeric_limits<float>::max();
     for (int a = 0; a < 3; a++) {
       float distance = 10000;
@@ -159,11 +159,12 @@ void Editor::viewport(ImVec2 size) {
   auto &triangles=drawing.triangles;
   auto previous_flags = list->Flags;
   list->Flags &= ~ImDrawListFlags_AntiAliasedFill;
-  for (auto t : triangles) {
-    auto a = projected[t.a], b = projected[t.b], c = projected[t.c];
-    float shade=t.shade;
-    list->AddTriangleFilled({a[0], a[1]}, {b[0], b[1]}, {c[0], c[1]},
-                            IM_COL32(int(145 * shade), int(178 * shade), int(195 * shade), 255));
+  for(auto t:triangles){auto a=projected[t.a],b=projected[t.b],c=projected[t.c];float shade=t.shade;list->AddTriangleFilled({a[0],a[1]},{b[0],b[1]},{c[0],c[1]},IM_COL32(int(145*shade),int(178*shade),int(195*shade),255));}
+  if(modeling_open){
+    int hit=-1;float distance=9,depth=1e9;
+    for(int i=0;i<int(projected.size());i++){auto q=projected[i];float r=std::hypot(q[0]-io.MousePos.x,q[1]-io.MousePos.y);if(r<distance||(r==distance&&q[2]<depth)){distance=r;depth=q[2];hit=i;}}
+    if(hovered&&ImGui::IsMouseClicked(0)&&hit>=0&&!vertex_editing)vertex_selected=hit;
+    if(vertex_selected>=0&&vertex_selected<int(projected.size())){auto q=projected[vertex_selected];list->AddCircleFilled({q[0],q[1]},5,IM_COL32(100,240,225,255));list->AddText({q[0]+8,q[1]},IM_COL32_WHITE,("v"+std::to_string(vertex_selected)).c_str());}
   }
   list->Flags = previous_flags;
   if (show_rig) {
