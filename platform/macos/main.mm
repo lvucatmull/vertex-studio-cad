@@ -13,7 +13,7 @@
 static studio::Engine engine;
 static std::unique_ptr<studio::Editor> editor;
 static std::string output_directory, project_path;
-static bool self_test = false, exporting = false;
+static bool self_test = false, exporting = false, menu_test_save=false;
 static ImVec2 simulated_position{-100, -100};
 static bool simulated_down = false, simulated_focus = true;
 static int export_frame = 1;
@@ -60,7 +60,7 @@ static void write_text(const std::string &path, const std::string &text) {
 }
 static std::string choose_path(bool save) {
   if (self_test)
-    return output_directory + "/native-human.animation.json";
+    return output_directory + (menu_test_save?"/native-menu.animation.json":"/native-human.animation.json");
   if (save) {
     NSSavePanel *panel = [NSSavePanel savePanel];
     panel.nameFieldStringValue = @"shot.animation.json";
@@ -116,7 +116,8 @@ static void start_export() {
       io.DisplayFramebufferScale = {test_scale, test_scale};
     }
     // The smoke driver feeds the same ImGui pointer/key input queue used by the native backend.
-    static int test_step = 0, hold = 0;
+    static int test_step = std::getenv("STUDIO_MENU_TEST")?188:0, hold = 0;
+    static studio::Json menu_proof=studio::Json::object(),vertex_base,light_base;
     static studio::Json evidence = studio::Json::array();
     static studio::Json baseline, first, second, graph_baseline;
     static studio::Json ring_proof;
@@ -559,7 +560,53 @@ static void start_export() {
         proof["rotateEscapeRestores"]=editor->state()["meshProbe"]==baseline["meshProbe"];
         write_text(output_directory+"/native-panels-proof.json",proof.dump(2));
         editor->axis_space=0;editor->move_snap=false;editor->rotate_snap=false;test_step++;hold=0;
-      } else if (test_step == 188) {
+      } else if(test_step>=188&&test_step<=237){
+        int step=test_step-188;
+        if(step==0){editor->new_shot("industrial-robot-arm-rigged");capture_path=output_directory+"/native-menu-start.png";mouse(rect("Menu Modeling"),true);}
+        if(step==1||step==3||step==10||step==12||step==15||step==17||step==20||step==22||step==31||step==33||step==36||step==38)simulated_down=false;
+        if(step==2)mouse(rect("Menu Modeling Toolkit"),true);
+        if(step==4){vertex_base=editor->state();drag_origin=rect("Vertex X");mouse(drag_origin,true);}
+        if(step==5){mouse({drag_origin.x+15,drag_origin.y},true);capture_path=output_directory+"/native-vertex-first.png";}
+        if(step==6){first=editor->state();capture_path=output_directory+"/native-vertex-second.png";mouse({drag_origin.x+45,drag_origin.y},true);}
+        if(step==7){second=editor->state();simulated_down=false;}
+        if(step==8){auto now=editor->state();menu_proof["vertexLive"]=first["vertexPosition"]!=vertex_base["vertexPosition"]&&second["vertexPosition"]!=first["vertexPosition"];menu_proof["vertexRelease"]=now["vertexPosition"]==second["vertexPosition"];menu_proof["oneVertexUndo"]=now["undo"].get<int>()==vertex_base["undo"].get<int>()+1;}
+        if(step==9)mouse(rect("Menu Edit"),true);
+        if(step==11)mouse(rect("Menu Undo"),true);
+        if(step==13){menu_proof["menuUndo"]=editor->state()["vertexPosition"]==vertex_base["vertexPosition"];editor->command({{"op","redo"}});editor->modeling_open=false;}
+        if(step==14)mouse(rect("Menu Rendering"),true);
+        if(step==16)mouse(rect("Menu Texture Assets"),true);
+        if(step==18){mouse(rect("Texture fabric"),true);}
+        if(step==19){simulated_down=false;capture_path=output_directory+"/native-fabric.png";}
+        if(step==20){menu_proof["textureMenu"]=engine.document.rendering["texture"]=="fabric";editor->import_texture();menu_proof["nativePNGDecode"]=engine.document.rendering["texture"]=="custom";editor->textures_open=false;mouse(rect("Menu Rendering"),true);}
+        if(step==21)simulated_down=false;
+        if(step==22)mouse(rect("Menu Lights"),true);
+        if(step==23)simulated_down=false;
+        if(step==24)mouse(rect("Add point"),true);
+        if(step==25)simulated_down=false;
+        if(step==26){light_base=editor->state();drag_origin=rect("Light Position X");mouse(drag_origin,true);}
+        if(step==27){mouse({drag_origin.x+15,drag_origin.y},true);capture_path=output_directory+"/native-shadow-first.png";}
+        if(step==28){first=editor->state();capture_path=output_directory+"/native-shadow-second.png";mouse({drag_origin.x+45,drag_origin.y},true);}
+        if(step==29){second=editor->state();simulated_down=false;}
+        if(step==30){auto now=editor->state();menu_proof["pointShadowIntermediate"]=first["shadowMask"]!=light_base["shadowMask"]&&second["shadowMask"]!=first["shadowMask"];menu_proof["pointShadowRelease"]=now["shadowMask"]==second["shadowMask"];menu_proof["oneLightUndo"]=now["undo"].get<int>()==light_base["undo"].get<int>()+1;editor->command({{"op","undo"}});}
+        if(step==31){menu_proof["lightUndo"]=editor->state()["shadowMask"]==light_base["shadowMask"];editor->command({{"op","redo"}});editor->lights_open=false;menu_test_save=true;mouse(rect("Menu File"),true);}
+        if(step==32)simulated_down=false;
+        if(step==33)mouse(rect("Menu Save project"),true);
+        if(step==34)simulated_down=false;
+        if(step==35){auto data=studio::Json::parse(read_text(output_directory+"/native-menu.animation.json"));auto before=editor->state();editor->load_project(data);menu_test_save=false;menu_proof["savedReopen"]=editor->state()["vertexPosition"]==before["vertexPosition"]&&engine.document.rendering==data["rendering"]&&engine.document.lights==data["lights"];mouse(rect("Menu Window"),true);}
+        if(step==36)simulated_down=false;
+        if(step==37)mouse(rect("Menu Restore workspace"),true);
+        if(step==38)simulated_down=false;
+        if(step==39){editor->lights_open=true;editor->light_selected=0;}
+        if(step==40){light_base=editor->state();drag_origin=rect("Light Direction X");mouse(drag_origin,true);}
+        if(step==41){mouse({drag_origin.x+15,drag_origin.y},true);capture_path=output_directory+"/native-direction-first.png";}
+        if(step==42){first=editor->state();capture_path=output_directory+"/native-direction-second.png";mouse({drag_origin.x+45,drag_origin.y},true);}
+        if(step==43){second=editor->state();simulated_down=false;}
+        if(step==44){menu_proof["directionShadowIntermediate"]=first["shadowMask"]!=light_base["shadowMask"]&&second["shadowMask"]!=first["shadowMask"];menu_proof["directionRelease"]=editor->state()["shadowMask"]==second["shadowMask"];editor->command({{"op","undo"}});}
+        if(step==45){menu_proof["directionUndo"]=editor->state()["shadowMask"]==light_base["shadowMask"];editor->command({{"op","redo"}});}
+        if(step==46){editor->lights_open=false;capture_path=output_directory+"/native-menu-final.png";}
+        if(step==48)write_text(output_directory+"/native-menu-proof.json",menu_proof.dump(2));
+        test_step++;hold=0;
+      } else if (test_step == 238) {
         editor->load_project(studio::Json::parse(read_text(project_path)));
         write_text(output_directory+"/native-export-project.animation.json",engine.document.save().dump(2));
         start_export();

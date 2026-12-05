@@ -33,17 +33,46 @@ TexturePixels texture_pixels(const Json &s){
   }else{t.rgba.resize(64*64*4);for(int y=0;y<64;y++)for(int x=0;x<64;x++){auto i=(y*64+x)*4;if(asset=="checker"){bool a=((x/8)^(y/8))&1;t.rgba[i]=a?225:45;t.rgba[i+1]=a?178:110;t.rgba[i+2]=a?88:155;}else{int weave=(x%4==0?25:0)+(y%4==0?25:0)+((x+y)%2)*12;t.rgba[i]=120+weave;t.rgba[i+1]=73+weave;t.rgba[i+2]=52+weave;}t.rgba[i+3]=255;}}
   return t;
 }
+ShadowScene::ShadowScene(const std::vector<float> &p,const std::vector<unsigned> &indices){
+  for(size_t i=0;i+2<indices.size();i+=3){Face f;Vector3* vs[]={&f.a,&f.b,&f.c};for(int j=0;j<3;j++)for(int k=0;k<3;k++)(*vs[j])[k]=p.at(indices[i+j]*3+k);
+    for(int k=0;k<3;k++){f.lo[k]=std::min({f.a[k],f.b[k],f.c[k]});f.hi[k]=std::max({f.a[k],f.b[k],f.c[k]});f.center[k]=(f.a[k]+f.b[k]+f.c[k])/3;}faces.push_back(f);}
+  if(!faces.empty())build(0,int(faces.size()));
+}
+int ShadowScene::build(int first,int count){
+  Node n;n.first=first;n.count=count;n.lo=faces[first].lo;n.hi=faces[first].hi;
+  for(int i=first;i<first+count;i++)for(int k=0;k<3;k++){n.lo[k]=std::min(n.lo[k],faces[i].lo[k]);n.hi[k]=std::max(n.hi[k],faces[i].hi[k]);}
+  int id=int(nodes.size());nodes.push_back(n);if(count<=8)return id;
+  int axis=0;for(int k=1;k<3;k++)if(n.hi[k]-n.lo[k]>n.hi[axis]-n.lo[axis])axis=k;
+  int mid=first+count/2;std::nth_element(faces.begin()+first,faces.begin()+mid,faces.begin()+first+count,[&](auto &a,auto &b){return a.center[axis]<b.center[axis];});
+  int left=build(first,count/2),right=build(mid,count-count/2);nodes[id].left=left;nodes[id].right=right;return id;
+}
+bool ShadowScene::occluded(Vector3 o,Vector3 d,float distance) const {
+  if(nodes.empty())return false;std::vector<int> stack{0};
+  while(!stack.empty()){auto &n=nodes[stack.back()];stack.pop_back();float lo=.0005f,hi=distance;bool hit=true;
+    for(int k=0;k<3;k++){if(std::abs(d[k])<1e-8f){if(o[k]<n.lo[k]||o[k]>n.hi[k])hit=false;}else{float a=(n.lo[k]-o[k])/d[k],b=(n.hi[k]-o[k])/d[k];lo=std::max(lo,std::min(a,b));hi=std::min(hi,std::max(a,b));}}if(!hit||hi<lo)continue;
+    if(n.left>=0){stack.push_back(n.left);stack.push_back(n.right);continue;}
+    for(int i=n.first;i<n.first+n.count;i++){auto &f=faces[i];auto e1=sub(f.b,f.a),e2=sub(f.c,f.a),h=cross(d,e2);float det=dot(e1,h);if(std::abs(det)<1e-9f)continue;float inv=1/det;auto s=sub(o,f.a);float u=inv*dot(s,h);if(u<0||u>1)continue;auto q=cross(s,e1);float v=inv*dot(d,q),t=inv*dot(e2,q);if(v>=0&&u+v<=1&&t>.0005f&&t<distance)return true;}
+  }return false;
+}
 Lighting::Lighting(const Json &s,const Json &ls):ambient(s.at("ambient")),shadows(s.at("shadows")){
   for(auto &l:ls)lights.push_back({l.at("enabled"),l.at("type")=="point",l.at("color").get<Vector3>(),l.at("vector").get<Vector3>(),l.at("intensity")});
 }
-Vector3 Lighting::surface(const std::vector<float> &positions,const std::vector<float> &normals,std::array<unsigned,3> ids) const {Vector3 p{},n{};for(auto id:ids)for(int k=0;k<3;k++){p[k]+=positions[id*3+k]/3;n[k]+=normals[id*3+k]/3;}return color(p,n);}
-Vector3 Lighting::color(Vector3 p,Vector3 normal) const {
+unsigned Lighting::bits(Vector3 p,Vector3 normal,const ShadowScene &scene) const {
+  unsigned bits=0;normal=unit(normal);for(int i=0;i<int(lights.size());i++){
+    auto &l=lights[i];if(!l.enabled)continue;Vector3 ray=l.point?sub(l.vector,p):Vector3{-l.vector[0],-l.vector[1],-l.vector[2]};float distance=l.point?std::sqrt(dot(ray,ray)):1000;ray=unit(ray);auto origin=p;for(int k=0;k<3;k++)origin[k]+=normal[k]*.001f;
+    if(scene.occluded(origin,ray,distance-.002f))bits|=1u<<i;
+  }return bits;
+}
+Vector3 Lighting::surface(const std::vector<float> &positions,const std::vector<float> &normals,std::array<unsigned,3> ids,const ShadowScene &scene) const {Vector3 p{},n{};for(auto id:ids)for(int k=0;k<3;k++){p[k]+=positions[id*3+k]/3;n[k]+=normals[id*3+k]/3;}return color(p,n,&scene);}
+Vector3 Lighting::color(Vector3 p,Vector3 normal,const ShadowScene* scene) const {
   Vector3 out{ambient,ambient,ambient};normal=unit(normal);
   for(auto &l:lights){if(!l.enabled)continue;Vector3 ray=l.point?sub(l.vector,p):Vector3{-l.vector[0],-l.vector[1],-l.vector[2]};float distance=l.point?std::sqrt(dot(ray,ray)):1000;ray=unit(ray);
     float diffuse=std::max(0.f,dot(normal,ray));if(diffuse==0)continue;Vector3 origin=p;for(int k=0;k<3;k++)origin[k]+=normal[k]*.001f;
+    if(scene&&shadows&&scene->occluded(origin,ray,distance-.002f))continue;
     float amount=l.intensity*diffuse/(l.point?1+.12f*distance*distance:1);for(int k=0;k<3;k++)out[k]+=l.color[k]*amount;
   }for(float &v:out)v=std::clamp(v,0.f,1.f);return out;
 }
-Vector3 surface_light(const Document &d,const std::vector<float> &p,const std::vector<float> &n,std::array<unsigned,3> ids){return Lighting(d.rendering,d.lights).surface(p,n,ids);}
-Vector3 light_color(const Json &s,const Json &ls,Vector3 p,Vector3 n){return Lighting(s,ls).color(p,n);}
+unsigned shadow_bits(const Json &ls,Vector3 p,Vector3 n,const ShadowScene &scene){return Lighting(default_rendering(),ls).bits(p,n,scene);}
+Vector3 surface_light(const Document &d,const std::vector<float> &p,const std::vector<float> &n,std::array<unsigned,3> ids,const ShadowScene &scene){return Lighting(d.rendering,d.lights).surface(p,n,ids,scene);}
+Vector3 light_color(const Json &s,const Json &ls,Vector3 p,Vector3 n,const ShadowScene *scene){return Lighting(s,ls).color(p,n,scene);}
 }

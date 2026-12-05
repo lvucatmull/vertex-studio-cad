@@ -21,6 +21,7 @@ void Editor::rendering_panels(){
     if(ImGui::Begin("Render Settings",&render_open)){
       for(auto mode:{"Solid","Textured","Wireframe"}){if(ImGui::RadioButton(mode,d.rendering["mode"]==mode))command({{"op","renderSettings"},{"settings",{{"mode",mode}}}});remember((std::string("Render ")+mode).c_str());}
       float ambient=d.rendering["ambient"];if(ImGui::SliderFloat("Ambient",&ambient,0,1))command({{"op","renderSettings"},{"settings",{{"ambient",ambient}}}});
+      bool shadows=d.rendering["shadows"];if(ImGui::Checkbox("Cast shadows",&shadows))command({{"op","renderSettings"},{"settings",{{"shadows",shadows}}}});remember("Cast shadows");
       bool ground=d.rendering["ground"];if(ImGui::Checkbox("Ground receiver",&ground))command({{"op","renderSettings"},{"settings",{{"ground",ground}}}});
       ImGui::TextWrapped("Direct Lambert lighting, hard ray shadows. Ground uses a 48 x 48 grid; surfaces use triangle-center visibility. No reflections or PBR.");
     }ImGui::End();

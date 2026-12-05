@@ -162,23 +162,26 @@ void Editor::viewport(ImVec2 size) {
   auto previous_flags = list->Flags;
   list->Flags &= ~ImDrawListFlags_AntiAliasedFill;
   auto render_start=std::chrono::steady_clock::now();
+  ShadowScene shadows(asset.positions,asset.indices);
   Lighting lighting(d.rendering,d.lights);
   bool textured=d.rendering["mode"]=="Textured",wire=d.rendering["mode"]=="Wireframe";
   auto pack_color=[](Vector3 c,float base=255.f){return IM_COL32(int(c[0]*base),int(c[1]*base),int(c[2]*base),255);};
   if(d.rendering["ground"].get<bool>()){
     float floor=1e9f;for(size_t i=1;i<asset.rest.size();i+=3)floor=std::min(floor,asset.rest[i]);floor-=.025f;
     constexpr int grid=48;float extent=std::max(asset.radius*1.5f,2.f),step=extent*2/grid;
+    shadow_mask=Json::array();
     for(int z=0;z<grid;z++)for(int x=0;x<grid;x++){
       float px=asset.center[0]-extent+x*step,pz=asset.center[2]-extent+z*step;
-      auto shade=lighting.color({px+step*.5f,floor,pz+step*.5f},{0,1,0});
+      auto shade=lighting.color({px+step*.5f,floor,pz+step*.5f},{0,1,0},&shadows);
       auto a=project({px,floor,pz}),b=project({px+step,floor,pz}),c=project({px+step,floor,pz+step}),e=project({px,floor,pz+step});
       auto col=pack_color(shade,110);list->AddQuadFilled({a[0],a[1]},{b[0],b[1]},{c[0],c[1]},{e[0],e[1]},col);
+      shadow_mask.push_back(lighting.bits({px+step*.5f,floor,pz+step*.5f},{0,1,0},shadows));
     }
   }
   if(textured)list->PushTexture(texture_ref());
   for (auto t : triangles) {
     auto a=projected[t.a],b=projected[t.b],c=projected[t.c];
-    auto shade=lighting.surface(asset.positions,asset.posed_normals,{t.a,t.b,t.c});auto color=pack_color(shade);
+    auto shade=lighting.surface(asset.positions,asset.posed_normals,{t.a,t.b,t.c},shadows);auto color=pack_color(shade);
     if(wire){list->AddTriangle({a[0],a[1]},{b[0],b[1]},{c[0],c[1]},IM_COL32(145,178,195,255));continue;}
     if(textured){
       list->PrimReserve(3,3);
