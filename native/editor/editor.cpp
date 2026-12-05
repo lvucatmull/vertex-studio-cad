@@ -101,7 +101,7 @@ void Editor::wave() {
 Json Editor::state() const {
   auto s = engine.state();
   s["viewportProjection"]=viewport_projection;
-  s["framing"]=framing();
+  s["framing"]=framing();s["rendering"]=engine.document.rendering;
   s["selectedCamera"]=selected_camera;s["viewCamera"]=view_camera;s["resolutionGate"]=resolution_gate;
   s["widgets"] = widgets;
   s["axisSpace"]=axis_space; s["moveSnap"]=move_snap;s["rotateSnap"]=rotate_snap;s["selectedChannels"]=selected_channels;
@@ -118,7 +118,7 @@ Json Editor::state() const {
     s["screenAxes"].push_back(a);
   }
   s["meshProbe"] = asset.probes();
-  s["shadowMask"]=shadow_mask;s["renderMs"]=render_ms;
+  s["shadowMask"]=shadow_mask;s["renderMs"]=render_ms;s["rayMs"]=ray_ms;
   s["modelingOpen"]=modeling_open;s["vertexCount"]=engine.document.vertex_count;s["vertexSelected"]=vertex_selected;
   if(vertex_selected>=0 && vertex_selected<engine.document.vertex_count){int i=vertex_selected*3;s["vertexPosition"]={asset.positions[i],asset.positions[i+1],asset.positions[i+2]};}
   s["panelVisibility"]=panel_visible;

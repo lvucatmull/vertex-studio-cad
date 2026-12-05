@@ -26,6 +26,8 @@ public:
   float render_ms=0;
   std::vector<std::unique_ptr<ImTextureData>> material_textures;
   ImTextureData *material_texture=nullptr;
+  std::unique_ptr<ImTextureData> ray_texture;
+  double ray_ms=0;
   bool texture_registered=false;
   void rendering_panels();
   ImTextureRef texture_ref();

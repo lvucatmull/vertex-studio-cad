@@ -14,6 +14,8 @@ int main(){
  auto a=raytrace(camera,p,n,ids,settings,lights,-.5f,o),b=raytrace(camera,p,n,ids,settings,lights,-.5f,o);assert(a.rgba==b.rgba);assert(a.rgba.size()==96*54*4);
  settings["shadows"]=false;auto noShadow=raytrace(camera,p,n,ids,settings,lights,-.5f,o);assert(a.rgba!=noShadow.rgba);
  settings["shadows"]=true;o.reflections=false;auto noReflection=raytrace(camera,p,n,ids,settings,lights,-.5f,o);assert(a.rgba!=noReflection.rgba);
+ settings["mode"]="Textured";auto textured=raytrace(camera,p,n,ids,settings,lights,-.5f,o);assert(textured.rgba!=noReflection.rgba);
+ settings["ground"]=false;auto empty=raytrace(camera,{},{},{},settings,lights,-.5f,o);for(size_t i=0;i<empty.rgba.size();i+=4){assert(empty.rgba[i]==24&&empty.rgba[i+1]==30&&empty.rgba[i+2]==38&&empty.rgba[i+3]==255);}
  auto invalid=default_rendering();invalid["engine"]="FakeGPU";bool rejected=false;try{validate_rendering(invalid,lights);}catch(...){rejected=true;}assert(rejected);
  std::cout<<"PASS CPU rays: closest hit, miss, finite shadow segment, reflected hit, moving snapshot, deterministic image, shadow/reflection contribution, settings validation\n";
 }

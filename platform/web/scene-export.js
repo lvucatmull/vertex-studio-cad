@@ -12,8 +12,8 @@ window.studioExport = () => {
       if(typeof VideoEncoder==='undefined')throw Error('This browser needs WebCodecs VideoEncoder for frame-exact export');
       let canvas=document.getElementById('export-canvas');
       if(!canvas){canvas=document.createElement('canvas');canvas.id='export-canvas';canvas.hidden=true;document.body.append(canvas);}
-      const width=1280,height=720;canvas.width=width;canvas.height=height;
       const initial=JSON.parse(Module.ccall('studio_state','string',[],[]));
+      const height=initial.rendering?.outputHeight||720,width=height*16/9;canvas.width=width;canvas.height=height;
       const config={codec:'vp09.00.10.08',width,height,framerate:initial.fps,bitrate:6000000,latencyMode:'quality',hardwareAcceleration:'prefer-software'};
       if(!(await VideoEncoder.isConfigSupported(config)).supported)throw Error('VP9 frame-exact encoding is not supported in this browser');
       let encodingError;
@@ -34,7 +34,7 @@ window.studioExport = () => {
         await encoder.flush();if(encodingError)throw encodingError;
         if(chunks.length!==source)throw Error('Encoder did not return exactly one packet per rendered frame');
         const rendered=call('studio_export_info');
-        trace.push({sourceFrame:source,timestampUs:info.timestampUs,durationUs:info.durationUs,gpuComplete:rendered.gpuComplete,meshProbe:rendered.meshProbe,framing:rendered.framing});
+        trace.push({sourceFrame:source,timestampUs:info.timestampUs,durationUs:info.durationUs,gpuComplete:rendered.gpuComplete,renderEngine:initial.rendering?.engine||'Preview',meshProbe:rendered.meshProbe,framing:rendered.framing});
         info=call('studio_export_accept',['number'],[source]);if(info.error)throw Error(info.error);
         window.studioExportProgress={frame:source,total:info.total};
       }

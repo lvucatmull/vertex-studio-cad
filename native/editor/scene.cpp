@@ -2,6 +2,7 @@
 #include "imgui_internal.h"
 #include "../core/graphics.hpp"
 #include "../core/rendering.hpp"
+#include "../core/raytrace.hpp"
 #include <chrono>
 namespace studio {
 SceneDrawing Editor::paint_scene(ImDrawList *list,const ViewCamera &camera,bool telemetry){
@@ -51,7 +52,17 @@ void Editor::render_scene(ImDrawList &list,ImDrawData &data,int width,int height
   list.AddRectFilled({0,0},{float(width),float(height)},IM_COL32(24,30,38,255));
   ViewCamera camera(engine.document.camera,asset.center,0,0,float(width),float(height));
   if(engine.document.render_camera>=0)camera=ViewCamera(camera_pose(engine.document.cameras.at(engine.document.render_camera),engine.document.frame),0,0,float(width),float(height));
-  paint_scene(&list,camera,false);
+  if(engine.document.rendering.value("engine",std::string("Preview"))=="RayTracing"){
+    float floor=1e9f;for(size_t i=1;i<asset.rest.size();i+=3)floor=std::min(floor,asset.rest[i]);floor-=.025f;
+    auto image=raytrace(camera,asset.positions,asset.posed_normals,asset.indices,engine.document.rendering,engine.document.lights,floor,RayOptions{width,height,4,4,true},asset.uv);ray_ms=image.milliseconds;
+    if(!ray_texture||ray_texture->Width!=width||ray_texture->Height!=height){
+      if(ray_texture){ray_texture->WantDestroyNextFrame=true;material_textures.push_back(std::move(ray_texture));}
+      ray_texture=std::make_unique<ImTextureData>();ray_texture->Create(ImTextureFormat_RGBA32,width,height);ray_texture->UseColors=true;ImGui::RegisterUserTexture(ray_texture.get());ImGui::GetPlatformIO().Textures.push_back(ray_texture.get());
+    }
+    std::copy(image.rgba.begin(),image.rgba.end(),ray_texture->Pixels);
+    if(ray_texture->Status==ImTextureStatus_OK){ray_texture->Updates.resize(0);ray_texture->UpdateRect={0,0,(unsigned short)width,(unsigned short)height};ray_texture->Updates.push_back(ray_texture->UpdateRect);ray_texture->SetStatus(ImTextureStatus_WantUpdates);}
+    list.AddImage(ray_texture->GetTexRef(),{0,0},{float(width),float(height)});
+  }else paint_scene(&list,camera,false);
   list.PopClipRect();list.PopTexture();
   data.Clear();data.Valid=true;data.DisplayPos={0,0};data.DisplaySize={float(width),float(height)};data.FramebufferScale={1,1};
   data.OwnerViewport=ImGui::GetMainViewport();data.Textures=&ImGui::GetPlatformIO().Textures;data.AddDrawList(&list);
