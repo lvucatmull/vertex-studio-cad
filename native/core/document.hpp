@@ -6,6 +6,8 @@ namespace studio {
 using Json = nlohmann::json;
 class Document {
 public:
+  std::map<int, std::array<float,3>> vertex_offsets;
+  int vertex_count = 0; // Asset schema supplied by the loader; never serialized.
   std::vector<Joint> joints;
   std::vector<Matrix> world, skin;
   float frame = 1;

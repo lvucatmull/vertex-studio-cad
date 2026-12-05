@@ -26,6 +26,8 @@ void Editor::new_shot(const std::string &model) {
   next.load(assets + "/" + model + ".glb");
   Document document;
   document.initialize(next.joints);
+  document.vertex_count=int(next.rest.size()/3);
+  document.vertex_count=int(next.rest.size()/3);
   document.model = model;
   document.camera = {.72f, .28f, std::max(2.5f, next.radius * 3.1f)};
   engine.document = std::move(document);
@@ -52,6 +54,8 @@ void Editor::load_project(const Json &data) {
   Document doc;
   doc.model = model;
   doc.initialize(next.joints);
+  doc.vertex_count=int(next.rest.size()/3);
+  doc.vertex_count=int(next.rest.size()/3);
   doc.load(data);
   next.pose(doc);
   engine.document = std::move(doc);

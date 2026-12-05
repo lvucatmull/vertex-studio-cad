@@ -11,9 +11,7 @@ struct AssetData {
   std::array<float, 3> center{};
   float radius = 1;
   void load(const std::string &path);
-  void pose(const Document &d) {
-    deform_mesh(rest, normals, owners, weights, d.skin, positions, posed_normals);
-  }
+  void pose(const Document &d);
   Json probes() const;
 };
 } // namespace studio

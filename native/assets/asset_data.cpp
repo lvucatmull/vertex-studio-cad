@@ -99,6 +99,19 @@ void AssetData::load(const std::string &path) {
   positions = rest;
   posed_normals = normals;
 }
+void AssetData::pose(const Document &d) {
+  auto edited=rest;auto ns=normals;
+  for(auto &[id,delta]:d.vertex_offsets){if(id<0||size_t(id)>=owners.size())throw std::runtime_error("Vertex schema mismatch");for(int a=0;a<3;a++)edited[id*3+a]+=delta[a];}
+  if(!d.vertex_offsets.empty()){
+    std::fill(ns.begin(),ns.end(),0.f);
+    for(size_t t=0;t+2<indices.size();t+=3){auto a=indices[t],b=indices[t+1],c=indices[t+2];
+      std::array<float,3> u{},v{};for(int k=0;k<3;k++){u[k]=edited[b*3+k]-edited[a*3+k];v[k]=edited[c*3+k]-edited[a*3+k];}
+      std::array<float,3> n{u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]};
+      for(auto id:{a,b,c})for(int k=0;k<3;k++)ns[id*3+k]+=n[k];
+    }
+  }
+  deform_mesh(edited, ns, owners, weights, d.skin, positions, posed_normals);
+}
 Json AssetData::probes() const {
   Json result = Json::array();
   std::vector<bool> seen(joints.size());

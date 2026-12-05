@@ -15,6 +15,7 @@ float Document::posed(int j, int c) const {
   return v;
 }
 void Document::initialize(std::vector<Joint> nodes) {
+  vertex_offsets.clear();vertex_count=0;
   joints = std::move(nodes);
   ik=constraints=layers=Json::array(); layer_channels.clear(); active_layer=-1; draft.clear();
   for (auto &j : joints)
