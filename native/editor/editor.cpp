@@ -1,0 +1,132 @@
+#include "editor.hpp"
+#include "editor_palette.hpp"
+#include <algorithm>
+#include <cstdio>
+#include <tuple>
+namespace studio {
+void Editor::remember(const char *name) {
+  auto a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+  widgets[name] = {a.x, a.y, b.x - a.x, b.y - a.y};
+}
+bool Editor::command(const Json &c) {
+  try {
+    engine.command(c);
+    asset.pose(engine.document);
+    status = "Pose evaluated";
+    if (c.at("op") != "seek" && c.at("op") != "select" && c.at("op") != "drag" &&
+        c.at("op") != "tick" && save_recovery)
+      save_recovery(engine.document.save().dump());
+    return true;
+  } catch (const std::exception &e) {
+    status = e.what();return false;
+  }
+}
+void Editor::new_shot(const std::string &model) {
+  AssetData next;
+  next.load(assets + "/" + model + ".glb");
+  Document document;
+  document.initialize(next.joints);
+  document.model = model;
+  document.camera = {.72f, .28f, std::max(2.5f, next.radius * 3.1f)};
+  engine.document = std::move(document);
+  engine.selected = 0;
+  engine.drag_base.reset();
+  asset = std::move(next);
+  engine.playback_range = {1, engine.document.end};
+  engine.playback_cursor.reset();
+  playing = false;
+  dope_dragging=tangent_dragging=false;
+  dope_selection=Json::array();
+  dragging = key_dragging = false;
+  key_frame = 0; graph_joints.clear();engine.tween.reset();tween_dragging=false;
+  model_choice = model == "portfolio-human-rigged" ? 1 : 0;
+  status = "Ready";
+  asset.pose(engine.document);
+}
+void Editor::load_project(const Json &data) {
+  std::string model = data.at("model");
+  if (model != "portfolio-human-rigged" && model != "industrial-robot-arm-rigged")
+    throw std::runtime_error("Unsupported model");
+  AssetData next;
+  next.load(assets + "/" + model + ".glb");
+  Document doc;
+  doc.model = model;
+  doc.initialize(next.joints);
+  doc.load(data);
+  next.pose(doc);
+  engine.document = std::move(doc);
+  engine.selected = 0;
+  engine.drag_base.reset();
+  asset = std::move(next);
+  engine.playback_range = {1, engine.document.end};
+  engine.playback_cursor.reset();
+  playing = dragging = key_dragging = false;
+  dope_dragging=tangent_dragging=false;
+  dope_selection=Json::array();graph_joints.clear();engine.tween.reset();tween_dragging=false;
+  model_choice = model == "portfolio-human-rigged" ? 1 : 0;
+  status = "Opened project";
+}
+void Editor::wave() {
+  new_shot("portfolio-human-rigged");
+  command({{"op", "shot"}, {"name", "Human wave"}, {"end", 48}});
+  command({{"op", "poseKey"}});
+  command({{"op", "seek"}, {"frame", 24}});
+  for (auto entry : std::vector<std::tuple<std::string, int, float>>{{"Spine_JNT", 4, 35},
+                                                                     {"RightShoulder_JNT", 5, -125},
+                                                                     {"RightElbow_JNT", 5, -40},
+                                                                     {"LeftHip_JNT", 3, 15},
+                                                                     {"LeftKnee_JNT", 3, -25},
+                                                                     {"Head_JNT", 5, 8}}) {
+    auto [name, c, v] = entry;
+    for (size_t j = 0; j < engine.document.joints.size(); j++)
+      if (engine.document.joints[j].name == name)
+        command({{"op", "poseValue"}, {"joint", j}, {"channel", c}, {"value", v}});
+  }
+  command({{"op", "poseKey"}});
+  command({{"op", "seek"}, {"frame", 48}});
+  for (size_t j = 0; j < engine.document.joints.size(); j++)
+    if (engine.document.joints[j].name == "RightElbow_JNT")
+      command({{"op", "poseValue"}, {"joint", j}, {"channel", 5}, {"value", -85}});
+  command({{"op", "poseKey"}});
+  command({{"op", "seek"}, {"frame", 24}});
+  engine.selected = 6;
+}
+Json Editor::state() const {
+  auto s = engine.state();
+  s["widgets"] = widgets;
+  s["axisSpace"]=axis_space; s["moveSnap"]=move_snap;s["rotateSnap"]=rotate_snap;s["selectedChannels"]=selected_channels;
+  s["keySelection"] = dope_selection;
+  s["compareCurves"] = compare_curves;
+  s["screen"] = Json::array();
+  s["screenAxes"] = Json::array();
+  for (auto &p : points)
+    s["screen"].push_back({p.x, p.y});
+  for (auto &axis_set : axes) {
+    Json a = Json::array();
+    for (auto p : axis_set)
+      a.push_back({p.x, p.y});
+    s["screenAxes"].push_back(a);
+  }
+  s["meshProbe"] = asset.probes();
+  s["dragging"] = dragging;
+  s["tool"] = select_only ? "Select" : tools[tool];
+  s["panels"] = {"Tool Box","Outliner","Viewport","Channel Box","Tool Settings","Timeline / Range / Graph Editor"};
+  s["hoverAxis"] = hover_axis;
+  s["dragAxis"] = dragging ? drag_axis : -1;
+  s["handleScale"] = handle_scale;
+  s["ringRadiusPixels"] = ring_radius_pixels;
+  s["ringHitWidth"] = 16;
+  s["framebufferScale"] = {ImGui::GetIO().DisplayFramebufferScale.x, ImGui::GetIO().DisplayFramebufferScale.y};
+  s["ringDepths"] = ring_depths;
+  s["screenRings"] = Json::array();
+  for (const auto &ring : rings) {
+    Json r = Json::array();
+    for (auto p : ring) r.push_back({p.x, p.y});
+    s["screenRings"].push_back(r);
+  }
+  s["status"] = status;
+  s["playing"] = playing;
+  return s;
+}
+
+} // namespace studio

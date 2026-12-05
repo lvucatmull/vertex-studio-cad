@@ -1,310 +1,620 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  ArrowClockwise,
-  ArrowCounterClockwise,
-  ArrowsOut,
-  CaretDown,
-  CaretRight,
-  Check,
-  Cube,
-  Diamond,
-  Eye,
-  EyeSlash,
-  Gear,
-  GridFour,
-  Lock,
-  LockOpen,
-  Magnet,
-  MagnifyingGlass,
-  MouseSimple,
-  Pause,
-  Play,
-  Plus,
-  Selection,
-  SkipBack,
-  SkipForward,
-  Stop,
-  TreeStructure,
-  X,
-} from "@phosphor-icons/react";
-
-const viewports = [
-  { id: "perspective", label: "Perspective", image: "/assets/gripper-perspective.png" },
-  { id: "top", label: "Top", image: "/assets/gripper-top.png" },
-  { id: "front", label: "Front", image: "/assets/gripper-front.png" },
-  { id: "side", label: "Side", image: "/assets/gripper-side.png" },
-];
-
-const hierarchy = [
-  { name: "Gripper_Assembly", depth: 0, kind: "assembly", expanded: true },
-  { name: "World", depth: 1, kind: "origin" },
-  { name: "Base", depth: 1, kind: "part", expanded: true },
-  { name: "Yaw_Joint", depth: 2, kind: "joint" },
-  { name: "Pitch_Joint", depth: 2, kind: "joint", expanded: true },
-  { name: "Wrist_Controller", depth: 3, kind: "controller" },
-  { name: "Roll_Joint", depth: 2, kind: "joint" },
-  { name: "Left_Finger", depth: 1, kind: "joint", expanded: true },
-  { name: "L_Finger_Joint_01", depth: 2, kind: "joint" },
-  { name: "L_Finger_Joint_02", depth: 2, kind: "joint" },
-  { name: "L_Finger_Tip", depth: 2, kind: "part" },
-  { name: "Right_Finger", depth: 1, kind: "joint", expanded: true },
-  { name: "R_Finger_Joint_01", depth: 2, kind: "joint" },
-  { name: "R_Finger_Joint_02", depth: 2, kind: "joint" },
-  { name: "R_Finger_Tip", depth: 2, kind: "part" },
-  { name: "Cables", depth: 1, kind: "group" },
-  { name: "Helpers", depth: 1, kind: "group", expanded: true },
-  { name: "Global_CTRL", depth: 2, kind: "controller" },
-  { name: "Origin", depth: 2, kind: "origin" },
-];
-
-const library = ["Actuators", "Base Components", "Fasteners", "Fingers", "Joints", "Materials", "Utilities"];
-
-const tracks = [
-  { name: "Wrist_Controller", keys: [1, 40, 48, 144, 240] },
-  { name: "Wrist_Joint", keys: [1, 48, 64, 144, 240] },
-  { name: "Left_Finger", keys: [12, 48, 64, 80, 96, 112, 128, 144, 160, 240] },
-  { name: "Right_Finger", keys: [12, 48, 64, 80, 96, 112, 128, 144, 160, 240] },
-  { name: "Global_CTRL", keys: [1, 48, 144, 240] },
-];
-
-const rulers = [1, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220, 240];
-const workspaces = ["Model", "Rig", "Animate"];
-
-function IconButton({ label, active = false, children, onClick, className = "" }) {
-  return (
-    <button
-      type="button"
-      className={`icon-button ${active ? "is-active" : ""} ${className}`}
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-    >
-      {children}
-    </button>
-  );
-}
-
-function SceneBrowser({ selected, setSelected }) {
-  const [query, setQuery] = useState("");
-  const [tab, setTab] = useState("Hierarchy");
-  const [hidden, setHidden] = useState(new Set());
-  const [locked, setLocked] = useState(new Set(["World"]));
-
-  const filtered = useMemo(
-    () => hierarchy.filter((item) => item.name.toLowerCase().includes(query.toLowerCase())),
-    [query],
-  );
-
-  const toggleSet = (setter, current, name) => {
-    const next = new Set(current);
-    if (next.has(name)) next.delete(name);
-    else next.add(name);
-    setter(next);
+import { useEffect, useRef, useState } from "react";
+import { names, short, colors, project, download } from "./studio/project.js";
+import { useStudioBridge } from "./studio/useStudioBridge.js";
+import { usePlayback } from "./studio/usePlayback.js";
+import { Numeric } from "./studio/components/Numeric.jsx";
+import { useGizmoDrag } from "./studio/useGizmoDrag.js";
+import { RigOverlay } from "./studio/components/RigOverlay.jsx";
+import { Timeline } from "./studio/components/Timeline.jsx";
+export function App() {
+  const iframe = useRef(null),
+    file = useRef(null),
+    drag = useRef(null);
+  const [joint, setJoint] = useState(1),
+    [channel, setChannel] = useState(5),
+    [selectedKey, setKey] = useState(null),
+    [tool, setTool] = useState("Rotate"),
+    [tab, setTab] = useState("Dope sheet"),
+    [playing, setPlaying] = useState(false),
+    [recording, setRecording] = useState(false),
+    [query, setQuery] = useState(""),
+    [video, setVideo] = useState(null),
+    [model, setModel] = useState("industrial-robot-arm-rigged"),
+    [poseMode, setPoseMode] = useState("explicit");
+  const {
+    current,
+    screens,
+    s,
+    status,
+    setStatus,
+    recovery,
+    setRecovery,
+    command,
+  } = useStudioBridge(iframe, setJoint, setKey);
+  usePlayback(playing, current, command);
+  useEffect(() => {
+    const key = (e) => {
+      if (recording) return;
+      if (["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        command({ op: e.shiftKey ? "redo" : "undo" });
+      }
+      if (e.code === "Space") {
+        e.preventDefault();
+        setPlaying((v) => !v);
+      }
+      if (e.key === "w") setTool("Move");
+      if (e.key === "e") setTool("Rotate");
+      if (e.key === "r") setTool("Scale");
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [command, recording]);
+  const select = (i) => {
+    setJoint(i);
+    setKey(null);
+    command({ op: "select", joint: i }, false);
   };
-
+  const seek = (frame) => {
+    setPlaying(false);
+    command({ op: "seek", frame }, false);
+  };
+  const scoped = (a) => command({ joint, channel, ...a });
+  const safeName = () =>
+    current.current.name.replace(/[^a-z0-9_-]/gi, "-") || "shot";
+  const save = () => {
+    download(
+      new Blob([JSON.stringify(project(current.current), null, 2)], {
+        type: "application/json",
+      }),
+      safeName() + ".animation.json",
+    );
+    setStatus("Project file saved");
+  };
+  const open = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    setPlaying(false);
+    try {
+      if (f.size > 5e6) throw Error("Project is too large");
+      const data = JSON.parse(await f.text());
+      const result = command({ op: "load", data });
+      if (!result.error) {
+        setJoint(0);
+        setKey(null);
+        setRecovery(null);
+        setStatus("Opened " + f.name);
+      }
+    } catch (err) {
+      setStatus("Cannot open: " + err.message);
+    }
+  };
+  const newShot = () => {
+    setPlaying(false);
+    command({ op: "new", model });
+    setJoint(0);
+    setKey(null);
+  };
+  const wave = () => {
+    setPlaying(false);
+    let d = command({ op: "new", model: "portfolio-human-rigged" });
+    command({ op: "shot", name: "Human wave", end: 48 });
+    command({ op: "poseKey" });
+    command({ op: "seek", frame: 24 });
+    for (const [name, c, value] of [
+      ["RightShoulder_JNT", 5, -125],
+      ["RightElbow_JNT", 5, -40],
+      ["LeftHip_JNT", 3, 15],
+      ["LeftKnee_JNT", 3, -25],
+      ["Head_JNT", 5, 8],
+    ]) {
+      command({
+        op: "poseValue",
+        joint: d.joints.findIndex((j) => j.name === name),
+        channel: c,
+        value,
+      });
+    }
+    command({ op: "poseKey" });
+    command({ op: "seek", frame: 48 });
+    command({
+      op: "poseValue",
+      joint: d.joints.findIndex((j) => j.name === "RightElbow_JNT"),
+      channel: 5,
+      value: -85,
+    });
+    command({ op: "poseKey" });
+    seek(24);
+    setJoint(d.joints.findIndex((j) => j.name === "RightShoulder_JNT"));
+    setModel("portfolio-human-rigged");
+  };
+  const exportVideo = async () => {
+    if (recording) return;
+    setPlaying(false);
+    const doc = current.current,
+      original = doc.frame,
+      canvas = iframe.current.contentDocument.getElementById("canvas");
+    let stream, recorder;
+    setRecording(true);
+    setStatus("Recording WebM · keep this tab active");
+    try {
+      if (!canvas.captureStream || !window.MediaRecorder)
+        throw Error("Canvas recording is unavailable");
+      command({ op: "seek", frame: 1 }, false);
+      await new Promise((r) => setTimeout(r, 150));
+      stream = canvas.captureStream(doc.fps);
+      const mime = [
+        "video/webm;codecs=vp9",
+        "video/webm;codecs=vp8",
+        "video/webm",
+      ].find((x) => MediaRecorder.isTypeSupported(x));
+      if (!mime) throw Error("No WebM encoder available");
+      recorder = new MediaRecorder(stream, {
+        mimeType: mime,
+        videoBitsPerSecond: 5000000,
+      });
+      const chunks = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data.size) chunks.push(e.data);
+      };
+      const done = new Promise((resolve, reject) => {
+        recorder.onstop = resolve;
+        recorder.onerror = (e) =>
+          reject(Error(e.error?.message || "Encoder failed"));
+      });
+      recorder.start(200);
+      const start = performance.now();
+      await new Promise((resolve) => {
+        const tick = (now) => {
+          const frame = 1 + ((now - start) * doc.fps) / 1000;
+          command({ op: "seek", frame: Math.min(doc.end, frame) }, false);
+          if (now - start >= (doc.end / doc.fps) * 1000) resolve();
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+      recorder.stop();
+      await done;
+      const blob = new Blob(chunks, { type: mime });
+      if (!blob.size) throw Error("Empty output");
+      if (video) URL.revokeObjectURL(video.url);
+      setVideo({ url: URL.createObjectURL(blob), size: blob.size });
+      download(blob, safeName() + ".webm");
+      setStatus(
+        `WebM exported · ${Math.round(blob.size / 1024)} KB · ${doc.end / doc.fps}s`,
+      );
+    } catch (err) {
+      if (recorder?.state === "recording") recorder.stop();
+      setStatus("Export failed: " + err.message);
+    } finally {
+      stream?.getTracks().forEach((t) => t.stop());
+      setRecording(false);
+      command({ op: "seek", frame: original }, false);
+    }
+  };
+  const beginTrack = (e, data) => {
+    if (recording) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { ...data, x: e.clientX, y: e.clientY };
+  };
+  const finishTrack = (e) => {
+    const d = drag.current;
+    if (!d) return;
+    drag.current = null;
+    if (d.type === "key" || d.type === "curve") {
+      const to = Math.max(
+        1,
+        Math.min(
+          s.end,
+          Math.round(d.from + ((e.clientX - d.x) / d.width) * (s.end - 1)),
+        ),
+      );
+      const action = {
+        op: d.type === "key" ? "move" : "keyEdit",
+        from: d.from,
+        to,
+      };
+      if (d.type === "curve")
+        action.value = d.value - ((e.clientY - d.y) / d.height) * d.range;
+      if (to !== d.from || d.type === "curve") {
+        const result = scoped(action);
+        if (!result?.error) setKey(to);
+      }
+    }
+  };
+  const { beginGizmo } = useGizmoDrag({
+    command,
+    drag,
+    setPlaying,
+    recording,
+    legacy: s?.model !== "portfolio-human-rigged" && poseMode === "legacy",
+  });
+  const begin = (e, data) =>
+    data.type === "gizmo"
+      ? beginGizmo(e, { ...data, joint, tool })
+      : beginTrack(e, data);
+  const finish = (e) => {
+    if (drag.current?.type !== "gizmo") finishTrack(e);
+  };
+  const active = s?.joints[joint],
+    keys = active?.channels[channel]?.keys || [],
+    key = keys.find((k) => k.frame === selectedKey),
+    value = s?.evaluated[joint]?.[channel] ?? 0;
+  const min = Math.min(-10, ...keys.map((k) => k.value)) - 10,
+    max = Math.max(10, ...keys.map((k) => k.value)) + 10,
+    range = max - min;
+  const gx = (f) => 56 + ((f - 1) / ((s?.end || 96) - 1)) * 880,
+    gy = (v) => 158 - ((v - min) / range) * 130;
+  let path = "";
+  if (keys.length && s) {
+    for (let f = 1; f <= s.end; f += Math.max(1, s.end / 300)) {
+      let v = keys[0].value;
+      if (f >= keys.at(-1).frame) v = keys.at(-1).value;
+      else
+        for (let i = 1; i < keys.length; i++)
+          if (f <= keys[i].frame) {
+            const a = keys[i - 1],
+              b = keys[i];
+            let t = Math.max(0, (f - a.frame) / (b.frame - a.frame));
+            if (a.mode === "step") t = 0;
+            if (a.mode === "smooth") t = t * t * (3 - 2 * t);
+            v = a.value + (b.value - a.value) * t;
+            break;
+          }
+      path += `${path ? "L" : "M"}${gx(f)},${gy(v)} `;
+    }
+  }
   return (
-    <aside className="left-rail" aria-label="Scene browser">
-      <div className="panel-tabs" role="tablist" aria-label="Scene browser views">
-        {["Hierarchy", "Parts"].map((item) => (
+    <div className={"studio" + (recording ? " is-recording" : "")}>
+      <header>
+        <a href="#" className="brand">
+          <span className="logo">A</span> ANIMATION <span>STUDIO</span>
+        </a>
+        <i className="divider" />
+        <select
+          aria-label="New shot character"
+          value={model}
+          onChange={(e) => setModel(e.target.value)}
+          disabled={recording}
+        >
+          <option value="industrial-robot-arm-rigged">Robot arm</option>
+          <option value="portfolio-human-rigged">Portfolio Human</option>
+        </select>
+        <button onClick={newShot} disabled={!s || recording}>
+          New shot
+        </button>
+        <button onClick={() => file.current.click()} disabled={!s || recording}>
+          Open
+        </button>
+        <button onClick={save} disabled={!s || recording}>
+          Save project
+        </button>
+        <input type="file" accept=".json" hidden ref={file} onChange={open} />
+        <button onClick={wave} disabled={!s || recording}>
+          Wave example
+        </button>
+        <div className="spacer" />
+        <span className="local">LOCAL WORKSPACE</span>
+        <button
+          className="export"
+          onClick={exportVideo}
+          disabled={!s || recording}
+        >
+          {recording ? "● Recording…" : "↗ Export WebM"}
+        </button>
+      </header>
+      <div className="workspace">
+        <div>
+          Animate <span>⌄</span>
+        </div>
+        <b>
+          {s?.name || "Loading shot"}{" "}
+          <small>
+            /{" "}
+            {s?.model === "portfolio-human-rigged"
+              ? "Portfolio Human"
+              : "Industrial arm"}
+          </small>
+        </b>
+        <span className="spacer" />
+        <span className="engine">● C++ WASM → WebGPU</span>
+        <button
+          aria-label="Undo"
+          onClick={() => command({ op: "undo" })}
+          disabled={!s?.undo || recording}
+        >
+          ↶
+        </button>
+        <button
+          aria-label="Redo"
+          onClick={() => command({ op: "redo" })}
+          disabled={!s?.redo || recording}
+        >
+          ↷
+        </button>
+      </div>
+      {recovery ? (
+        <div className="recovery">
+          <span>
+            Recovered local work: <b>{recovery.name}</b>
+          </span>
           <button
-            type="button"
-            role="tab"
-            aria-selected={tab === item}
-            className={tab === item ? "is-active" : ""}
-            onClick={() => setTab(item)}
-            key={item}
+            onClick={() => {
+              command({ op: "load", data: recovery });
+              setJoint(0);
+              setRecovery(null);
+            }}
           >
-            {item}
+            Restore recovery
           </button>
-        ))}
-      </div>
-
-      <div className="search-field">
-        <MagnifyingGlass size={14} />
-        <input aria-label="Search scene" value={query} placeholder="Search scene…" onChange={(event) => setQuery(event.target.value)} />
-      </div>
-
-      {tab === "Hierarchy" ? (
-        <div className="tree-list" role="tree" aria-label="Scene hierarchy">
-          {filtered.map((item) => (
+          <button onClick={() => setRecovery(null)}>Keep current shot</button>
+        </div>
+      ) : null}
+      <main>
+        <aside className="outliner">
+          <div className="panel-title">
+            OUTLINER <span>SCENE 01</span>
+          </div>
+          <input
+            aria-label="Search joints"
+            className="search"
+            placeholder="⌕  Search joints"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <div className="root-node">
+            ⌄ ◇{" "}
+            {s?.model === "portfolio-human-rigged"
+              ? "Portfolio_Human"
+              : "Industrial_Robot_Arm"}
+          </div>
+          {s?.joints.map((j, i) => (
             <button
-              type="button"
-              role="treeitem"
-              aria-selected={selected === item.name}
-              className={`tree-row ${selected === item.name ? "is-selected" : ""}`}
-              style={{ "--depth": item.depth }}
-              key={item.name}
-              onClick={() => setSelected(item.name)}
+              key={j.name}
+              hidden={!j.name.toLowerCase().includes(query.toLowerCase())}
+              className={`joint ${i === joint ? "selected" : ""}`}
+              style={{ paddingLeft: 16 + Math.min(i, 4) * 12 }}
+              onClick={() => select(i)}
             >
-              <span className="tree-leading">
-                {item.expanded ? <CaretDown size={12} /> : item.depth < 2 ? <CaretRight size={12} /> : <span className="tree-spacer" />}
-                {item.kind === "controller" ? <Selection size={13} /> : item.kind === "assembly" ? <Cube size={13} /> : <TreeStructure size={13} />}
-                <span>{item.name}</span>
-              </span>
-              <span className="tree-actions">
-                <span className="tree-action" role="button" tabIndex={0} aria-label={`${item.name} visibility`} onClick={(event) => { event.stopPropagation(); toggleSet(setHidden, hidden, item.name); }}>
-                  {hidden.has(item.name) ? <EyeSlash size={12} /> : <Eye size={12} />}
-                </span>
-                <span className="tree-action" role="button" tabIndex={0} aria-label={`${item.name} lock`} onClick={(event) => { event.stopPropagation(); toggleSet(setLocked, locked, item.name); }}>
-                  {locked.has(item.name) ? <Lock size={11} /> : <LockOpen size={11} />}
-                </span>
-              </span>
+              <span>◇</span>
+              {j.name.replace("_JNT", "")}
+              <small>JNT</small>
             </button>
           ))}
-        </div>
-      ) : (
-        <div className="parts-panel">
-          <div className="part-count">7 reusable part families</div>
-          {library.slice(0, 5).map((name) => (
-            <button type="button" key={name} onClick={() => setSelected(name)}><Cube size={14} /><span>{name}</span><Plus size={13} /></button>
+          <div className="outliner-note">
+            <span>◎ {s?.joints.length || 0} joints · rigid skin</span>
+            <p>
+              Choose joints and edit the pose. Edits are a draft until Record
+              pose key. Seeking discards the draft.
+            </p>
+            <a href="/docs.html" target="_blank">
+              Workflow & technical notes ↗
+            </a>
+          </div>
+        </aside>
+        <section className="center">
+          <div className="viewbar">
+            <span>Perspective ⌄</span>
+            <span>Shaded · Rig points · Grid</span>
+            <span>RMB orbit · scroll zoom</span>
+          </div>
+          <div className="viewport">
+            <iframe
+              ref={iframe}
+              src="/native-runtime/index.html?legacy=1"
+              title="C++ WebGPU viewport"
+            />
+            <div className="tools">
+              {["Select", "Move", "Rotate", "Scale"].map((t, i) => (
+                <button
+                  key={t}
+                  aria-label={t + " tool"}
+                  title={t + " · " + ["Q", "W", "E", "R"][i]}
+                  className={t === tool ? "active" : ""}
+                  onClick={() => setTool(t)}
+                >
+                  {["↖", "↔", "⟳", "⤢"][i]}
+                </button>
+              ))}
+            </div>
+            <div className="view-label">
+              <small>LIVE SCENE</small>
+              <b>{active?.name.replace("_JNT", "") || "Initializing"}</b>
+              <span>
+                {tool === "Select"
+                  ? "Click a rig point to select"
+                  : tool + " · drag an axis handle or edit channels"}
+              </span>
+            </div>
+            <RigOverlay
+              {...{ s, screens, joint, tool, select, begin, recording }}
+            />
+            <div className="view-foot">
+              <span>01 / PERSPECTIVE</span>
+              <span>WASM EVALUATED · {Math.round(s?.frame || 1)}f</span>
+            </div>
+          </div>
+        </section>
+        <aside className="inspector">
+          <div className="panel-title">
+            CHANNEL BOX <span>TRANSFORMS</span>
+          </div>
+          <div className="selection">
+            <span>◇</span>
+            <div>
+              <b>{active?.name.replace("_JNT", "") || "No selection"}</b>
+              <small>Joint · local offset from bind pose</small>
+            </div>
+          </div>
+          <div className="channel-label">
+            CHANNEL <span>VALUE / KEY</span>
+          </div>
+          {names.map((label, c) => (
+            <div
+              key={label}
+              className={`channel ${c === channel ? "chosen" : ""}`}
+            >
+              <button
+                onClick={() => {
+                  setChannel(c);
+                  setKey(null);
+                }}
+              >
+                <i style={{ background: colors[c % 3] }} />
+                {label}
+              </button>
+              <Numeric
+                label={label}
+                value={s?.evaluated[joint]?.[c] ?? (c >= 6 ? 1 : 0)}
+                disabled={!s || recording}
+                min={c >= 6 ? 0.01 : undefined}
+                max={c >= 6 ? 100 : undefined}
+                onCommit={(v) =>
+                  command({
+                    op:
+                      s.model === "portfolio-human-rigged" ||
+                      poseMode === "explicit"
+                        ? "poseValue"
+                        : "value",
+                    joint,
+                    channel: c,
+                    value: v,
+                  })
+                }
+              />
+              <button
+                className={`key-btn ${active?.channels[c].keys.some((k) => k.frame === Math.round(s.frame)) ? "keyed" : ""}`}
+                aria-label={"Key " + label}
+                disabled={!s || recording}
+                onClick={() => {
+                  setChannel(c);
+                  command({ op: "key", joint, channel: c });
+                  setKey(Math.round(s.frame));
+                }}
+              >
+                ◆
+              </button>
+            </div>
           ))}
-        </div>
-      )}
-
-      <section className="library-panel" aria-label="Part library">
-        <div className="section-heading"><span>Library</span><span>⌘ 3</span></div>
-        <div className="search-field compact"><MagnifyingGlass size={13} /><input aria-label="Search library" placeholder="Search…" /></div>
-        {library.map((name) => <button type="button" className="library-row" key={name} onClick={() => setSelected(name)}><CaretRight size={11} /><span>{name}</span></button>)}
-      </section>
-    </aside>
-  );
-}
-
-function Viewport({ viewport, active, maximized, onActivate, onMaximize }) {
-  return (
-    <section className={`viewport viewport-${viewport.id} ${active ? "is-active" : ""} ${maximized ? "is-maximized" : ""}`} onPointerDown={onActivate} aria-label={`${viewport.label} viewport`}>
-      <div className="viewport-bar"><span>{viewport.label}</span><IconButton label={`${viewport.label} maximize`} onClick={onMaximize}>{maximized ? <X size={14} /> : <ArrowsOut size={14} />}</IconButton></div>
-      <img src={viewport.image} alt={`${viewport.label} view of an articulated industrial robot gripper`} />
-      <div className="viewport-origin" aria-hidden="true"><span className="axis axis-y">Y</span><span className="axis axis-x">X</span><span className="axis axis-z">Z</span></div>
-      <div className="viewport-gizmo" aria-label="Transform gizmo"><span className="gizmo-label">Wrist</span><span className="gizmo-x">X</span><span className="gizmo-y">Y</span><span className="gizmo-z">Z</span></div>
-      <div className="viewport-footer"><span>Grid 10 mm</span><span>{active ? "Active" : "Synced"}</span></div>
-    </section>
-  );
-}
-
-function Inspector({ selected, setStatus }) {
-  const [visible, setVisible] = useState(true);
-  const [locked, setLocked] = useState(false);
-  const [values, setValues] = useState({ tx: "0.000", ty: "0.000", tz: "212.345", rx: "12.500", ry: "-8.250", rz: "45.000" });
-  const update = (keyName, value) => { setValues((current) => ({ ...current, [keyName]: value })); setStatus(`Transform ${keyName.toUpperCase()} queued for WASM evaluation`); };
-  const axisFields = (prefix, unit) => <div className="axis-fields">{["x", "y", "z"].map((axis) => <label key={`${prefix}${axis}`}><span>{axis.toUpperCase()}</span><input aria-label={`${prefix} ${axis}`} value={values[`${prefix}${axis}`]} onChange={(event) => update(`${prefix}${axis}`, event.target.value)} /><small>{unit}</small></label>)}</div>;
-
-  return (
-    <aside className="inspector" aria-label="Properties inspector">
-      <div className="inspector-title">
-        <div><span className="eyebrow">Selection</span><strong>{selected}</strong></div>
-        <div className="toolbar-cluster">
-          <IconButton label="Toggle visibility" active={visible} onClick={() => setVisible((value) => !value)}>{visible ? <Eye size={14} /> : <EyeSlash size={14} />}</IconButton>
-          <IconButton label="Toggle selection lock" active={locked} onClick={() => setLocked((value) => !value)}>{locked ? <Lock size={13} /> : <LockOpen size={13} />}</IconButton>
-        </div>
-      </div>
-      <div className="inspector-scroll">
-        <section className="inspector-section">
-          <div className="section-heading"><span>Transform</span><CaretDown size={12} /></div>
-          <div className="field-label"><span>Translate</span><span>Local · mm</span></div>{axisFields("t", "")}
-          <div className="field-label"><span>Rotate</span><span>Euler · deg</span></div>{axisFields("r", "°")}
-          <div className="field-label"><span>Scale</span><span>Linked</span></div>
-          <div className="axis-fields">{["X", "Y", "Z"].map((axis) => <label key={axis}><span>{axis}</span><input defaultValue="1.000" /></label>)}</div>
-          <label className="select-field"><span>Rotate Order</span><select defaultValue="XYZ"><option>XYZ</option><option>YZX</option><option>ZXY</option></select></label>
-        </section>
-        <section className="inspector-section">
-          <div className="section-heading"><span>Controller</span><CaretDown size={12} /></div>
-          <label className="select-field"><span>Shape</span><select defaultValue="Circle"><option>Circle</option><option>Square</option><option>Arrow</option></select></label>
-          <label className="value-field"><span>Size</span><input defaultValue="120.000" /><small>mm</small></label>
-          {[["Visible", true], ["Selectable", true]].map(([label, checked]) => <div className="toggle-row" key={label}><span>{label}</span><button type="button" className={`checkbox ${checked ? "is-checked" : ""}`} onClick={(event) => event.currentTarget.classList.toggle("is-checked")}><Check size={11} /></button></div>)}
-        </section>
-        <section className="inspector-section">
-          <div className="section-heading"><span>Joint limits</span><CaretDown size={12} /></div>
-          <label className="select-field"><span>Mode</span><select defaultValue="Clamp"><option>Clamp</option><option>Soft</option><option>Free</option></select></label>
-          {["Yaw (Y)", "Pitch (X)", "Roll (Z)"].map((axis, index) => <div className="limit-row" key={axis}><span>{axis}</span><input defaultValue={index === 2 ? "-90.000" : "-45.000"} aria-label={`${axis} minimum`} /><input defaultValue={index === 2 ? "90.000" : "45.000"} aria-label={`${axis} maximum`} /></div>)}
-          <div className="limit-legend"><span>Min (deg)</span><span>Max (deg)</span></div>
-        </section>
-        <section className="inspector-section compact-section"><div className="section-heading"><span>Constraints</span><CaretDown size={12} /></div><label className="select-field"><span>Parent space</span><select defaultValue="Wrist_Joint_Space"><option>Wrist_Joint_Space</option><option>World</option><option>Global_CTRL</option></select></label></section>
-      </div>
-    </aside>
-  );
-}
-
-function Timeline({ frame, setFrame, playing, setPlaying, loop, setLoop, onKey, onToggleGraph }) {
-  const playhead = `${((frame - 1) / 239) * 100}%`;
-  return (
-    <section className="timeline" aria-label="Animation timeline">
-      <div className="timeline-toolbar">
-        <div className="timeline-title"><strong>Timeline</strong><button type="button"><Plus size={13} /> Track</button></div>
-        <div className="transport" aria-label="Playback controls">
-          <IconButton label="First frame" onClick={() => setFrame(1)}><SkipBack size={15} weight="fill" /></IconButton>
-          <IconButton label={playing ? "Pause" : "Play"} active={playing} onClick={() => setPlaying((value) => !value)}>{playing ? <Pause size={16} weight="fill" /> : <Play size={16} weight="fill" />}</IconButton>
-          <IconButton label="Stop" onClick={() => { setPlaying(false); setFrame(1); }}><Stop size={14} weight="fill" /></IconButton>
-          <IconButton label="Last frame" onClick={() => setFrame(240)}><SkipForward size={15} weight="fill" /></IconButton>
-          <IconButton label="Loop playback" active={loop} onClick={() => setLoop((value) => !value)}><ArrowClockwise size={16} /></IconButton>
-          <button type="button" className="key-button" onClick={onKey}><Diamond size={13} weight="fill" /> Key</button>
-        </div>
-        <div className="range-controls">
-          <label>Frame <input value={frame} onChange={(event) => setFrame(Math.max(1, Math.min(240, Number(event.target.value))))} /></label>
-          <label>Start <input defaultValue="1" /></label><label>End <input defaultValue="240" /></label>
-          <label>FPS <select defaultValue="24"><option>24</option><option>30</option><option>60</option></select></label>
-        </div>
-      </div>
-      <div className="timeline-body">
-        <div className="track-labels"><div className="track-ruler-spacer" />{tracks.map((track) => <div className="track-label" key={track.name}><TreeStructure size={12} /><span>{track.name}</span><Eye size={11} /><Lock size={10} /></div>)}</div>
-        <div className="track-canvas">
-          <div className="ruler">{rulers.map((tick) => <span key={tick} style={{ left: `${((tick - 1) / 239) * 100}%` }}>{tick}</span>)}</div>
-          {tracks.map((track) => <div className="track-row" key={track.name}>{rulers.map((tick) => <i className="time-gridline" aria-hidden="true" key={tick} style={{ left: `${((tick - 1) / 239) * 100}%` }} />)}{track.keys.map((keyframe) => <Diamond className={keyframe === frame ? "keyframe is-current" : "keyframe"} size={11} weight="fill" key={keyframe} style={{ left: `${((keyframe - 1) / 239) * 100}%` }} />)}</div>)}
-          <div className="playhead" style={{ left: playhead }}><span>{frame}</span></div>
-        </div>
-        <aside className="clip-panel"><div className="section-heading"><span>Animation Clip</span></div><select aria-label="Animation clip" defaultValue="Base_Animation"><option>Base_Animation</option><option>Grip_Test</option><option>Idle_Loop</option></select><label><span>Start</span><input defaultValue="1" /></label><label><span>End</span><input defaultValue="240" /></label><button type="button" onClick={onToggleGraph}>Open node graph</button></aside>
-      </div>
-      <input className="frame-scrubber" type="range" min="1" max="240" value={frame} aria-label="Current animation frame" onChange={(event) => setFrame(Number(event.target.value))} />
-    </section>
-  );
-}
-
-function AppHeader({ workspace, setWorkspace, snap, setSnap, setStatus }) {
-  const [projectOpen, setProjectOpen] = useState(false);
-  return (
-    <header className="app-header">
-      <div className="workspace-tabs">{workspaces.map((item) => <button type="button" className={workspace === item ? "is-active" : ""} onClick={() => { setWorkspace(item); setStatus(`${item} workspace activated`); }} key={item}>{item}</button>)}</div>
-      <div className="tool-strip"><IconButton label="Select tool" active><MouseSimple size={17} weight="fill" /></IconButton><IconButton label="Transform tool"><Selection size={18} /></IconButton><IconButton label="Rotate tool"><ArrowClockwise size={17} /></IconButton><IconButton label="Grid settings"><GridFour size={17} /></IconButton><IconButton label="Snap" active={snap} onClick={() => setSnap((value) => !value)}><Magnet size={17} /></IconButton></div>
-      <div className="header-selects">
-        <label><span>Workspace</span><select defaultValue="Production"><option>Production</option><option>Modeling</option><option>Animation</option></select></label>
-        <div className="project-menu-wrap"><button type="button" className="project-menu" onClick={() => setProjectOpen((value) => !value)}><span>Project</span><strong>Gripper_Assembly</strong><CaretDown size={12} /></button>{projectOpen && <div className="project-popover"><button type="button">Gripper_Assembly</button><button type="button">Quadruped_Prototype</button><button type="button"><Plus size={12} /> New project</button></div>}</div>
-      </div>
-      <div className="header-actions"><IconButton label="Undo"><ArrowCounterClockwise size={16} /></IconButton><IconButton label="Redo"><ArrowClockwise size={16} /></IconButton><button type="button" className="units-button"><Cube size={14} /><span>mm</span><CaretDown size={11} /></button><button type="button" className={`snap-button ${snap ? "is-active" : ""}`} onClick={() => setSnap((value) => !value)}><Magnet size={14} /> Snap: {snap ? "1.0 mm" : "Off"}</button><a className="docs-link" href="/native-runtime/index.html">WASM</a><a className="docs-link" href="/portfolio-vault/">Docs</a><IconButton label="Settings"><Gear size={17} /></IconButton></div>
-    </header>
-  );
-}
-
-export function App() {
-  const [workspace, setWorkspace] = useState("Animate");
-  const [selected, setSelected] = useState("Wrist_Controller");
-  const [activeView, setActiveView] = useState("perspective");
-  const [maximized, setMaximized] = useState(null);
-  const [frame, setFrame] = useState(48);
-  const [playing, setPlaying] = useState(false);
-  const [loop, setLoop] = useState(true);
-  const [snap, setSnap] = useState(true);
-  const [graphOpen, setGraphOpen] = useState(false);
-  const [status, setStatus] = useState("WASM kernel ready");
-
-  useEffect(() => {
-    if (!playing) return undefined;
-    const timer = window.setInterval(() => setFrame((current) => { if (current >= 240) { if (!loop) { setPlaying(false); return 240; } return 1; } return current + 1; }), 42);
-    return () => window.clearInterval(timer);
-  }, [playing, loop]);
-
-  return (
-    <div className="cad-app">
-      <AppHeader workspace={workspace} setWorkspace={setWorkspace} snap={snap} setSnap={setSnap} setStatus={setStatus} />
-      <main className="workspace-shell">
-        <SceneBrowser selected={selected} setSelected={(name) => { setSelected(name); setStatus(`${name} selected`); }} />
-        <section className={`viewport-grid ${maximized ? "has-maximized" : ""}`} aria-label="Synchronized CAD viewports">
-          {viewports.map((viewport) => <Viewport key={viewport.id} viewport={viewport} active={activeView === viewport.id} maximized={maximized === viewport.id} onActivate={() => { setActiveView(viewport.id); setStatus(`${viewport.label} viewport active`); }} onMaximize={(event) => { event.stopPropagation(); setMaximized((current) => current === viewport.id ? null : viewport.id); }} />)}
-        </section>
-        <Inspector selected={selected} setStatus={setStatus} />
+          <p className="inspector-note">
+            Translation in scene units · rotation in degrees.
+            <br />
+            XYZ Euler offsets · scale ≥ 0.01
+          </p>
+          <label className="setting">
+            Editing
+            <select
+              aria-label="Pose editing"
+              value={
+                s?.model === "portfolio-human-rigged" ? "explicit" : poseMode
+              }
+              disabled={recording || s?.model === "portfolio-human-rigged"}
+              onChange={(e) => setPoseMode(e.target.value)}
+            >
+              <option value="explicit">Explicit pose keys</option>
+              <option value="legacy">Legacy channel autokey</option>
+            </select>
+          </label>
+          <button
+            className="export"
+            onClick={() => {
+              setPlaying(false);
+              command({ op: "poseKey" });
+            }}
+            disabled={!s || recording}
+          >
+            Record pose key
+          </button>
+          <p>
+            {s?.draftCount || 0} draft channels · keys at frame{" "}
+            {Math.round(s?.frame || 1)}
+          </p>
+          <div className="panel-title sub">SHOT SETTINGS</div>
+          <label className="setting">
+            Name
+            <input
+              key={s?.name}
+              aria-label="Shot name"
+              defaultValue={s?.name || ""}
+              disabled={!s || recording}
+              onBlur={(e) => {
+                if (e.target.value !== s.name)
+                  command({ op: "shot", name: e.target.value });
+              }}
+            />
+          </label>
+          <label className="setting">
+            End frame
+            <Numeric
+              label="Shot end frame"
+              value={s?.end || 96}
+              min={2}
+              max={2400}
+              disabled={!s || recording}
+              onCommit={(end) => command({ op: "shot", end })}
+            />
+          </label>
+          <label className="setting">
+            Frame rate
+            <select
+              aria-label="Frame rate"
+              value={s?.fps || 24}
+              disabled={!s || recording}
+              onChange={(e) => command({ op: "shot", fps: +e.target.value })}
+            >
+              {[12, 24, 25, 30, 60].map((f) => (
+                <option key={f} value={f}>
+                  {f} fps
+                </option>
+              ))}
+            </select>
+          </label>
+        </aside>
       </main>
-      <Timeline frame={frame} setFrame={setFrame} playing={playing} setPlaying={setPlaying} loop={loop} setLoop={setLoop} onKey={() => setStatus(`Keyframe committed at frame ${frame}`)} onToggleGraph={() => setGraphOpen((value) => !value)} />
-      <footer className="status-bar"><span className="engine-ready"><i /> WASM Ready</span><span>Engine: C++ / WebAssembly</span><span>Memory: 512 MB / 2048 MB</span><span>{status}</span><span>Scene units: millimeters</span><span>Selection: {selected}</span><span>FPS 60.0</span></footer>
-      {graphOpen && <aside className="node-drawer" aria-label="Evaluation graph"><div className="node-drawer-header"><strong>Evaluation graph</strong><IconButton label="Close graph" onClick={() => setGraphOpen(false)}><X size={15} /></IconButton></div><div className="node-list"><button type="button"><span>01</span><strong>Dear ImGui input</strong><small>C++ runtime</small></button><button type="button"><span>02</span><strong>Joint constraints</strong><small>C++ solver</small></button><button type="button"><span>03</span><strong>Morph + rig evaluation</strong><small>same WASM arena</small></button><button type="button"><span>04</span><strong>Direct WebGPU upload</strong><small>no JS mesh clone</small></button></div></aside>}
+      <Timeline
+        selectedKeyData={key}
+        {...{
+          s,
+          active,
+          channel,
+          selectedKey,
+          keys,
+          value,
+          min,
+          max,
+          range,
+          gx,
+          gy,
+          path,
+          tab,
+          setTab,
+          seek,
+          playing,
+          setPlaying,
+          recording,
+          setChannel,
+          setKey,
+          begin,
+          finish,
+          command,
+          scoped,
+        }}
+      />
+      <footer>
+        <i />
+        <span role="status">{status}</span>
+        <span className="spacer" />
+        {video ? (
+          <a href={video.url} download="shot.webm">
+            Download last WebM
+          </a>
+        ) : null}
+        <span>Autosave local · No cloud</span>
+        <span>ANIMATION STUDIO / 01</span>
+      </footer>
     </div>
   );
 }

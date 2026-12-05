@@ -360,6 +360,26 @@ function createQuadruped() {
   };
 }
 
+function createHumanoid() {
+  const scene=new THREE.Scene(), root=jointGroup("Hips_JNT","y",[-180,180]);root.position.y=1.05;scene.add(root);
+  const bone=(parent,name,p)=>{const b=jointGroup(name+"_JNT","z",[-160,160]);b.position.set(...p);parent.add(b);return b;};
+  const cloth=new THREE.MeshStandardMaterial({color:0x558fa9,roughness:.8}),skin=new THREE.MeshStandardMaterial({color:0xe4b797,roughness:.85});
+  const part=(b,name,size,p,mat=cloth)=>b.add(roundedBox(name,size,.055,mat,{position:p}));
+  part(root,"Pelvis",[.42,.25,.26],[0,0,0]);
+  const spine=bone(root,"Spine",[0,.18,0]);part(spine,"Shirt",[.5,.52,.28],[0,.23,0]);
+  const head=bone(spine,"Head",[0,.59,0]);part(head,"Head",[.3,.36,.29],[0,.13,0],skin);
+  for(const side of [-1,1]){
+    const n=side<0?"Left":"Right", arm=bone(spine,n+"Shoulder",[side*.3,.43,0]);
+    part(arm,n+"UpperArm",[.2,.4,.2],[0,-.18,0]);
+    const elbow=bone(arm,n+"Elbow",[0,-.4,0]);part(elbow,n+"Forearm",[.16,.34,.17],[0,-.15,0],skin);
+    const hand=bone(elbow,n+"Wrist",[0,-.34,0]);part(hand,n+"Hand",[.16,.2,.1],[0,-.08,0],skin);
+    const hip=bone(root,n+"Hip",[side*.15,-.12,0]);part(hip,n+"Thigh",[.23,.43,.24],[0,-.2,0],materials.frame);
+    const knee=bone(hip,n+"Knee",[0,-.43,0]);part(knee,n+"Shin",[.19,.4,.2],[0,-.18,0],materials.frame);
+    const foot=bone(knee,n+"Ankle",[0,-.4,0]);part(foot,n+"Shoe",[.23,.14,.38],[0,-.03,.09],materials.rubber);
+  }
+  return {scene,animations:[],rigging:addRigidSkinning(scene,root)};
+}
+
 async function exportGlb(fileName, source) {
   source.scene.updateMatrixWorld(true);
   const exporter = new GLTFExporter();
@@ -374,10 +394,12 @@ async function exportGlb(fileName, source) {
 
 await mkdir(outputDirectory, { recursive: true });
 
+const humanoid = createHumanoid();
 const robotArm = createRobotArm();
 const quadruped = createQuadruped();
 
 await Promise.all([
+  exportGlb("portfolio-human-rigged.glb", humanoid),
   exportGlb("industrial-robot-arm-rigged.glb", robotArm),
   exportGlb("quadruped-robot-rigged.glb", quadruped),
 ]);
@@ -387,6 +409,7 @@ const manifest = {
   license: "Original portfolio assets; reusable within this project",
   coordinateSystem: { upAxis: "Y", units: "meter" },
   assets: [
+    {id:"human-v1",label:"Portfolio Human",file:"/assets/meshes/portfolio-human-rigged.glb",license:"CC0-1.0",animationClips:[],joints:["Hips_JNT","Spine_JNT","Head_JNT",...["Left","Right"].flatMap(s=>["Shoulder","Elbow","Wrist","Hip","Knee","Ankle"].map(j=>s+j+"_JNT"))],rootNode:"Hips_JNT",rigging:{method:"rigid-mechanical",allVerticesWeighted:true,...humanoid.rigging}},
     {
       id: "robot-arm-v1",
       label: "Industrial Robot Arm",
@@ -416,4 +439,4 @@ const manifest = {
 };
 
 await writeFile(path.join(outputDirectory, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-console.log(`Generated 2 GLB assets in ${outputDirectory}`);
+console.log(`Generated 3 GLB assets in ${outputDirectory}`);

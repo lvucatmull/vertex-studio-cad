@@ -2,9 +2,9 @@
 set -eu
 
 PROJECT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-EMSDK_DIR=${CAD_EMSDK_DIR:-/private/tmp/cad-emsdk}
-IMGUI_DIR=${CAD_IMGUI_DIR:-/private/tmp/cad-imgui}
-CGLTF_DIR=${CAD_CGLTF_DIR:-/private/tmp/cad-cgltf}
+EMSDK_DIR=${CAD_EMSDK_DIR:-/private/tmp/animation-emsdk}
+IMGUI_DIR=${CAD_IMGUI_DIR:-/private/tmp/animation-imgui}
+CGLTF_DIR=${CAD_CGLTF_DIR:-/private/tmp/animation-cgltf}
 OUTPUT_DIR="$PROJECT_DIR/public/native-runtime"
 EMCXX="$EMSDK_DIR/upstream/emscripten/em++"
 EMSDK_PYTHON=${CAD_EMSDK_PYTHON:-$EMSDK_DIR/python/3.13.3_64bit/bin/python3}
@@ -31,7 +31,10 @@ fi
 mkdir -p "$OUTPUT_DIR"
 
 "$EMCXX" \
-  "$PROJECT_DIR/native/src/main.cpp" \
+  "$PROJECT_DIR/platform/web/main.cpp" \
+  "$PROJECT_DIR/native/core/"*.cpp \
+  "$PROJECT_DIR/native/assets/asset_data.cpp" \
+  "$PROJECT_DIR/native/editor/"*.cpp \
   "$PROJECT_DIR/native/src/cad_kernel.cpp" \
   "$PROJECT_DIR/native/src/morph_library.cpp" \
   "$IMGUI_DIR/imgui.cpp" \
@@ -45,7 +48,7 @@ mkdir -p "$OUTPUT_DIR"
   -I"$IMGUI_DIR/backends" \
   -I"$CGLTF_DIR" \
   -std=c++20 \
-  -O3 \
+  -O2 \
   -DIMGUI_IMPL_WEBGPU_BACKEND_DAWN \
   -sUSE_GLFW=3 \
   -sASYNCIFY=1 \
@@ -53,11 +56,16 @@ mkdir -p "$OUTPUT_DIR"
   -sINITIAL_MEMORY=268435456 \
   -sMAXIMUM_MEMORY=2147483648 \
   -sFILESYSTEM=1 \
+  -sEXPORTED_RUNTIME_METHODS=ccall,cwrap \
+  -sDISABLE_EXCEPTION_CATCHING=0 \
   -sENVIRONMENT=web \
   --use-port=emdawnwebgpu \
   --preload-file "$PROJECT_DIR/public/assets/meshes@/assets/meshes" \
-  --shell-file "$PROJECT_DIR/native/shell.html" \
+  --preload-file "$PROJECT_DIR/public/assets/fonts@/assets/fonts" \
+  --shell-file "$PROJECT_DIR/platform/web/shell.html" \
   -o "$OUTPUT_DIR/index.html"
+
+cp "$PROJECT_DIR/platform/web/bridge.js" "$OUTPUT_DIR/bridge.js"
 
 node "$PROJECT_DIR/scripts/sanitize-native-runtime.mjs" \
   "$OUTPUT_DIR/index.js" \

@@ -1,0 +1,75 @@
+#pragma once
+#include "../assets/asset_data.hpp"
+#include "imgui.h"
+#include <functional>
+namespace studio {
+class Editor {
+public:
+  Engine &engine;
+  AssetData asset;
+  std::string assets, status = "Ready", recovery;
+  std::function<void(const std::string &)> save_file, save_recovery;
+  std::function<void()> open_file, restore_recovery, export_video;
+  bool &playing;
+  float tween_weight=50;
+  bool tween_dragging=false;
+  bool controls_open=false;
+  void character_panel();
+  int constraint_source=0;
+  bool constraint_offset=true;
+  int constraint_type=0;
+  std::vector<int> graph_joints;
+  int key_joint=-1;
+  bool show_rig = true, graph = false, select_only = false;
+  char outliner_filter[80]{};
+  float handle_scale = 1;
+  int axis_space=0;
+  bool move_snap=false,rotate_snap=false,drag_world=false;
+  float move_step=.1f,rotate_step=15,drag_snap=0;
+  std::array<bool,9> selected_channels{};
+  float ring_radius_pixels = 48;
+  std::array<std::vector<float>, 3> ring_depths;
+  int tool = 1, channel = 5, key_frame = 0, model_choice = 0;
+  bool dragging = false;
+  int drag_axis = 0;
+  ImVec2 drag_start{}, drag_direction{};
+  int drag_tool = 0, drag_joint = 0, hover_axis = -1;
+  float drag_length = 1, drag_angle = 0, drag_amount = 0;
+  std::array<std::array<float, 3>, 3> drag_plane{};
+  std::array<std::vector<ImVec2>, 3> rings;
+  Json widgets;
+  Json dope_selection = Json::array(), dope_origin = Json::array();
+  bool dope_dragging = false;
+  ImVec2 dope_start{};
+  int dope_delta = 0;
+  void dope_sheet(float width);
+  bool key_dragging = false;
+  int key_origin = 0;
+  float key_value = 0, key_range = 1;
+  ImVec2 key_start{};
+  bool key_graph = false;
+  bool compare_curves = true, tangent_dragging = false;
+  int tangent_side = 1;
+  std::vector<ImVec2> points;
+  std::vector<std::array<ImVec2, 3>> axes;
+  explicit Editor(Engine &e, std::string directory) : engine(e), assets(std::move(directory)), playing(e.playing) {}
+  void new_shot(const std::string &model);
+  void load_project(const Json &project);
+  void wave();
+  bool command(const Json &c);
+  void draw(float delta);
+  Json state() const;
+
+private:
+  void set_tool(int mode);
+  void toolbar_panel(float w, float top);
+  void toolbox_panel(float top, float height);
+  void outliner_panel(float x, float top, float width, float height);
+  void channels_panel(float x, float top, float width, float height);
+  void settings_panel(float x, float y, float width, float height);
+  void timeline_panel(float w, float y, float height);
+  void view_panel(float x, float y, float width, float height);
+  void viewport(ImVec2 size);
+  void remember(const char *name);
+};
+} // namespace studio

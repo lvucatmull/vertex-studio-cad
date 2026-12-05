@@ -1,0 +1,5 @@
+Portfolio Human — original procedural artwork authored for Animation Studio.
+Dedicated to the public domain under CC0 1.0 Universal.
+No external textures, scans, or third-party character assets.
+Source: scripts/generate-mesh-assets.mjs createHumanoid().
+15-joint humanoid with rigid weighted body segments; stylized articulated character.

@@ -1,0 +1,747 @@
+#include "../../native/editor/editor.hpp"
+#include "../../native/editor/theme.hpp"
+#include "imgui.h"
+#include "imgui_impl_metal.h"
+#include "imgui_impl_osx.h"
+#import <AVFoundation/AVFoundation.h>
+#import <Cocoa/Cocoa.h>
+#import <MetalKit/MetalKit.h>
+#include <filesystem>
+#include <cstdlib>
+#include <fstream>
+#include <memory>
+static studio::Engine engine;
+static std::unique_ptr<studio::Editor> editor;
+static std::string output_directory, project_path;
+static bool self_test = false, exporting = false;
+static ImVec2 simulated_position{-100, -100};
+static bool simulated_down = false, simulated_focus = true;
+static int export_frame = 1;
+static float original_frame = 1;
+static id<MTLDevice> metal_device;
+static AVAssetWriter *writer;
+static AVAssetWriterInput *video_input;
+static AVAssetWriterInputPixelBufferAdaptor *pixel_adaptor;
+static std::string capture_path;
+static void save_png(id<MTLTexture> texture, const std::string &path) {
+  int w = texture.width, h = texture.height;
+  std::vector<unsigned char> bgra(w * h * 4);
+  [texture getBytes:bgra.data()
+        bytesPerRow:w * 4
+         fromRegion:MTLRegionMake2D(0, 0, w, h)
+        mipmapLevel:0];
+  NSBitmapImageRep *bitmap =
+      [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:nil
+                                              pixelsWide:w
+                                              pixelsHigh:h
+                                           bitsPerSample:8
+                                         samplesPerPixel:4
+                                                hasAlpha:YES
+                                                isPlanar:NO
+                                          colorSpaceName:NSDeviceRGBColorSpace
+                                             bytesPerRow:w * 4
+                                            bitsPerPixel:32];
+  auto *rgba = bitmap.bitmapData;
+  for (int i = 0; i < w * h; i++) {
+    rgba[i * 4] = bgra[i * 4 + 2];
+    rgba[i * 4 + 1] = bgra[i * 4 + 1];
+    rgba[i * 4 + 2] = bgra[i * 4];
+    rgba[i * 4 + 3] = 255;
+  }
+  [[bitmap representationUsingType:NSBitmapImageFileTypePNG
+                        properties:@{}] writeToFile:@(path.c_str()) atomically:YES];
+}
+static std::string read_text(const std::string &path) {
+  std::ifstream f(path);
+  return {std::istreambuf_iterator<char>(f), {}};
+}
+static void write_text(const std::string &path, const std::string &text) {
+  std::ofstream(path) << text;
+}
+static std::string choose_path(bool save) {
+  if (self_test)
+    return output_directory + "/native-human.animation.json";
+  if (save) {
+    NSSavePanel *panel = [NSSavePanel savePanel];
+    panel.nameFieldStringValue = @"shot.animation.json";
+    return [panel runModal] == NSModalResponseOK ? panel.URL.path.UTF8String : "";
+  }
+  NSOpenPanel *panel = [NSOpenPanel openPanel];
+  return [panel runModal] == NSModalResponseOK ? panel.URL.path.UTF8String : "";
+}
+static void start_export() {
+  exporting = true;
+  export_frame = 1;
+  original_frame = engine.document.frame;
+  editor->playing = false;
+  editor->command({{"op", "seek"}, {"frame", 1}});
+}
+@interface StudioController : NSViewController <MTKViewDelegate, NSWindowDelegate>
+@property(nonatomic, strong) id<MTLCommandQueue> queue;
+@end
+@implementation StudioController
+- (void)loadView {
+  MTKView *view = [[MTKView alloc] initWithFrame:NSMakeRect(0, 0, 1440, 1000) device:metal_device];
+  view.framebufferOnly = NO;
+  view.preferredFramesPerSecond = 60;
+  self.view = view;
+  view.delegate = self;
+  self.queue = [metal_device newCommandQueue];
+  ImGui_ImplOSX_Init(view);
+}
+- (void)mtkView:(MTKView *)view drawableSizeWillChange:(CGSize)size {
+}
+- (void)viewWillAppear {
+  self.view.window.delegate = self;
+}
+- (void)windowWillClose:(NSNotification *)n {
+  [NSApp terminate:nil];
+}
+- (void)drawInMTKView:(MTKView *)view {
+  @autoreleasepool {
+    ImGuiIO &io = ImGui::GetIO();
+    io.DisplaySize = {float(view.bounds.size.width), float(view.bounds.size.height)};
+    float scale = view.window.backingScaleFactor;
+    io.DisplayFramebufferScale = {scale, scale};
+    auto descriptor = view.currentRenderPassDescriptor;
+    id<CAMetalDrawable> drawable = view.currentDrawable;
+    if (!descriptor || !drawable)
+      return;
+    ImGui_ImplMetal_NewFrame(descriptor);
+    ImGui_ImplOSX_NewFrame(view);
+    if (self_test && std::getenv("STUDIO_TEST_DPI")) {
+      float test_scale = std::clamp(float(std::atof(std::getenv("STUDIO_TEST_DPI"))), 1.f, 2.f);
+      view.autoResizeDrawable = NO;
+      view.drawableSize = CGSizeMake(view.bounds.size.width * test_scale, view.bounds.size.height * test_scale);
+      io.DisplayFramebufferScale = {test_scale, test_scale};
+    }
+    // The smoke driver feeds the same ImGui pointer/key input queue used by the native backend.
+    static int test_step = 0, hold = 0;
+    static studio::Json evidence = studio::Json::array();
+    static studio::Json baseline, first, second, graph_baseline;
+    static studio::Json ring_proof;
+    static int crossing_axis = -1;
+    static ImGuiKey release_key = ImGuiKey_None;
+    if (self_test && release_key != ImGuiKey_None) {
+      io.AddKeyEvent(release_key, false);
+      release_key = ImGuiKey_None;
+    }
+    static ImVec2 drag_origin{}, direction{}, key_pointer{}, ring_first{}, ring_second{};
+    static int ring_index = 0;
+    if (self_test && ++hold > 15) {
+      auto rect = [&](const char *name) {
+        auto r = editor->widgets.at(name);
+        return ImVec2(r[0].get<float>() + r[2].get<float>() * .5f,
+                      r[1].get<float>() + r[3].get<float>() * .5f);
+      };
+      auto mouse = [&](ImVec2 p, bool down) {
+        simulated_position = p;
+        simulated_down = down;
+      };
+      if (test_step == 0) {
+        mouse(rect("Wave example"), true);
+        test_step++;
+        hold = 0;
+      } else if (test_step == 1) {
+        simulated_down = false;
+        test_step++;
+        hold = 0;
+      } else if (test_step >= 2 && test_step < 110) {
+        int local = (test_step - 2) % 12, axis = ((test_step - 2) / 12) % 3, mode = (test_step - 2) / 36;
+        auto state = editor->state();
+        if (local == 0)
+          mouse(rect(mode == 0 ? "Move" : mode == 1 ? "Rotate" : "Scale"), true);
+        if (local == 1)
+          simulated_down = false;
+        if (local == 2) mouse(rect(mode == 1 ? "RightWrist_JNT" : "RightShoulder_JNT"), true);
+        if (local == 3) simulated_down = false;
+        if (local == 4) {
+          baseline = state;
+          int j = engine.selected;
+          drag_origin = editor->axes[j][axis];
+          if (mode == 1) {
+            float best = -1;
+            for (int i = 0; i < 128; i++) {
+              auto p = editor->rings[axis][i];
+              float nearest = 10000;
+              for (int a = 0; a < 3; a++) if (a != axis)
+                for (auto q : editor->rings[a]) nearest = std::min(nearest,std::hypot(p.x-q.x,p.y-q.y));
+              if (nearest > best) { best = nearest; ring_index = i; }
+            }
+            drag_origin = editor->rings[axis][ring_index];
+            ring_first = editor->rings[axis][(ring_index+8)%128];
+            ring_second = editor->rings[axis][(ring_index+16)%128];
+          }
+          direction = {drag_origin.x - editor->points[j].x, drag_origin.y - editor->points[j].y};
+          float len = std::hypot(direction.x, direction.y);
+          direction = {direction.x / len, direction.y / len};
+          mouse(drag_origin, true);
+        }
+        if (local == 5) {
+          simulated_position = mode == 1 ? ring_first : ImVec2{drag_origin.x + direction.x * 18, drag_origin.y + direction.y * 18};
+          capture_path = output_directory + "/native-drag-" + std::to_string(mode) + "-" + std::to_string(axis) + "-first.png";
+        }
+        if (local == 6) {
+          first = state;
+          capture_path = output_directory + "/native-drag-" + std::to_string(mode) + "-" + std::to_string(axis) + "-second.png";
+          simulated_position = mode == 1 ? ring_second : ImVec2{drag_origin.x + direction.x * 38, drag_origin.y + direction.y * 38};
+        }
+        if (local == 7) {
+          second = state;
+          simulated_down = false;
+        }
+        if (local == 8) {
+          bool moved = first["meshProbe"] != baseline["meshProbe"] &&
+                       second["meshProbe"] != first["meshProbe"];
+          bool continuous = state["meshProbe"] == second["meshProbe"];
+          evidence.push_back({{"axis", axis}, {"mode", mode == 0 ? "Move" : mode == 1 ? "Rotate" : "Scale"},
+                              {"selectedJoint", baseline["selected"]},
+                              {"capturedAxis", second["dragAxis"]},
+                              {"framebufferScale", second["framebufferScale"]},
+                              {"ringRadiusPixels", second["ringRadiusPixels"]},
+                              {"parentUnchanged", first["meshProbe"][0]["position"] ==
+                                                      baseline["meshProbe"][0]["position"]},
+                              {"beforeMouseUpMeshChanged", moved},
+                              {"axesChanged", first["rig"] != second["rig"]},
+                              {"releaseContinuous", continuous},
+                              {"parentWorld", baseline["world"][1]},
+                              {"beforeVertices", baseline["meshProbe"]},
+                              {"firstVertices", first["meshProbe"]},
+                              {"secondVertices", second["meshProbe"]}});
+          mouse(rect("Undo"), true);
+        }
+        if (local == 9)
+          simulated_down = false;
+        if (local == 10) {
+          bool undo = state["meshProbe"] == baseline["meshProbe"];
+          evidence.back()["oneUndoRestores"] = undo;
+          mouse(rect("Redo"), true);
+        }
+        if (local == 11)
+          simulated_down = false;
+        test_step++;
+        hold = 0;
+      } else if (test_step == 110) {
+        editor->tool = 0;
+        drag_origin = editor->axes[engine.selected][0];
+        direction = {drag_origin.x-editor->points[engine.selected].x,drag_origin.y-editor->points[engine.selected].y};
+        float len = std::hypot(direction.x,direction.y);
+        direction = {direction.x/len,direction.y/len};
+        baseline = editor->state();
+        mouse(drag_origin,true);
+        test_step++;hold=0;
+      } else if (test_step == 111) {
+        simulated_position = {drag_origin.x+direction.x*18,drag_origin.y+direction.y*18};
+        test_step++;hold=0;
+      } else if (test_step == 112) {
+        first = editor->state();
+        simulated_position = {-FLT_MAX,-FLT_MAX};
+        simulated_down = false;
+        simulated_focus = false;
+        test_step++;hold=0;
+      } else if (test_step == 113) {
+        auto state = editor->state();
+        evidence.back()["focusLossPreservesPose"] = first["meshProbe"] != baseline["meshProbe"] && state["meshProbe"] == first["meshProbe"] && !editor->dragging;
+        simulated_focus = true;
+        test_step++;hold=0;
+      } else if (test_step == 114) {
+        mouse(rect("Record pose key"), true);
+        test_step++;
+        hold = 0;
+      } else if (test_step == 115) {
+        simulated_down = false;
+        test_step++;
+        hold = 0;
+      } else if (test_step == 116) {
+        mouse(rect("Save project"), true);
+        test_step++;
+        hold = 0;
+      } else if (test_step == 117) {
+        simulated_down = false;
+        test_step++;
+        hold = 0;
+      } else if (test_step == 118) {
+        mouse(rect("Play"), true);
+        test_step++;
+        hold = 0;
+      } else if (test_step == 119) {
+        simulated_down = false;
+        test_step++;
+        hold = 0;
+      } else if (test_step == 120) {
+        auto state = editor->state();
+        evidence.push_back({{"playbackAdvanced", state["frame"].get<float>() != 24},
+                            {"metalDevice", std::string(metal_device.name.UTF8String)},
+                            {"nativeBinary", true},
+                            {"sharedCppImGui", true}});
+        write_text(output_directory + "/native-ui-verification.json", evidence.dump(2));
+        editor->playing = false;
+        capture_path = output_directory + "/native-imgui.png";
+        test_step++;
+        hold = 0;
+      } else if (test_step == 121) {
+        mouse(editor->points[4], true);
+        test_step++;
+        hold = 0;
+      } else if (test_step == 122) {
+        simulated_down = false;
+        test_step++;
+        hold = 0;
+      } else if (test_step == 123) {
+        evidence.back()["pointHitOtherJoint"] = engine.selected == 4;
+        mouse(editor->points[6], true);
+        test_step++;
+        hold = 0;
+      } else if (test_step == 124) {
+        simulated_down = false;
+        test_step++;
+        hold = 0;
+      } else if (test_step == 125) {
+        evidence.back()["pointHitShoulder"] = engine.selected == 6;
+        mouse(rect("Graph editor"), true);
+        test_step++;
+        hold = 0;
+      } else if (test_step == 126) {
+        simulated_down = false;
+        test_step++;
+        hold = 0;
+      } else if (test_step == 127) {
+        graph_baseline = editor->state()["joints"][6]["channels"][5];
+        key_pointer = rect("Key 24");
+        mouse(key_pointer, true);
+        test_step++;
+        hold = 0;
+      } else if (test_step == 128) {
+        simulated_position = {key_pointer.x + 55, key_pointer.y - 12};
+        test_step++;
+        hold = 0;
+      } else if (test_step == 129) {
+        evidence.back()["graphPointerEditsKey"] =
+            editor->state()["joints"][6]["channels"][5] != graph_baseline;
+        simulated_down = false;
+        test_step++;
+        hold = 0;
+      } else if (test_step == 130) {
+        mouse(rect("Undo"), true);
+        test_step++;
+        hold = 0;
+      } else if (test_step == 131) {
+        simulated_down = false;
+        test_step++;
+        hold = 0;
+      } else if (test_step == 132) {
+        evidence.back()["graphOneUndoRestores"] =
+            editor->state()["joints"][6]["channels"][5] == graph_baseline;
+        write_text(output_directory + "/native-ui-verification.json", evidence.dump(2));
+        editor->load_project(studio::Json::parse(read_text(project_path)));
+        engine.selected = 6;
+        editor->graph = true;
+        write_text(output_directory + "/native-comparison-state.json", editor->state().dump(2));
+        editor->tool = 0;
+        capture_path = output_directory + "/native-mode-move.png";
+        test_step++;
+        hold = 0;
+      } else if (test_step == 133) {
+        editor->tool = 1;
+        capture_path = output_directory + "/native-mode-rotate.png";
+        test_step++;
+        hold = 0;
+      } else if (test_step == 134) {
+        editor->tool = 1;
+        engine.selected = 8;
+        editor->handle_scale = 1;
+        simulated_position = {400,400};
+        test_step++;hold=0;
+      } else if (test_step == 135) {
+        float nearest = 10000;
+        ImVec2 crossing{};
+        for (auto p : editor->rings[0]) for (auto q : editor->rings[1]) {
+          float distance = std::hypot(p.x-q.x,p.y-q.y);
+          if (distance < nearest) { nearest=distance;crossing={(p.x+q.x)*.5f,(p.y+q.y)*.5f}; }
+        }
+        mouse(crossing,false);
+        test_step++;hold=0;
+      } else if (test_step == 136) {
+        baseline = editor->state();
+        crossing_axis = editor->hover_axis;
+        simulated_down = true;
+        test_step++;hold=0;
+      } else if (test_step == 137) {
+        ring_proof["hoverMatchesCapture"] = crossing_axis >= 0 && editor->dragging && editor->drag_axis == crossing_axis;
+        simulated_position = editor->rings[(crossing_axis+1)%3][32];
+        test_step++;hold=0;
+      } else if (test_step == 138) {
+        ring_proof["axisLocked"] = editor->dragging && editor->drag_axis == crossing_axis;
+        io.AddKeyEvent(ImGuiKey_Escape,true);release_key=ImGuiKey_Escape;
+        test_step++;hold=0;
+      } else if (test_step == 139) {
+        simulated_down = false;
+        ring_proof["escapeRestores"] = !editor->dragging && editor->state()["meshProbe"] == baseline["meshProbe"];
+        simulated_position = editor->rings[0][16];
+        io.AddKeyEvent(ImGuiKey_Minus,true);release_key=ImGuiKey_Minus;
+        test_step++;hold=0;
+      } else if (test_step == 140) {
+        ring_proof["minusShrinks"] = std::abs(editor->handle_scale-.9f)<.001f;
+        io.AddKeyEvent(ImGuiKey_Equal,true);release_key=ImGuiKey_Equal;
+        test_step++;hold=0;
+      } else if (test_step == 141) {
+        ring_proof["plusRestores"] = std::abs(editor->handle_scale-1.f)<.001f;
+        io.AddKeyEvent(ImGuiMod_Ctrl,true);
+        io.AddKeyEvent(ImGuiKey_Minus,true);release_key=ImGuiKey_Minus;
+        test_step++;hold=0;
+      } else if (test_step == 142) {
+        ring_proof["modifierGuard"] = std::abs(editor->handle_scale-1.f)<.001f;
+        io.AddKeyEvent(ImGuiMod_Ctrl,false);
+        ring_proof["framebufferScale"] = editor->state()["framebufferScale"];
+        ring_proof["ringRadiusPixels"] = editor->ring_radius_pixels;
+        write_text(output_directory+"/native-ring-proof.json",ring_proof.dump(2));
+        simulated_position = {400,400};
+        capture_path = output_directory+"/native-wrist-rings.png";
+        test_step++;hold=0;
+      } else if (test_step == 143) {
+        editor->wave();engine.selected=6;editor->channel=5;editor->graph=false;
+        editor->command({{"op","seek"},{"frame",12}});
+        test_step++;hold=0;
+      } else if (test_step == 144) {
+        baseline=editor->state();auto r=editor->widgets.at("Tweener");
+        drag_origin={r[0].get<float>()+8+174*.25f,r[1].get<float>()+r[3].get<float>()*.5f};
+        mouse(drag_origin,true);test_step++;hold=0;
+      } else if (test_step == 145) {
+        first=editor->state();write_text(output_directory+"/native-tweener-25-state.json",first.dump(2));
+        capture_path=output_directory+"/native-tweener-25.png";
+        simulated_position.x+=174*.5f;test_step++;hold=0;
+      } else if (test_step == 146) {
+        second=editor->state();write_text(output_directory+"/native-tweener-75-state.json",second.dump(2));
+        capture_path=output_directory+"/native-tweener-75.png";simulated_down=false;test_step++;hold=0;
+      } else if (test_step == 147) {
+        auto released=editor->state();studio::Json proof;
+        proof["live25"]=first["tweenActive"]==true && first["meshProbe"]!=baseline["meshProbe"];
+        proof["live75"]=second["tweenActive"]==true && second["meshProbe"]!=first["meshProbe"];
+        proof["fixedFrame"]=first["frame"]==12 && second["frame"]==12;
+        proof["continuousRelease"]=released["meshProbe"]==second["meshProbe"] && released["tweenActive"]==false;
+        proof["oneUndo"]=released["undo"].get<int>()==baseline["undo"].get<int>()+1;
+        auto project=engine.document.save();editor->command({{"op","undo"}});
+        proof["undoRestores"]=editor->state()["joints"]==baseline["joints"] && editor->state()["meshProbe"]==baseline["meshProbe"];
+        editor->load_project(project);proof["reopen"]=editor->state()["meshProbe"]==released["meshProbe"];
+        write_text(output_directory+"/native-tweener.animation.json",project.dump(2));
+        write_text(output_directory+"/native-tweener-proof.json",proof.dump(2));
+        auto r=editor->widgets.at("Tweener");mouse({r[0].get<float>()+25,r[1].get<float>()+r[3].get<float>()*.5f},true);baseline=editor->state();
+        test_step++;hold=0;
+      } else if (test_step == 148) {
+        io.AddKeyEvent(ImGuiKey_Escape,true);release_key=ImGuiKey_Escape;test_step++;hold=0;
+      } else if (test_step == 149) {
+        auto proof=studio::Json::parse(read_text(output_directory+"/native-tweener-proof.json"));
+        proof["escapeRestores"]=editor->state()["meshProbe"]==baseline["meshProbe"] && !engine.tween;
+        write_text(output_directory+"/native-tweener-proof.json",proof.dump(2));simulated_down=false;test_step++;hold=0;
+      } else if (test_step == 150) {
+        editor->wave();engine.selected=8;editor->controls_open=true;simulated_down=false;test_step++;hold=0;
+      } else if (test_step == 151) {
+        mouse(rect("Create two-bone IK"),true);test_step++;hold=0;
+      } else if (test_step == 152) {
+        simulated_down=false;test_step++;hold=0;
+      } else if (test_step == 153) {
+        baseline=editor->state();auto target=engine.document.ik.at(0).at("target").get<std::array<float,3>>();target[0]+=.1f;
+        editor->command({{"op","ikSet"},{"index",0},{"target",target}});capture_path=output_directory+"/native-character-ik.png";test_step++;hold=0;
+      } else if (test_step == 154) {
+        first=editor->state();mouse(rect("IK enabled 0"),true);test_step++;hold=0;
+      } else if (test_step == 155) {
+        simulated_down=false;test_step++;hold=0;
+      } else if (test_step == 156) {
+        studio::Json proof;proof["createIKButton"]=first["ik"].size()==1;proof["targetSkinChanged"]=first["meshProbe"]!=baseline["meshProbe"];
+        proof["FKButton"]=engine.document.ik[0]["enabled"]==false && editor->state()["meshProbe"]!=first["meshProbe"];
+        write_text(output_directory+"/native-character-proof.json",proof.dump(2));baseline=editor->state();mouse(rect("New additive layer"),true);test_step++;hold=0;
+      } else if (test_step == 157) {
+        simulated_down=false;test_step++;hold=0;
+      } else if (test_step == 158) {
+        editor->command({{"op","value"},{"joint",8},{"channel",5},{"value",25}});auto r=editor->widgets.at("Layer weight 0");mouse({r[0].get<float>()+130,r[1].get<float>()+r[3].get<float>()*.5f},true);test_step++;hold=0;
+      } else if (test_step == 159) {
+        first=editor->state();simulated_down=false;capture_path=output_directory+"/native-character-layer.png";test_step++;hold=0;
+      } else if (test_step == 160) {
+        mouse(rect("Layer mute 0"),true);test_step++;hold=0;
+      } else if (test_step == 161) {
+        simulated_down=false;test_step++;hold=0;
+      } else if (test_step == 162) {
+        auto proof=studio::Json::parse(read_text(output_directory+"/native-character-proof.json"));
+        proof["createLayerButton"]=engine.document.layers.size()==1;proof["weightSlider"]=std::abs(first["layers"][0]["weight"].get<float>()-.5f)<.03f && first["meshProbe"]!=baseline["meshProbe"];
+        proof["muteButton"]=engine.document.layers[0]["mute"]==true && editor->state()["meshProbe"]==baseline["meshProbe"];
+        write_text(output_directory+"/native-character-proof.json",proof.dump(2));mouse(rect("Constrain selected"),true);test_step++;hold=0;
+      } else if (test_step == 163) {
+        simulated_down=false;test_step++;hold=0;
+      } else if (test_step == 164) {
+        auto proof=studio::Json::parse(read_text(output_directory+"/native-character-proof.json"));proof["createConstraintButton"]=engine.document.constraints.size()==1;
+        auto saved=engine.document.save();auto before=editor->state();editor->load_project(saved);proof["characterReopen"]=editor->state()["world"]==before["world"] && editor->state()["meshProbe"]==before["meshProbe"];
+        write_text(output_directory+"/native-character-proof.json",proof.dump(2));write_text(output_directory+"/native-character.animation.json",saved.dump(2));capture_path=output_directory+"/native-character-constraints.png";editor->controls_open=false;test_step++;hold=0;
+      } else if (test_step == 165) {
+        editor->wave();editor->command({{"op","seek"},{"frame",12}});
+        editor->controls_open=false;editor->selected_channels.fill(false);simulated_down=false;test_step=1000;hold=0;
+      } else if(test_step==1000){
+        mouse(rect("Select Translate X"),true);test_step=166;hold=0;
+      } else if(test_step==166){
+        simulated_down=false;io.AddKeyEvent(ImGuiMod_Super,true);test_step++;hold=0;
+      } else if(test_step==167){
+        mouse(rect("Select Rotate Z"),true);test_step++;hold=0;
+      } else if(test_step==168){
+        simulated_down=false;
+        editor->command({{"op","poseValue"},{"joint",6},{"channel",0},{"value",.42}});
+        editor->command({{"op","poseValue"},{"joint",6},{"channel",1},{"value",.23}});
+        baseline=editor->state();test_step++;hold=0;
+      } else if(test_step==169){
+        io.AddKeyEvent(ImGuiMod_Super,false);mouse(rect("Key selected channels"),true);test_step++;hold=0;
+      } else if(test_step==170){
+        simulated_down=false;test_step++;hold=0;
+      } else if(test_step==171){
+        auto after=editor->state();studio::Json proof;
+        proof["selectedTwo"]=editor->selected_channels[0] && editor->selected_channels[5];
+        proof["selectedKey"]=engine.document.curve(6,0).keys.size()==4 && engine.document.curve(6,5).keys.size()==4;
+        proof["unselectedDraftPreserved"]=engine.document.draft.count({6,1})==1;
+        proof["oneUndo"]=after["undo"].get<int>()==baseline["undo"].get<int>()+1;
+        editor->command({{"op","undo"}});proof["undoRestores"]=editor->state()["joints"]==baseline["joints"];
+        write_text(output_directory+"/native-panels-proof.json",proof.dump(2));
+        editor->command({{"op","seek"},{"frame",24}});io.AddKeyEvent(ImGuiKey_W,true);release_key=ImGuiKey_W;
+        mouse(rect("Axis orientation"),true);test_step++;hold=0;
+      } else if(test_step==172){
+        simulated_down=false;test_step++;hold=0;
+      } else if(test_step==173){
+        mouse(rect("World"),true);test_step++;hold=0;
+      } else if(test_step==174){
+        simulated_down=false;test_step++;hold=0;
+      } else if(test_step==175){
+        mouse(rect("Move snap"),true);test_step++;hold=0;
+      } else if(test_step==176){
+        simulated_down=false;test_step++;hold=0;
+      } else if(test_step==177){
+        baseline=editor->state();auto p=editor->points[6],q=editor->axes[6][0];
+        drag_origin={p.x+(q.x-p.x)*.8f,p.y+(q.y-p.y)*.8f};
+        mouse(drag_origin,true);test_step++;hold=0;
+      } else if(test_step==178){
+        auto p=editor->points[6],q=editor->axes[6][0];simulated_position={drag_origin.x+(q.x-p.x)*.37f,drag_origin.y+(q.y-p.y)*.37f};test_step++;hold=0;
+      } else if(test_step==179){
+        first=editor->state();capture_path=output_directory+"/native-world-move.png";simulated_down=false;test_step++;hold=0;
+      } else if(test_step==180){
+        auto proof=studio::Json::parse(read_text(output_directory+"/native-panels-proof.json"));
+        float dx=first["world"][6][12].get<float>()-baseline["world"][6][12].get<float>();
+        proof["worldCombo"]=editor->axis_space==1;proof["moveSnapCheckbox"]=editor->move_snap;
+        proof["liveWorldMove"]=first["dragAxis"]==0 && first["meshProbe"]!=baseline["meshProbe"];
+        proof["snapInterval"]=std::abs(dx/.1f-std::round(dx/.1f))<.001f;
+        proof["worldDirection"]=std::abs(first["world"][6][13].get<float>()-baseline["world"][6][13].get<float>())<.0001f;
+        proof["continuousRelease"]=editor->state()["meshProbe"]==first["meshProbe"];
+        editor->command({{"op","undo"}});proof["moveUndo"]=editor->state()["meshProbe"]==baseline["meshProbe"];
+        write_text(output_directory+"/native-panels-proof.json",proof.dump(2));
+        io.AddKeyEvent(ImGuiKey_E,true);release_key=ImGuiKey_E;test_step++;hold=0;
+      } else if(test_step==181){
+        mouse(rect("Rotate snap"),true);test_step++;hold=0;
+      } else if(test_step==182){
+        simulated_down=false;test_step++;hold=0;
+      } else if(test_step==183){
+        baseline=editor->state();int index=0;float best=-1;
+        for(int i=0;i<128;i++){
+          auto p=baseline["screenRings"][0][i];float clearance=1e9f;
+          for(int a=1;a<3;a++)for(auto &q:baseline["screenRings"][a])
+            clearance=std::min(clearance,std::hypot(p[0].get<float>()-q[0].get<float>(),p[1].get<float>()-q[1].get<float>()));
+          if(clearance>best){best=clearance;index=i;}
+        }
+        auto a=baseline["screenRings"][0][index],z=baseline["screenRings"][0][(index+12)%128];
+        drag_origin={z[0].get<float>(),z[1].get<float>()};
+        mouse({a[0].get<float>(),a[1].get<float>()},true);test_step++;hold=0;
+      } else if(test_step==184){
+        simulated_position=drag_origin;test_step++;hold=0;
+      } else if(test_step==185){
+        first=editor->state();capture_path=output_directory+"/native-world-rotate.png";
+        io.AddKeyEvent(ImGuiKey_Escape,true);release_key=ImGuiKey_Escape;test_step++;hold=0;
+      } else if(test_step==186){
+        simulated_down=false;test_step++;hold=0;
+      } else if(test_step==187){
+        auto proof=studio::Json::parse(read_text(output_directory+"/native-panels-proof.json"));
+        proof["rotateSnapCheckbox"]=editor->rotate_snap;
+        proof["liveWorldRotate"]=first["dragAxis"]==0 && first["meshProbe"]!=baseline["meshProbe"];
+        auto u=baseline["world"][6],v=first["world"][6];
+        proof["rotationSnapThirtyDegrees"]=std::abs(v[8].get<float>()-u[8].get<float>())<.001f && std::abs(v[9].get<float>()-(std::cos(.5235987756f)*u[9].get<float>()-std::sin(.5235987756f)*u[10].get<float>()))<.001f;
+        proof["rotateEscapeRestores"]=editor->state()["meshProbe"]==baseline["meshProbe"];
+        write_text(output_directory+"/native-panels-proof.json",proof.dump(2));
+        editor->axis_space=0;editor->move_snap=false;editor->rotate_snap=false;test_step++;hold=0;
+      } else if (test_step == 188) {
+        editor->load_project(studio::Json::parse(read_text(project_path)));
+        write_text(output_directory+"/native-export-project.animation.json",engine.document.save().dump(2));
+        start_export();
+        test_step++;
+        hold = 0;
+      }
+    }
+    if (self_test) {
+      io.ConfigInputTrickleEventQueue = false;
+      // The smoke test owns its input stream, including focus, even if the
+      // owner is using another window while the offscreen Metal run proceeds.
+      io.AddFocusEvent(simulated_focus);
+      io.AddMousePosEvent(simulated_position.x, simulated_position.y);
+      io.AddMouseButtonEvent(0, simulated_down);
+    }
+    if (exporting)
+      editor->command({{"op", "seek"}, {"frame", export_frame}});
+    ImGui::NewFrame();
+    editor->draw(io.DeltaTime);
+    ImGui::Render();
+    auto buffer = [self.queue commandBuffer];
+    descriptor.colorAttachments[0].clearColor = MTLClearColorMake(.08, .1, .13, 1);
+    auto encoder = [buffer renderCommandEncoderWithDescriptor:descriptor];
+    ImGui_ImplMetal_RenderDrawData(ImGui::GetDrawData(), buffer, encoder);
+    [encoder endEncoding];
+    [buffer presentDrawable:drawable];
+    [buffer commit];
+    if (!capture_path.empty()) {
+      [buffer waitUntilCompleted];
+      save_png(drawable.texture, capture_path);
+      capture_path.clear();
+    }
+    static int telemetry = 0;
+    if (++telemetry % 6 == 0)
+      write_text("/private/tmp/animation-native-state.json", editor->state().dump());
+    if (exporting) {
+      [buffer waitUntilCompleted];
+      int width = drawable.texture.width, height = drawable.texture.height;
+      if (export_frame == 1) {
+        std::string target = output_directory + "/native-human.mov";
+        [[NSFileManager defaultManager] removeItemAtPath:@(target.c_str()) error:nil];
+        NSError *error = nil;
+        writer = [[AVAssetWriter alloc] initWithURL:[NSURL fileURLWithPath:@(target.c_str())]
+                                           fileType:AVFileTypeQuickTimeMovie
+                                              error:&error];
+        video_input = [AVAssetWriterInput assetWriterInputWithMediaType:AVMediaTypeVideo
+                                                         outputSettings:@{
+                                                           AVVideoCodecKey : AVVideoCodecTypeH264,
+                                                           AVVideoWidthKey : @(width),
+                                                           AVVideoHeightKey : @(height)
+                                                         }];
+        pixel_adaptor = [AVAssetWriterInputPixelBufferAdaptor
+            assetWriterInputPixelBufferAdaptorWithAssetWriterInput:video_input
+                                       sourcePixelBufferAttributes:@{
+                                         (id)kCVPixelBufferPixelFormatTypeKey :
+                                             @(kCVPixelFormatType_32BGRA),
+                                         (id)kCVPixelBufferWidthKey : @(width),
+                                         (id)kCVPixelBufferHeightKey : @(height),
+                                         (id)kCVPixelBufferMetalCompatibilityKey : @YES
+                                       }];
+        [writer addInput:video_input];
+        [writer startWriting];
+        [writer startSessionAtSourceTime:kCMTimeZero];
+      }
+      if (video_input.readyForMoreMediaData) {
+        CVPixelBufferRef pixel = nullptr;
+        CVPixelBufferPoolCreatePixelBuffer(nullptr, pixel_adaptor.pixelBufferPool, &pixel);
+        if (pixel) {
+          CVPixelBufferLockBaseAddress(pixel, 0);
+          [drawable.texture getBytes:CVPixelBufferGetBaseAddress(pixel)
+                         bytesPerRow:CVPixelBufferGetBytesPerRow(pixel)
+                          fromRegion:MTLRegionMake2D(0, 0, width, height)
+                         mipmapLevel:0];
+          CVPixelBufferUnlockBaseAddress(pixel, 0);
+          [pixel_adaptor appendPixelBuffer:pixel
+                      withPresentationTime:CMTimeMake(export_frame - 1, engine.document.fps)];
+          CVPixelBufferRelease(pixel);
+          export_frame++;
+        }
+      }
+      if (export_frame > engine.document.end) {
+        exporting = false;
+        [video_input markAsFinished];
+        [writer finishWritingWithCompletionHandler:^{
+          write_text(output_directory + "/native-video-status.json",
+                     studio::Json{{"completed", writer.status == AVAssetWriterStatusCompleted},
+                                  {"frames", engine.document.end},
+                                  {"fps", engine.document.fps}}
+                         .dump(2));
+        }];
+        editor->command({{"op", "seek"}, {"frame", original_frame}});
+        editor->status = "Exported native-human.mov";
+      }
+    }
+  }
+}
+@end
+int main(int argc, char **argv) {
+  @autoreleasepool {
+    for (int i = 1; i < argc; i++) {
+      if (std::string(argv[i]) == "--self-test")
+        self_test = true;
+      else if (std::string(argv[i]) == "--output" && i + 1 < argc)
+        output_directory = argv[++i];
+      else if (std::string(argv[i]) == "--project" && i + 1 < argc)
+        project_path = argv[++i];
+    }
+    if (output_directory.empty())
+      output_directory = std::string(NSHomeDirectory().UTF8String) + "/Movies/Animation Studio";
+    std::filesystem::create_directories(output_directory);
+    [NSApplication sharedApplication];
+    [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+    metal_device = MTLCreateSystemDefaultDevice();
+    if (!metal_device)
+      return 2;
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    ImGui::GetIO().IniFilename = nullptr;
+    ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    ImGui::StyleColorsDark();
+    ImGui::GetStyle().FrameRounding = 3;
+    ImGui_ImplMetal_Init(metal_device);
+    std::string resources = NSBundle.mainBundle.resourcePath.UTF8String;
+    studio::ui::apply_theme(resources + "/assets/fonts/InterVariable.ttf");
+    editor = std::make_unique<studio::Editor>(engine, resources + "/assets/meshes");
+    editor->new_shot("industrial-robot-arm-rigged");
+    if (!project_path.empty())
+      editor->load_project(studio::Json::parse(read_text(project_path)));
+    std::string recovery = std::string(NSHomeDirectory().UTF8String) +
+                           "/Library/Application Support/Animation Studio/recovery.json";
+    std::filesystem::create_directories(std::filesystem::path(recovery).parent_path());
+    if (self_test) {
+      write_text(output_directory + "/native-open-state.json", editor->state().dump(2));
+      write_text(output_directory + "/native-roundtrip.animation.json", engine.document.save().dump(2));
+    }
+    editor->save_file = [](const std::string &data) {
+      auto path = choose_path(true);
+      if (!path.empty()) {
+        write_text(path, data);
+        if (self_test)
+          write_text(output_directory + "/native-save-state.json", editor->state().dump(2));
+        editor->status = "Saved " + path;
+      }
+    };
+    editor->open_file = []() {
+      auto path = choose_path(false);
+      if (!path.empty())
+        try {
+          editor->load_project(studio::Json::parse(read_text(path)));
+        } catch (const std::exception &e) {
+          editor->status = e.what();
+        }
+    };
+    editor->save_recovery = [recovery](const std::string &data) { write_text(recovery, data); };
+    editor->restore_recovery = [recovery]() {
+      try {
+        editor->load_project(studio::Json::parse(read_text(recovery)));
+      } catch (const std::exception &e) {
+        editor->status = e.what();
+      }
+    };
+    editor->export_video = []() { start_export(); };
+    NSMenu *menu = [NSMenu new];
+    NSMenuItem *item = [NSMenuItem new];
+    [menu addItem:item];
+    NSMenu *appmenu = [NSMenu new];
+    [appmenu addItemWithTitle:@"Quit Animation Studio"
+                       action:@selector(terminate:)
+                keyEquivalent:@"q"];
+    item.submenu = appmenu;
+    NSApp.mainMenu = menu;
+    NSWindow *window = [[NSWindow alloc]
+        initWithContentRect:NSMakeRect(120, 100, 1440, 1000)
+                  styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
+                            NSWindowStyleMaskResizable | NSWindowStyleMaskMiniaturizable
+                    backing:NSBackingStoreBuffered
+                      defer:NO];
+    window.title = @"Animation Studio Native — C++ / Metal / Dear ImGui";
+    window.contentViewController = [StudioController new];
+    [window makeKeyAndOrderFront:nil];
+    [NSApp activateIgnoringOtherApps:YES];
+    [NSApp run];
+    return 0;
+  }
+}

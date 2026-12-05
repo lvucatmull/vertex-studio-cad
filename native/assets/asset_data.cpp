@@ -1,0 +1,116 @@
+#define CGLTF_IMPLEMENTATION
+#include "asset_data.hpp"
+#include "cgltf.h"
+#include <algorithm>
+#include <limits>
+namespace studio {
+void AssetData::load(const std::string &path) {
+  cgltf_options opts{};
+  cgltf_data *raw = nullptr;
+  if (cgltf_parse_file(&opts, path.c_str(), &raw) != cgltf_result_success)
+    throw std::runtime_error("Cannot parse asset: " + path);
+  struct Release {
+    cgltf_data *p;
+    ~Release() { cgltf_free(p); }
+  } release{raw};
+  if (cgltf_load_buffers(&opts, raw, path.c_str()) != cgltf_result_success)
+    throw std::runtime_error("Cannot load asset buffers");
+  *this = AssetData{};
+  std::vector<cgltf_node *> nodes;
+  for (size_t i = 0; i < raw->nodes_count; i++)
+    for (size_t s = 0; s < raw->skins_count; s++) {
+      auto &skin = raw->skins[s];
+      if (std::find(skin.joints, skin.joints + skin.joints_count, raw->nodes + i) !=
+          skin.joints + skin.joints_count) {
+        nodes.push_back(raw->nodes + i);
+        break;
+      }
+    }
+  for (auto *node : nodes) {
+    Joint j;
+    j.name = node->name ? node->name : "Joint";
+    cgltf_node_transform_local(node, j.bind.data());
+    auto p = std::find(nodes.begin(), nodes.end(), node->parent);
+    j.parent = p == nodes.end() ? -1 : int(p - nodes.begin());
+    joints.push_back(j);
+  }
+  std::array<float, 3> lo{1e9, 1e9, 1e9}, hi{-1e9, -1e9, -1e9};
+  for (size_t ni = 0; ni < raw->nodes_count; ni++) {
+    auto &node = raw->nodes[ni];
+    if (!node.mesh)
+      continue;
+    Matrix world;
+    cgltf_node_transform_world(&node, world.data());
+    for (size_t pi = 0; pi < node.mesh->primitives_count; pi++) {
+      auto &primitive = node.mesh->primitives[pi];
+      const cgltf_accessor *p = nullptr, *n = nullptr, *j = nullptr, *w = nullptr;
+      for (size_t a = 0; a < primitive.attributes_count; a++) {
+        auto &at = primitive.attributes[a];
+        if (at.type == cgltf_attribute_type_position)
+          p = at.data;
+        if (at.type == cgltf_attribute_type_normal)
+          n = at.data;
+        if (at.type == cgltf_attribute_type_joints)
+          j = at.data;
+        if (at.type == cgltf_attribute_type_weights)
+          w = at.data;
+      }
+      if (!p)
+        continue;
+      unsigned base = rest.size() / 3;
+      for (size_t v = 0; v < p->count; v++) {
+        std::array<float, 3> pos{}, normal{0, 1, 0};
+        cgltf_accessor_read_float(p, v, pos.data(), 3);
+        if (n)
+          cgltf_accessor_read_float(n, v, normal.data(), 3);
+        pos = point(world, pos);
+        normal = point(world, normal, true);
+        for (int a = 0; a < 3; a++) {
+          rest.push_back(pos[a]);
+          normals.push_back(normal[a]);
+          lo[a] = std::min(lo[a], pos[a]);
+          hi[a] = std::max(hi[a], pos[a]);
+        }
+        std::array<int, 4> owner{-1, -1, -1, -1};
+        std::array<float, 4> weight{};
+        if (j && w && node.skin) {
+          cgltf_uint ids[4]{};
+          cgltf_accessor_read_uint(j, v, ids, 4);
+          cgltf_accessor_read_float(w, v, weight.data(), 4);
+          for (int a = 0; a < 4; a++)
+            if (ids[a] < node.skin->joints_count) {
+              auto it = std::find(nodes.begin(), nodes.end(), node.skin->joints[ids[a]]);
+              if (it != nodes.end())
+                owner[a] = it - nodes.begin();
+            }
+        }
+        owners.push_back(owner);
+        weights.push_back(weight);
+      }
+      size_t count = primitive.indices ? primitive.indices->count : p->count;
+      for (size_t v = 0; v < count; v++)
+        indices.push_back(
+            base + (primitive.indices ? cgltf_accessor_read_index(primitive.indices, v) : v));
+    }
+  }
+  for (int a = 0; a < 3; a++)
+    center[a] = (lo[a] + hi[a]) * .5f;
+  radius = std::max({hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]}) * .62f;
+  positions = rest;
+  posed_normals = normals;
+}
+Json AssetData::probes() const {
+  Json result = Json::array();
+  std::vector<bool> seen(joints.size());
+  for (size_t i = 0; i < owners.size(); i++) {
+    int j = owners[i][0];
+    if (j < 0 || seen[j])
+      continue;
+    seen[j] = true;
+    result.push_back({{"joint", j},
+                      {"position", {positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]}},
+                      {"rest", {rest[i * 3], rest[i * 3 + 1], rest[i * 3 + 2]}}});
+  }
+  return result;
+}
+} // namespace studio

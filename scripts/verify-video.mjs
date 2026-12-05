@@ -1,0 +1,13 @@
+import {spawnSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+const input=process.argv[2]||'deliverables/reach-study.webm';
+const hashFile='/private/tmp/animation-decoded-frames.md5';
+const result=spawnSync(process.env.FFMPEG||'ffmpeg',['-v','info','-i',input,'-f','framemd5',hashFile,'-y'],{encoding:'utf8'});
+if(result.error)throw result.error;
+if(result.status!==0)throw Error(result.stderr);
+const lines=readFileSync(hashFile,'utf8').split('\n').filter(l=>l&&!l.startsWith('#'));
+const hashes=new Set(lines.map(l=>l.split(',').at(-1).trim()));
+const pts=lines.map(l=>+l.split(',')[2]);
+const video=result.stderr.match(/Video: ([^\n]+)/)?.[1];
+if(lines.length<10||hashes.size<10)throw Error(`Insufficient moving frames: ${lines.length} decoded / ${hashes.size} unique`);
+console.log(JSON.stringify({input,video,decodedFrames:lines.length,uniqueFrames:hashes.size,firstPTS:pts[0],lastPTS:pts.at(-1),frameHashes:hashFile},null,2));

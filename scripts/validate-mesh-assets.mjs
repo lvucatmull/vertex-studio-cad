@@ -116,6 +116,6 @@ for (const asset of manifest.assets) {
   if (asset.rigging.weightedMeshCount !== gltf.meshes.length) throw new Error(`${asset.id}: manifest weighted mesh count is stale`);
   console.log(
     `${asset.id}: ${gltf.meshes.length} skinned meshes, ${gltf.skins.length} skins, ` +
-    `${asset.rigging.jointCount} rig points, ${weightedVertices} weighted vertices, ${gltf.animations.length} animation`,
+    `${asset.rigging.jointCount} rig points, ${weightedVertices} weighted vertices, ${(gltf.animations?.length ?? 0)} animation`,
   );
 }
