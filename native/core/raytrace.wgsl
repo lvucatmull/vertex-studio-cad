@@ -29,6 +29,7 @@ fn intersect(origin:vec3f,direction:vec3f,limit:f32,anyHit:bool)->Hit{
  }return hit;
 }
 fn material(h:Hit)->vec3f{
+ let surface=u32(h.face)*8u;if(faces[surface].w!=0){return vec3f(faces[surface+1u].w,faces[surface+2u].w,faces[surface+3u].w);}
  if(params[6].x==0){return vec3f(145,178,195)/255;}
  let f=u32(h.face)*8u;var coord=h.position.xz;
  if(faces[f+7u].z!=0){coord=faces[f+6u].xy*(1-h.uv.x-h.uv.y)+faces[f+6u].zw*h.uv.x+faces[f+7u].xy*h.uv.y;}
@@ -53,11 +54,11 @@ fn shade(pos:vec3f,normal:vec3f,albedo:vec3f)->vec3f{
  }return color;
 }
 fn trace(origin:vec3f,direction:vec3f)->vec3f{
- let background=vec3f(24,30,38)/255;let h=intersect(origin,direction,1e30,false);var t=-1.0;
+ let background=params[16].xyz;let h=intersect(origin,direction,1e30,false);var t=-1.0;
  if(params[5].z!=0&&direction.y < -1e-7){t=(params[5].x-origin.y)/direction.y;}
  if(t>0&&(h.face<0||t<h.t)){
-  let pos=origin+direction*t;var c=shade(pos,vec3f(0,1,0),vec3f(0.43));
-  if(params[6].w!=0){let r=intersect(pos+vec3f(0,0.002,0),vec3f(direction.x,-direction.y,direction.z),1e30,false);if(r.face>=0){c=c*0.92+shade(r.position,r.normal,material(r))*0.08;}}
+  let pos=origin+direction*t;var c=shade(pos,vec3f(0,1,0),params[17].xyz);
+  if(params[6].w!=0){let r=intersect(pos+vec3f(0,0.002,0),vec3f(direction.x,-direction.y,direction.z),1e30,false);if(r.face>=0){c=c*(1-params[16].w)+shade(r.position,r.normal,material(r))*params[16].w;}}
   let fog=1-exp(-max(0.0,t-30)*0.025);return c*(1-fog)+background*fog;
  }
  if(h.face>=0){return shade(h.position,h.normal,material(h));}return background;

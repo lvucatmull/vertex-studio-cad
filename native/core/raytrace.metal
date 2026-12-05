@@ -27,6 +27,7 @@ Hit intersect(float3 origin,float3 direction,float limit,bool anyHit){
  }return hit;
 }
 float3 material(Hit h){
+ auto surface=uint(h.face)*8u;if(faces[surface].w!=0){return float3(faces[surface+1u].w,faces[surface+2u].w,faces[surface+3u].w);}
  if(params[6].x==0){return float3(145,178,195)/255;}
  auto f=uint(h.face)*8u;auto coord=h.position.xz;
  if(faces[f+7u].z!=0){coord=faces[f+6u].xy*(1-h.uv.x-h.uv.y)+faces[f+6u].zw*h.uv.x+faces[f+7u].xy*h.uv.y;}
@@ -51,11 +52,11 @@ float3 shade(float3 pos,float3 normal,float3 albedo){
  }return color;
 }
 float3 trace(float3 origin,float3 direction){
- auto background=float3(24,30,38)/255;auto h=intersect(origin,direction,1e30,false);auto t=-1.0;
+ auto background=params[16].xyz;auto h=intersect(origin,direction,1e30,false);auto t=-1.0;
  if(params[5].z!=0&&direction.y < -1e-7){t=(params[5].x-origin.y)/direction.y;}
  if(t>0&&(h.face<0||t<h.t)){
-  auto pos=origin+direction*t;auto c=shade(pos,float3(0,1,0),float3(0.43));
-  if(params[6].w!=0){auto r=intersect(pos+float3(0,0.002,0),float3(direction.x,-direction.y,direction.z),1e30,false);if(r.face>=0){c=c*0.92+shade(r.position,r.normal,material(r))*0.08;}}
+  auto pos=origin+direction*t;auto c=shade(pos,float3(0,1,0),params[17].xyz);
+  if(params[6].w!=0){auto r=intersect(pos+float3(0,0.002,0),float3(direction.x,-direction.y,direction.z),1e30,false);if(r.face>=0){c=c*(1-params[16].w)+shade(r.position,r.normal,material(r))*params[16].w;}}
   auto fog=1-exp(-max(0.0,t-30)*0.025);return c*(1-fog)+background*fog;
  }
  if(h.face>=0){return shade(h.position,h.normal,material(h));}return background;
