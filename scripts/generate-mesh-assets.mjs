@@ -397,12 +397,12 @@ async function createLampStage(){
   for(const z of [-.14,.14])bar(elbow,[0,0,z],[.75,.83,z]);
   const shade=bone(elbow,"Shade_JNT",[.75,.83,0]);
   shade.add(cylinder("Head hinge",.12,.4,materials.bearing,{axis:"z"}));
-  const hood=mesh("Open bell shade",new THREE.CylinderGeometry(.17,.48,.56,24,1,true),materials.shellLight,{position:[.18,-.15,0],rotation:[0,0,.65]});shade.add(hood);
-  shade.add(mesh("Bulb",new THREE.SphereGeometry(.16,12,8),materials.shellLight,{position:[.31,-.36,0]}));
+  const hood=mesh("Open bell shade",new THREE.CylinderGeometry(.17,.48,.56,96,4,true),materials.shellLight,{position:[.18,-.15,0],rotation:[0,0,.65]});shade.add(hood);
+  shade.add(mesh("Bulb",new THREE.SphereGeometry(.16,32,24),materials.shellLight,{position:[.31,-.36,0]}));
   const font=new FontLoader().parse(JSON.parse(await readFile(path.join(rootDirectoryForFont(),"public/assets/fonts/optimer_bold.typeface.json"),"utf8")));
   for(const [i,ch] of [..."PIXAR"].entries()){
     const b=bone(root,"Letter_"+ch+"_JNT",[-3+i*1.8,0,-.35]);
-    const g=new TextGeometry(ch,{font,size:1.65,depth:.24,curveSegments:5,bevelEnabled:true,bevelThickness:.015,bevelSize:.012,bevelSegments:1});g.computeBoundingBox();const sy=1.72/(g.boundingBox.max.y-g.boundingBox.min.y);g.scale(1,sy,1);g.translate(0,-g.boundingBox.min.y*sy,0);g.computeBoundingBox();g.translate(-(g.boundingBox.max.x+g.boundingBox.min.x)/2,0,0);
+    const g=new TextGeometry(ch,{font,size:1.65,depth:.24,curveSegments:16,bevelEnabled:true,bevelThickness:.015,bevelSize:.012,bevelSegments:3});g.computeBoundingBox();const sy=1.72/(g.boundingBox.max.y-g.boundingBox.min.y);g.scale(1,sy,1);g.translate(0,-g.boundingBox.min.y*sy,0);g.computeBoundingBox();g.translate(-(g.boundingBox.max.x+g.boundingBox.min.x)/2,0,0);
     b.add(mesh("Extruded "+ch,g,materials.frame));
   }
   return {scene,animations:[],rigging:addRigidSkinning(scene,root)};
