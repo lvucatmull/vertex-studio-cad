@@ -155,7 +155,7 @@ static void start_export() {
       io.DisplayFramebufferScale = {test_scale, test_scale};
     }
     // The smoke driver feeds the same ImGui pointer/key input queue used by the native backend.
-    static int test_step = std::getenv("STUDIO_LAMP_TEST")?1900:std::getenv("STUDIO_EXPORT_TEST")?2000:(std::getenv("STUDIO_MENU_TEST")?188:0), hold = 0;
+    static int test_step = std::getenv("STUDIO_RIG_RULES_TEST")?0:std::getenv("STUDIO_LAMP_TEST")?1900:std::getenv("STUDIO_EXPORT_TEST")?2000:(std::getenv("STUDIO_MENU_TEST")?188:0), hold = 0;
     static studio::Json menu_proof=studio::Json::object(),vertex_base,light_base;
     static studio::Json evidence = studio::Json::array();
     static studio::Json baseline, first, second, graph_baseline;
@@ -178,7 +178,17 @@ static void start_export() {
         simulated_position = p;
         simulated_down = down;
       };
-      if(std::getenv("STUDIO_LAMP_TEST")&&test_step<2000){
+      if(std::getenv("STUDIO_RIG_RULES_TEST")){
+        if(test_step%2==1)simulated_down=false;
+        if(test_step==0){editor->new_shot("lamp-stage-rigged");engine.selected=2;editor->controls_open=true;}
+        if(test_step==2)mouse(rect("Local channel rules"),true);
+        if(test_step==4)mouse(rect("Rule lock 0"),true);
+        if(test_step==6){menu_proof["lockPointer"]=engine.document.joints[2].localRules[0].locked;mouse(rect("Rule min enabled 3"),true);}
+        if(test_step==8){menu_proof["minPointer"]=engine.document.joints[2].localRules[3].minEnabled;mouse(rect("Rule max enabled 3"),true);}
+        if(test_step==10){auto &d=engine.document;menu_proof["maxPointer"]=d.joints[2].localRules[3].maxEnabled;auto saved=d.save();editor->command({{"op","undo"}});menu_proof["undo"]=!d.joints[2].localRules[3].maxEnabled;editor->command({{"op","redo"}});menu_proof["redo"]=d.save()==saved;editor->load_project(saved);menu_proof["reopen"]=d.save()==saved;write_text(output_directory+"/native-local-rules-proof.json",menu_proof.dump(2));write_text(output_directory+"/native-local-rules.animation.json",saved.dump(2));capture_path=output_directory+"/native-local-rules.png";}
+        if(test_step==12)[NSApp terminate:nil];
+        test_step++;hold=0;
+      }else if(std::getenv("STUDIO_LAMP_TEST")&&test_step<2000){
         int phase=test_step-1900;
         if(phase%2==1)simulated_down=false;
         if(phase==0)mouse(rect("Menu Create"),true);

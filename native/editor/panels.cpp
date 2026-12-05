@@ -179,11 +179,15 @@ void Editor::channels_panel(float x,float top,float width,float height) {
     remember((std::string("Select ")+channels[c]).c_str());
     ImGui::SameLine(138);
     ImGui::SetNextItemWidth(90);
+    bool locked=c<6&&d.joints[joint].localRules[c].locked;
+    ImGui::BeginDisabled(locked);
     if (ImGui::InputFloat("##Value", &v, 0, 0, "%.3f")) {
       command({{"op", "poseValue"}, {"joint", joint}, {"channel", c}, {"value", v}});
       channel = c;
     }
     remember(channels[c]);
+    ImGui::EndDisabled();
+    if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)&&locked)ImGui::SetTooltip("Local channel locked; change it in Rig / Layers");
     ImGui::PopID();
   }
 

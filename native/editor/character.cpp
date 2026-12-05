@@ -6,6 +6,26 @@ void Editor::character_panel(){
   ImGui::SetNextWindowPos({340,100},ImGuiCond_FirstUseEver);
   if(!ImGui::Begin("Character / Animation Layers",&controls_open)){ImGui::End();return;}
   auto &d=engine.document;
+  bool show_rules=ImGui::CollapsingHeader("Local channel locks / rotation limits");remember("Local channel rules");
+  if(show_rules){
+  int selected=std::clamp(engine.selected,0,int(d.joints.size())-1);
+  if(ImGui::BeginCombo("Joint",d.joints[selected].name.c_str())){for(int j=0;j<int(d.joints.size());j++)if(ImGui::Selectable(d.joints[j].name.c_str(),j==selected))command({{"op","select"},{"joint",j}});ImGui::EndCombo();}remember("Rule joint");
+  for(int c=0;c<6;c++){
+    ImGui::PushID(3000+c);auto r=d.joints[selected].localRules[c];
+    ImGui::Text("%s %c: %.3f%s",c<3?"Translate":"Rotate","XYZ"[c%3],d.posed(selected,c),r.locked?" [LOCKED]":"");
+    bool locked=r.locked;if(ImGui::Checkbox("Lock",&locked))command({{"op","localRule"},{"joint",selected},{"channel",c},{"locked",locked}});remember(("Rule lock "+std::to_string(c)).c_str());
+    if(c>=3){
+      ImGui::SameLine();bool lo=r.minEnabled;if(ImGui::Checkbox("Min",&lo))command({{"op","localRule"},{"joint",selected},{"channel",c},{"minEnabled",lo}});remember(("Rule min enabled "+std::to_string(c)).c_str());
+      ImGui::SameLine();bool hi=r.maxEnabled;if(ImGui::Checkbox("Max",&hi))command({{"op","localRule"},{"joint",selected},{"channel",c},{"maxEnabled",hi}});remember(("Rule max enabled "+std::to_string(c)).c_str());
+      float minimum=r.minimum,maximum=r.maximum;ImGui::SetNextItemWidth(140);
+      if(ImGui::InputFloat("Minimum degrees",&minimum,0,0,"%.2f",ImGuiInputTextFlags_EnterReturnsTrue))command({{"op","localRule"},{"joint",selected},{"channel",c},{"minimum",minimum}});remember(("Rule minimum "+std::to_string(c)).c_str());
+      ImGui::SetNextItemWidth(140);if(ImGui::InputFloat("Maximum degrees",&maximum,0,0,"%.2f",ImGuiInputTextFlags_EnterReturnsTrue))command({{"op","localRule"},{"joint",selected},{"channel",c},{"maximum",maximum}});remember(("Rule maximum "+std::to_string(c)).c_str());
+      float value=d.posed(selected,c);if((r.minEnabled&&value<=r.minimum)||(r.maxEnabled&&value>=r.maximum))ImGui::TextDisabled("At rotation boundary");
+    }
+    ImGui::PopID();
+  }
+  ImGui::TextWrapped("Locks hold the local channel at its captured value. Bounds clamp composed rotation in degrees. Authored curves remain intact; limits also win over IK and constraints.");
+  }
   ImGui::TextWrapped("Select a hand or foot in the Outliner. Targets and pole vectors use world coordinates. FK preserves the authored channels.");
   if(ImGui::Button("Create two-bone IK"))command({{"op","ikCreate"},{"tip",engine.selected}});
   remember("Create two-bone IK");
