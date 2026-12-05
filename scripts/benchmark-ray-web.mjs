@@ -4,8 +4,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
 const backend=process.argv[2]||'GPU',frames=+(process.argv[3]||288);
-const source='/Users/seongjoo/Movies/Animation Studio/Lamp Camera Turn/lamp-camera-turn.animation.json';
-const original=await fs.readFile(source),root=path.resolve('deliverables/gpu-ray-comparison');
+const source=process.env.STUDIO_RAY_SOURCE||'/Users/seongjoo/Movies/Animation Studio/Lamp Camera Turn/lamp-camera-turn.animation.json';
+const original=await fs.readFile(source),root=path.resolve(process.env.STUDIO_RAY_ROOT||"deliverables/gpu-ray-comparison");
 const output=path.join(root,`web-${backend.toLowerCase()}-${frames}`);await fs.mkdir(output,{recursive:true});
 const input=JSON.parse(original);if(frames!==288){input.end=frames;input.frame=1;for(const item of [...input.joints,...input.cameras])for(const c of item.channels)c.keys=c.keys.filter(k=>k.frame<=frames);}
 const fixture=path.join(output,'input.animation.json');await fs.writeFile(fixture,frames===288?original:JSON.stringify(input));
@@ -31,7 +31,7 @@ try{
  const download=page.waitForEvent('download',{timeout:24*3600*1000});const started=Date.now();await menu('File','Export video...');
  const timer=setInterval(async()=>{try{const result=await page.locator('iframe').evaluate(el=>({progress:el.contentWindow.studioExportProgress,result:el.contentWindow.studioExportResult,failure:el.contentWindow.studioRayFailure}));await fs.writeFile(path.join(output,'live.json'),JSON.stringify(result));console.log(JSON.stringify(result.progress||result));}catch{}},15000);
  let video;try{video=await download;}finally{clearInterval(timer);}
- await video.saveAs(path.join(output,'lamp-camera-turn.webm'));
+ await video.saveAs(path.join(output,(process.env.STUDIO_RAY_NAME||"lamp-camera-turn")+".webm"));
  const result=await page.locator('iframe').evaluate(el=>el.contentWindow.studioExportResult);assert.equal(result.completed,true,result.error);assert.equal(result.frames,frames);
  const after=await state();assert.equal(after.frame,before.frame);assert.equal(after.end,before.end);
  const proof={backend,source,sourceSHA256:crypto.createHash('sha256').update(original).digest('hex'),browserVersion:context.browser()?.version(),userAgent:await page.evaluate(()=>navigator.userAgent),processWallSeconds:(Date.now()-started)/1000,startedAt:new Date(started).toISOString(),finishedAt:new Date().toISOString(),result,errors,restoredFrame:after.frame};

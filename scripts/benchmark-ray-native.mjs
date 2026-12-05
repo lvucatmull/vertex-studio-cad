@@ -4,8 +4,8 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 const backend=process.argv[2]||'GPU',frames=+(process.argv[3]||288);
-const source='/Users/seongjoo/Movies/Animation Studio/Lamp Camera Turn/lamp-camera-turn.animation.json';
-const original=await fs.readFile(source),output=path.resolve(`deliverables/gpu-ray-comparison/native-${backend.toLowerCase()}-${frames}`);await fs.mkdir(output,{recursive:true});
+const source=process.env.STUDIO_RAY_SOURCE||'/Users/seongjoo/Movies/Animation Studio/Lamp Camera Turn/lamp-camera-turn.animation.json';
+const original=await fs.readFile(source),output=path.resolve(process.env.STUDIO_RAY_ROOT||"deliverables/gpu-ray-comparison",`native-${backend.toLowerCase()}-${frames}`);await fs.mkdir(output,{recursive:true});
 let input=JSON.parse(original);if(frames!==288){input.end=frames;input.frame=1;for(const item of [...input.joints,...input.cameras])for(const c of item.channels)c.keys=c.keys.filter(k=>k.frame<=frames);}
 const fixture=path.join(output,'input.animation.json');await fs.writeFile(fixture,frames===288?original:JSON.stringify(input));
 await fs.rm(path.join(output,'native-video-status.json'),{force:true});
@@ -24,6 +24,6 @@ try{
  const trace=JSON.parse(await fs.readFile(path.join(output,'native-export-trace.json'),'utf8'));assert.equal(trace.length,frames);for(const t of trace)assert.equal(t.rayBackend,backend);
  for(let i=0;i<100;i++){try{await fs.access(path.join(output,'native-export-ui-proof.json'));break;}catch{await new Promise(r=>setTimeout(r,100));}}
  const ui=JSON.parse(await fs.readFile(path.join(output,'native-export-ui-proof.json'),'utf8'));assert(ui.fileMenuExport||frames===2,'actual export menu proof');
- await fs.copyFile(result.file,path.join(output,'lamp-camera-turn.mov'));
+ await fs.copyFile(result.file,path.join(output,(process.env.STUDIO_RAY_NAME||"lamp-camera-turn")+".mov"));
  await fs.writeFile(path.join(output,'proof.json'),JSON.stringify({backend,source,sourceSHA256:crypto.createHash('sha256').update(original).digest('hex'),processWallSeconds:(Date.now()-started)/1000,startedAt:new Date(started).toISOString(),finishedAt:new Date().toISOString(),result,ui,log},null,2));console.log(JSON.stringify(result,null,2));
 }finally{proc.kill('SIGTERM');if(!exited)await new Promise(resolve=>proc.once('exit',resolve));}

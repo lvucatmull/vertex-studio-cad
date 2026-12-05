@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 const ffmpeg=process.env.FFMPEG||'/private/tmp/lamp-ffmpeg';
-const root=path.resolve('deliverables/gpu-ray-comparison'),width=1920,height=1080,bytes=width*height*3;
+const root=path.resolve(process.env.STUDIO_RAY_ROOT||"deliverables/gpu-ray-comparison"),width=1920,height=1080,bytes=width*height*3;
 function run(args){const r=spawnSync(ffmpeg,args,{maxBuffer:32*1024*1024});if(r.status!==0)throw Error(r.stderr?.toString()||r.error);return r;}
 async function timing(file){
  const log=run(['-hide_banner','-i',file,'-vf','showinfo','-fps_mode','passthrough','-f','null','-']).stderr.toString();
@@ -24,7 +24,7 @@ function difference(a,b){
  return {mae:sum/bytes,max,changedPixels:changed,largePixels,largeFraction:largePixels/(width*height),largeBBox:largePixels?[minX,minY,maxX,maxY]:null,largeGrid120px:grid};
 }
 async function compare(platform,extension){
- const cpu=path.join(root,`${platform}-cpu-288/lamp-camera-turn.${extension}`),gpu=path.join(root,`${platform}-gpu-288/lamp-camera-turn.${extension}`);
+ const cpu=path.join(root,`${platform}-cpu-288/${process.env.STUDIO_RAY_NAME||"lamp-camera-turn"}.${extension}`),gpu=path.join(root,`${platform}-gpu-288/${process.env.STUDIO_RAY_NAME||"lamp-camera-turn"}.${extension}`);
  const traces=[];for(const backend of ['cpu','gpu']){const dir=path.join(root,`${platform}-${backend}-288`);const proof=JSON.parse(await fs.readFile(path.join(dir,'proof.json'),'utf8'));traces.push(platform==='web'?proof.result.trace:JSON.parse(await fs.readFile(path.join(dir,'native-export-trace.json'),'utf8')));}
  for(let i=0;i<288;i++){assert.equal(traces[0][i].sourceFrame,i+1);assert.equal(traces[1][i].sourceFrame,i+1);assert.deepEqual(traces[0][i].framing,traces[1][i].framing);assert.deepEqual(traces[0][i].meshProbe,traces[1][i].meshProbe);assert(traces[0][i].gpuComplete&&traces[1][i].gpuComplete);}
  const ptsCPU=await timing(cpu),ptsGPU=await timing(gpu);assert.deepEqual(ptsCPU.pts,ptsGPU.pts);
