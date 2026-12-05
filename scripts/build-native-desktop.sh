@@ -5,6 +5,8 @@ IMGUI=${CAD_IMGUI_DIR:-/private/tmp/animation-imgui}
 CGLTF=${CAD_CGLTF_DIR:-/private/tmp/animation-cgltf}
 APP="$ROOT/release/Animation Studio Native.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/assets"
+python3 "$ROOT/scripts/generate-ray-metal.py"
+cp "$ROOT/native/core/raytrace.metal" "$APP/Contents/Resources/raytrace.metal"
 sh "$ROOT/scripts/generate-app-icon.sh"
 cp "$ROOT/assets/app-icon/AnimationStudioKeyflow.icns" "$APP/Contents/Resources/AnimationStudioKeyflow.icns"
 xcrun clang++ -std=c++20 -O2 -fobjc-arc \

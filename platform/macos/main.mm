@@ -30,6 +30,8 @@ static bool simulated_down = false, simulated_focus = true;
 static int export_frame = 1;
 static float original_frame = 1;
 static id<MTLDevice> metal_device;
+#include "raytrace.hpp"
+static std::chrono::steady_clock::time_point export_started;
 static AVAssetWriter *writer;
 static AVAssetWriterInput *video_input;
 static AVAssetWriterInputPixelBufferAdaptor *pixel_adaptor;
@@ -95,6 +97,7 @@ static void start_export() {
     NSSavePanel *panel=[NSSavePanel savePanel];panel.nameFieldStringValue=@"animation.mov";panel.directoryURL=[NSURL fileURLWithPath:@(output_directory.c_str())];
     if([panel runModal]!=NSModalResponseOK)return;export_target=panel.URL.path.UTF8String;
   }
+  export_started=std::chrono::steady_clock::now();
   export_partial=export_target+".partial-"+std::string(NSUUID.UUID.UUIDString.UTF8String)+".mov";
   export_original=engine.document;export_original_playing=engine.playing;
   export_sequence.emplace(engine.document.end,engine.document.fps);export_trace=studio::Json::array();
@@ -222,7 +225,14 @@ static void start_export() {
         if(phase==2)mouse(rect("Menu Modeling Toolkit"),true);
         if(phase==4)mouse(rect("Menu Rendering"),true);
         if(phase==6)mouse(rect("Menu Render Settings"),true);
-        if(std::getenv("STUDIO_RAY_TEST")){if(phase==8)mouse(rect("Render engine RayTracing"),true);if(phase==10)mouse(rect("1080p output"),true);if(phase>=12)phase-=4;else if(phase>=8)phase=-1;}
+        if(std::getenv("STUDIO_RAY_TEST")){
+          if(phase==8)mouse(rect("Render engine RayTracing"),true);
+          if(phase==10)mouse(rect("1080p output"),true);
+          if(std::getenv("STUDIO_GPU_TEST")){
+            if(phase==12)mouse(rect("Ray backend GPU"),true);
+            if(phase>=14)phase-=6;else if(phase>=8)phase=-1;
+          }else {if(phase>=12)phase-=4;else if(phase>=8)phase=-1;}
+        }
         if(phase==8){capture_path=output_directory+"/editor-overlays-before-export.png";mouse(rect("Menu File"),true);}
         if(phase==10)mouse(rect("Menu Export video..."),true);
         if(phase==12)write_text(output_directory+"/native-export-ui-proof.json",studio::Json{{"fileMenuExport",exporting},{"rigVisible",editor->show_rig},{"modelingPanelVisible",editor->modeling_open},{"renderPanelVisible",editor->render_open},{"tool",editor->tool},{"camera",engine.document.camera},{"size",{scene_width,scene_height}}}.dump(2));
@@ -720,7 +730,13 @@ static void start_export() {
       export_frame=export_sequence->frame();
       editor->command({{"op","seek"},{"frame",export_frame}});
       if(self_test&&std::getenv("STUDIO_EXPORT_DELAY_MS"))[NSThread sleepForTimeInterval:std::max(0.,std::atof(std::getenv("STUDIO_EXPORT_DELAY_MS")))/1000.];
-      ImDrawList list(ImGui::GetDrawListSharedData());ImDrawData data;editor->render_scene(list,data,scene_width,scene_height);
+      ImDrawList list(ImGui::GetDrawListSharedData());ImDrawData data;
+      try{editor->render_scene(list,data,scene_width,scene_height);}catch(const std::exception &error){
+        exporting=false;if(writer)[writer cancelWriting];writer=nil;
+        if(export_original){engine.document=std::move(*export_original);export_original.reset();editor->asset.pose(engine.document);}
+        export_sequence.reset();editor->input_locked=false;engine.playing=export_original_playing;editor->status=std::string("Render failed (no fallback): ")+error.what();
+        write_text(output_directory+"/native-video-status.json",studio::Json{{"completed",false},{"error",editor->status}}.dump(2));return;
+      }
       auto encoder=[buffer renderCommandEncoderWithDescriptor:scene_pass()];ImGui_ImplMetal_RenderDrawData(&data,buffer,encoder);[encoder endEncoding];
     }
     [buffer commit];
@@ -749,7 +765,7 @@ static void start_export() {
           CVPixelBufferLockBaseAddress(pixel,0);[scene_target() getBytes:CVPixelBufferGetBaseAddress(pixel) bytesPerRow:CVPixelBufferGetBytesPerRow(pixel) fromRegion:MTLRegionMake2D(0,0,width,height) mipmapLevel:0];CVPixelBufferUnlockBaseAddress(pixel,0);
           bool accepted=[pixel_adaptor appendPixelBuffer:pixel withPresentationTime:CMTimeMake(export_frame-1,export_sequence->fps())];CVPixelBufferRelease(pixel);
           if(!accepted)throw std::runtime_error(writer.error?writer.error.localizedDescription.UTF8String:"MOV encoder did not accept the frame");
-          if(self_test){export_trace.push_back({{"sourceFrame",export_frame},{"timestampNumerator",export_frame-1},{"timestampDenominator",export_sequence->fps()},{"gpuComplete",true},{"renderEngine",engine.document.rendering.value("engine",std::string("Preview"))},{"rayMs",editor->ray_ms},{"size",{scene_width,scene_height}},{"meshProbe",editor->asset.probes()},{"framing",editor->framing()}});if(export_only_test&&(export_frame==1||export_frame==126||export_frame==147||export_frame==142||export_frame==166))save_png(scene_target(),output_directory+"/scene-frame-"+std::to_string(export_frame)+".png");}
+          if(self_test){export_trace.push_back({{"sourceFrame",export_frame},{"timestampNumerator",export_frame-1},{"timestampDenominator",export_sequence->fps()},{"gpuComplete",true},{"renderEngine",engine.document.rendering.value("engine",std::string("Preview"))},{"rayMs",editor->ray_ms},{"rayBackend",engine.document.rendering.value("rayBackend",std::string("CPU"))},{"size",{scene_width,scene_height}},{"meshProbe",editor->asset.probes()},{"framing",editor->framing()}});if(export_only_test&&(export_frame==1||export_frame==126||export_frame==147||export_frame==142||export_frame==166||export_frame==288))save_png(scene_target(),output_directory+"/scene-frame-"+std::to_string(export_frame)+".png");}
           export_sequence->accept(export_frame);editor->status="Exporting scene "+std::to_string(export_sequence->accepted())+" / "+std::to_string(export_sequence->count());
         }
         if(export_sequence->complete()){
@@ -761,7 +777,7 @@ static void start_export() {
           [finished finishWritingWithCompletionHandler:^{
             bool ok=finished.status==AVAssetWriterStatusCompleted;
             if(ok){std::error_code error;std::filesystem::rename(partial_path,final_path,error);ok=!error;}
-            write_text(output_directory+"/native-video-status.json",studio::Json{{"completed",ok},{"frames",count},{"fps",fps},{"width",scene_width},{"height",scene_height},{"sceneOnly",true},{"file",final_path}}.dump(2));
+            write_text(output_directory+"/native-video-status.json",studio::Json{{"wallSeconds",std::chrono::duration<double>(std::chrono::steady_clock::now()-export_started).count()},{"initializationMs",ray_initialization_ms},{"metalDevice",std::string(metal_device.name.UTF8String)},{"supportsRaytracing",bool(metal_device.supportsRaytracing)},{"dedicatedRTUsed",false},{"completed",ok},{"frames",count},{"fps",fps},{"width",scene_width},{"height",scene_height},{"sceneOnly",true},{"file",final_path}}.dump(2));
             dispatch_async(dispatch_get_main_queue(),^{editor->input_locked=false;engine.playing=export_original_playing;editor->status=ok?"Exported scene MOV":"MOV finalization failed";});
           }];
         }
@@ -807,6 +823,8 @@ int main(int argc, char **argv) {
     std::string resources = NSBundle.mainBundle.resourcePath.UTF8String;
     studio::ui::apply_theme(resources + "/assets/fonts/InterVariable.ttf");
     editor = std::make_unique<studio::Editor>(engine, resources + "/assets/meshes");
+    editor->gpu_backend=std::string("Metal compute MSL: ")+metal_device.name.UTF8String;
+    editor->gpu_raytrace=metal_raytrace;
     editor->new_shot("industrial-robot-arm-rigged");
     if (!project_path.empty())
       editor->load_project(studio::Json::parse(read_text(project_path)));
