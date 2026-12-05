@@ -9,3 +9,6 @@ public/native-runtime/
 
 # Generated verification captures; curated documentation is tracked explicitly.
 deliverables/
+
+# Machine-local authored shot wrapper, retained by Vite across rebuilds.
+/public/lamp-camera-turn-local.html

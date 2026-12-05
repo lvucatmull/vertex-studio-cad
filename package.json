@@ -29,7 +29,11 @@
     "test:tweener": "c++ -std=c++20 -Inative/core native/core/*.cpp native/tests/tweener_test.cpp -o /private/tmp/tweener-tests && /private/tmp/tweener-tests",
     "test:character": "cmake -S native -B /private/tmp/studio-character-cmake && cmake --build /private/tmp/studio-character-cmake -j4 && ctest --test-dir /private/tmp/studio-character-cmake --output-on-failure",
     "test:export": "node --test tests/command-bridge.test.mjs tests/webm.test.mjs",
-    "test:scene": "node scripts/verify-scene-native.mjs"
+    "test:scene": "node scripts/verify-scene-native.mjs",
+    "sync:web-icons": "node scripts/sync-web-icons.mjs",
+    "predev": "npm run sync:web-icons",
+    "prebuild": "npm run sync:web-icons",
+    "prebuild:native": "npm run sync:web-icons"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
