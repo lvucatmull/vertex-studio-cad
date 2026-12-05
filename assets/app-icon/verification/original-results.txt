@@ -1,0 +1,21 @@
+ICO 16x16: decoded RGBA32, transparent=4, opaque=192
+ICO 24x24: decoded RGBA32, transparent=12, opaque=464
+ICO 32x32: decoded RGBA32, transparent=32, opaque=860
+ICO 48x48: decoded RGBA32, transparent=92, opaque=2000
+ICO 64x64: decoded RGBA32, transparent=212, opaque=3592
+ICO 128x128: decoded RGBA32, transparent=1264, opaque=14528
+ICO 256x256: decoded RGBA32, transparent=5824, opaque=59183
+Original palette verified: dark=6143, purple=5210, cream=27300
+Original palette verified: dark=6143, purple=5210, cream=27300
+Running process icon verified: PID 81538, bundle /Users/seongjoo/Desktop/portfolio/animation-studio-lamp/release/Animation Studio Native.app
+
+Exact extracted SVG: all three element attributes match leftmost Original in Motion Study.svg.
+Original authored project SHA256 unchanged: 99bbaf8e5e3d621bfcbb113babd1a2ceb2a4a6dec5716d4a03750fb78c1d8bce
+User recovery SHA256 unchanged: fd08ae8c4a068be3764a9abae9709e54bf089a5d0b44aa6e38add9dd56800311
+New instance: frame 288 project copy, authored render camera, isolated recovery path.
+Original PID 76989 was not sent any termination command; it was no longer present at the final process check, so continued original-session liveness is not claimed.
+Camera screen capture unavailable: Orca Computer Use accessibility/screen-recording permission errors.
+Exact PNG RGBA sample: [41, 41, 52, 255]
+Exact PNG RGBA sample: [115, 88, 214, 255]
+Exact PNG RGBA sample: [245, 240, 230, 255]
+Final staged-executable desktop build and strict deep codesign verification passed; PID 81538 remained alive with original 05:57:52 start time after rebuild.
