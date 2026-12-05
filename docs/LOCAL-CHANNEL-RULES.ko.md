@@ -50,6 +50,6 @@ Autodesk [transformLimits 공식 명령](https://help.autodesk.com/cloudhelp/202
 
 ## 통합 검증 기록 (2026-12-06 KST)
 
-`origin/animation-studio`의 `10938e5` (Original 아이콘 보존 검증)까지 별도 `rig-channel-limits` 브랜치에 rebase했다. 아이콘 파일·기존 shot/fixture는 이 작업에서 수정하지 않았다. Core CTest 14/14, headless CLI/MCP 5/5, Sites 4/4, architecture 4/4가 통과했으며 WASM·Vite production·macOS 빌드가 성공했다. Vite의 기존 500kB chunk 경고는 남아 있다. 네이티브 신규 pointer proof의 lock/min/max/undo/redo/reopen 6개 값이 모두 true다.
+`origin/animation-studio`의 `10938e5` (Original 아이콘 보존 검증)까지 별도 `rig-channel-limits` 브랜치에 rebase했다. 아이콘 파일·기존 shot/fixture는 이 작업에서 수정하지 않았다. Core CTest 14/14, headless CLI/MCP 5/5, Sites 4/4, architecture 4/4가 통과했으며 WASM·Vite production·macOS 빌드가 성공했다. Vite의 기존 500kB chunk 경고는 남아 있다. 네이티브 신규 pointer proof의 lock/min/max/undo/redo/reopen 6개 값이 모두 true다. 최신 WASM으로 웹 UI 5/5 (기존 IK/레이어/제약/다중 그래프 및 신규 램프 로컬 규칙)가 50.7초에 통과했다.
 
 로컬 증거는 `deliverables/local-rules/web.png`, `web-proof.json`, `web.animation.json`, `native/native-local-rules-proof.json`, `native/native-local-rules.animation.json`, `native/native-local-rules.png`에 있다. deliverables는 저장소 정책에 따라 gitignore되며 문서와 자동 테스트만 버전 관리한다. 초기 웹 저장 검증은 미기록 draft를 저장하려 해서 실패했고, 기존 제품 계약대로 poseKey를 기록한 뒤 저장하도록 시나리오를 수정했다. 초기 headless 검증은 새 checkout에 ffmpeg가 없어 실패했고, 연결된 기존 인코더의 절대경로를 FFMPEG로 전달한 뒤 전부 통과했다.
