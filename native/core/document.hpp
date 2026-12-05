@@ -1,0 +1,44 @@
+#pragma once
+#include "../vendor/json.hpp"
+#include "animation.hpp"
+#include <map>
+namespace studio {
+using Json = nlohmann::json;
+class Document {
+public:
+  std::vector<Joint> joints;
+  std::vector<Matrix> world, skin;
+  float frame = 1;
+  int end = 96, fps = 24;
+  std::string model = "industrial-robot-arm-rigged";
+  std::map<std::pair<int, int>, float> draft;
+  Json ik = Json::array(), constraints = Json::array(), layers = Json::array();
+  int active_layer = -1;
+  float posed(int j, int c) const;
+  void evaluate_controls();
+  bool control_command(const Json &cmd);
+  void validate_controls() const;
+  Json ik_pose(int index) const;
+  std::array<float,3> constraint_offset(int index) const;
+  Channel &editable(int j, int c);
+  const Channel &curve(int j, int c) const;
+  float layer_value_for_pose(int j,int c,float composed) const;
+  std::vector<std::vector<std::array<Channel,9>>> layer_channels;
+  std::string name = "Untitled shot";
+  std::array<float, 3> camera{0.72f, 0.36f, 5.f};
+  std::vector<Json> past, future;
+  void initialize(std::vector<Joint> nodes);
+  void evaluate_scene();
+  Json save() const;
+  void load(const Json &data);
+  static bool valid_mode(const std::string &m);
+  static void validate_value(float v, int c);
+  static void sort(Channel &c);
+  void checkpoint();
+  Json history_state() const;
+  void command(const Json &cmd);
+  void mutate(const Json &cmd);
+  void upsert(Channel &c, int f, float v, std::string mode, bool replaceMode);
+  Json state() const;
+};
+} // namespace studio
