@@ -106,6 +106,14 @@ static void start_export() {
   MTKView *view = [[MTKView alloc] initWithFrame:NSMakeRect(0, 0, 1440, 1000) device:metal_device];
   view.framebufferOnly = NO;
   view.preferredFramesPerSecond = 60;
+  if(self_test){
+    // MTKView stops display-link callbacks when occluded. The regression driver
+    // must continue evaluating the identical ImGui/GPU path in the background.
+    view.paused=YES;
+    [[NSProcessInfo processInfo] beginActivityWithOptions:NSActivityUserInitiatedAllowingIdleSystemSleep reason:@"Native editor regression"];
+    __weak StudioController *controller=self;
+    [NSTimer scheduledTimerWithTimeInterval:1./60 repeats:YES block:^(NSTimer*){[controller drawInMTKView:view];}];
+  }
   self.view = view;
   view.delegate = self;
   self.queue = [metal_device newCommandQueue];
@@ -125,9 +133,16 @@ static void start_export() {
     io.DisplaySize = {float(view.bounds.size.width), float(view.bounds.size.height)};
     float scale = view.window.backingScaleFactor;
     io.DisplayFramebufferScale = {scale, scale};
-    auto descriptor = view.currentRenderPassDescriptor;
-    id<CAMetalDrawable> drawable = view.currentDrawable;
-    if ((!descriptor || !drawable) && !exporting)return;
+    id<CAMetalDrawable> drawable = self_test?nil:view.currentDrawable;
+    auto descriptor = self_test?[MTLRenderPassDescriptor renderPassDescriptor]:view.currentRenderPassDescriptor;
+    static id<MTLTexture> regression_target;
+    if(self_test){
+      if(std::getenv("STUDIO_TEST_DPI"))scale=std::clamp(float(std::atof(std::getenv("STUDIO_TEST_DPI"))),1.f,2.f);
+      int w=int(view.bounds.size.width*scale),h=int(view.bounds.size.height*scale);
+      if(!regression_target||regression_target.width!=w||regression_target.height!=h){auto desc=[MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm width:w height:h mipmapped:NO];desc.storageMode=MTLStorageModeShared;desc.usage=MTLTextureUsageRenderTarget;regression_target=[metal_device newTextureWithDescriptor:desc];}
+      descriptor.colorAttachments[0].texture=regression_target;descriptor.colorAttachments[0].loadAction=MTLLoadActionClear;descriptor.colorAttachments[0].storeAction=MTLStoreActionStore;
+    }
+    if ((!descriptor || !drawable) && !exporting && !self_test)return;
     if(!descriptor)descriptor=scene_pass();
     ImGui_ImplMetal_NewFrame(descriptor);
     ImGui_ImplOSX_NewFrame(view);
@@ -138,7 +153,7 @@ static void start_export() {
       io.DisplayFramebufferScale = {test_scale, test_scale};
     }
     // The smoke driver feeds the same ImGui pointer/key input queue used by the native backend.
-    static int test_step = std::getenv("STUDIO_EXPORT_TEST")?2000:(std::getenv("STUDIO_MENU_TEST")?188:0), hold = 0;
+    static int test_step = std::getenv("STUDIO_LAMP_TEST")?1900:std::getenv("STUDIO_EXPORT_TEST")?2000:(std::getenv("STUDIO_MENU_TEST")?188:0), hold = 0;
     static studio::Json menu_proof=studio::Json::object(),vertex_base,light_base;
     static studio::Json evidence = studio::Json::array();
     static studio::Json baseline, first, second, graph_baseline;
@@ -161,7 +176,34 @@ static void start_export() {
         simulated_position = p;
         simulated_down = down;
       };
-      if(export_only_test){
+      if(std::getenv("STUDIO_LAMP_TEST")&&test_step<2000){
+        int phase=test_step-1900;
+        if(phase%2==1)simulated_down=false;
+        if(phase==0)mouse(rect("Menu Create"),true);
+        if(phase==2)mouse(rect("Menu Lamp stage shot"),true);
+        if(phase==4){baseline=editor->state();mouse(rect("Camera X"),true);drag_origin=rect("Camera X");}
+        if(phase==5)mouse({drag_origin.x+15,drag_origin.y},true);
+        if(phase==6){first=editor->state();mouse({drag_origin.x+40,drag_origin.y},true);}
+        if(phase==7){second=editor->state();simulated_down=false;}
+        if(phase==8){auto now=editor->state();menu_proof["cameraLive"]=first["evaluatedCamera"]!=baseline["evaluatedCamera"]&&second["evaluatedCamera"]!=first["evaluatedCamera"];menu_proof["cameraOneUndo"]=now["undo"].get<int>()==baseline["undo"].get<int>()+1;menu_proof["cameraRelease"]=now["evaluatedCamera"]==second["evaluatedCamera"];mouse(rect("Menu Edit"),true);}
+        if(phase==10)mouse(rect("Menu Undo"),true);
+        if(phase==12){menu_proof["cameraUndo"]=editor->state()["cameras"]==baseline["cameras"];mouse(rect("Menu Panels"),true);}
+        if(phase==14)mouse(rect("Menu Perspective editor"),true);
+        if(phase==16){menu_proof["separateEditorCamera"]=editor->view_camera==-1&&engine.document.render_camera==0;mouse(rect("Menu Panels"),true);}
+        if(phase==18)mouse(rect("Menu Look Through Selected"),true);
+        if(phase==20){menu_proof["lookThroughSelected"]=editor->view_camera==0;auto snap=editor->state();menu_proof["gateOutputMatrix"]=snap["viewportProjection"]["matrix"]==snap["framing"]["matrix"];write_text(output_directory+"/lamp-camera-ui-state.json",snap.dump(2));capture_path=output_directory+"/lamp-camera-gate.png";editor->command({{"op","seek"},{"frame",142}});}
+        if(phase==22){capture_path=output_directory+"/lamp-apex-editor.png";editor->command({{"op","seek"},{"frame",166}});}
+        if(phase==24){capture_path=output_directory+"/lamp-landing-editor.png";editor->command({{"op","seek"},{"frame",1}});mouse(rect("Menu File"),true);}
+        if(phase==26)mouse(rect("Menu Save project"),true);
+        if(phase==28){
+          auto saved=studio::Json::parse(read_text(output_directory+"/native-human.animation.json"));write_text(output_directory+"/lamp-stage.animation.json",saved.dump(2));
+          editor->load_project(saved);menu_proof["roundtrip"]=engine.document.save()==saved;
+          editor->selected_camera=editor->view_camera=0;editor->camera_open=false;
+          write_text(output_directory+"/lamp-native-ui-proof.json",menu_proof.dump(2));
+          test_step=1999;
+        }
+        test_step++;hold=0;
+      }else if(export_only_test){
         int phase=test_step-2000;
         if(phase==0)mouse(rect("Menu Modeling"),true);
         if(phase==1||phase==3||phase==5||phase==7||phase==9||phase==11)simulated_down=false;
@@ -660,7 +702,7 @@ static void start_export() {
     ImGui::Render();
     auto buffer = [self.queue commandBuffer];
     descriptor.colorAttachments[0].clearColor = MTLClearColorMake(.08, .1, .13, 1);
-    if(drawable){auto encoder=[buffer renderCommandEncoderWithDescriptor:descriptor];ImGui_ImplMetal_RenderDrawData(ImGui::GetDrawData(),buffer,encoder);[encoder endEncoding];[buffer presentDrawable:drawable];}
+    if(drawable||self_test){auto encoder=[buffer renderCommandEncoderWithDescriptor:descriptor];ImGui_ImplMetal_RenderDrawData(ImGui::GetDrawData(),buffer,encoder);[encoder endEncoding];if(drawable)[buffer presentDrawable:drawable];}
     if(exporting){
       export_frame=export_sequence->frame();
       editor->command({{"op","seek"},{"frame",export_frame}});
@@ -669,7 +711,7 @@ static void start_export() {
       auto encoder=[buffer renderCommandEncoderWithDescriptor:scene_pass()];ImGui_ImplMetal_RenderDrawData(&data,buffer,encoder);[encoder endEncoding];
     }
     [buffer commit];
-    if(!capture_path.empty()&&drawable){[buffer waitUntilCompleted];save_png(drawable.texture,capture_path);capture_path.clear();}
+    if(!capture_path.empty()&&(drawable||self_test)){[buffer waitUntilCompleted];save_png(self_test?regression_target:drawable.texture,capture_path);capture_path.clear();}
     static int telemetry = 0;
     if (++telemetry % 6 == 0)
       write_text("/private/tmp/animation-native-state.json", editor->state().dump());
@@ -694,7 +736,7 @@ static void start_export() {
           CVPixelBufferLockBaseAddress(pixel,0);[scene_target() getBytes:CVPixelBufferGetBaseAddress(pixel) bytesPerRow:CVPixelBufferGetBytesPerRow(pixel) fromRegion:MTLRegionMake2D(0,0,width,height) mipmapLevel:0];CVPixelBufferUnlockBaseAddress(pixel,0);
           bool accepted=[pixel_adaptor appendPixelBuffer:pixel withPresentationTime:CMTimeMake(export_frame-1,export_sequence->fps())];CVPixelBufferRelease(pixel);
           if(!accepted)throw std::runtime_error(writer.error?writer.error.localizedDescription.UTF8String:"MOV encoder did not accept the frame");
-          if(self_test){export_trace.push_back({{"sourceFrame",export_frame},{"timestampNumerator",export_frame-1},{"timestampDenominator",export_sequence->fps()},{"gpuComplete",true},{"meshProbe",editor->asset.probes()}});if(export_only_test&&(export_frame==126||export_frame==147))save_png(scene_target(),output_directory+"/scene-frame-"+std::to_string(export_frame)+".png");}
+          if(self_test){export_trace.push_back({{"sourceFrame",export_frame},{"timestampNumerator",export_frame-1},{"timestampDenominator",export_sequence->fps()},{"gpuComplete",true},{"meshProbe",editor->asset.probes()},{"framing",editor->framing()}});if(export_only_test&&(export_frame==126||export_frame==147||export_frame==142||export_frame==166))save_png(scene_target(),output_directory+"/scene-frame-"+std::to_string(export_frame)+".png");}
           export_sequence->accept(export_frame);editor->status="Exporting scene "+std::to_string(export_sequence->accepted())+" / "+std::to_string(export_sequence->count());
         }
         if(export_sequence->complete()){

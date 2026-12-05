@@ -58,6 +58,7 @@ void Editor::render_scene(ImDrawList &list,ImDrawData &data,int width,int height
 }
 Json Editor::framing() const {
   auto &d=engine.document;
+  if(d.render_camera<0 && d.model!="lamp-stage-rigged")return Json::object();
   ViewCamera c(d.camera,asset.center,0,0,1280,720);
   if(d.render_camera>=0)c=ViewCamera(camera_pose(d.cameras.at(d.render_camera),d.frame),0,0,1280,720);
   std::array<float,4> box{1280,720,0,0};float depth=1e9f;int count=0;

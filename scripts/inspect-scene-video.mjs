@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 const ffmpeg=process.env.FFMPEG||'ffmpeg';
 function run(args){const r=spawnSync(ffmpeg,args,{maxBuffer:32*1024*1024});if(r.error)throw r.error;if(r.status!==0)throw Error(r.stderr.toString());return r;}
-export async function inspectSceneVideo(file,{frames=288,fps=24,width=1280,height=720,output=path.dirname(file)}={}){
+export async function inspectSceneVideo(file,{frames=288,fps=24,width=1280,height=720,output=path.dirname(file),indices:requestedIndices}={}){
  await fs.mkdir(output,{recursive:true});
  const decode=run(['-hide_banner','-i',file,'-vf','showinfo','-fps_mode','passthrough','-f','null','-']);const log=decode.stderr.toString();
  const times=[...log.matchAll(/\bn:\s*(\d+)\s+pts:\s*(-?\d+)\s+pts_time:([-\d.]+)/g)].map(m=>({n:+m[1],pts:+m[2],seconds:+m[3]}));
@@ -12,7 +12,7 @@ export async function inspectSceneVideo(file,{frames=288,fps=24,width=1280,heigh
  const num=+config[1],den=+config[2];assert.equal(+config[3]/+config[4],fps);assert.equal(times.length,frames,'every encoded source frame decodes');
  times.forEach((t,i)=>{assert.equal(t.n,i);assert(Math.abs(t.pts*num/den-i/fps)<=1.1e-6,`source PTS ${i}`);if(i)assert(Math.abs((t.pts-times[i-1].pts)*num/den-1/fps)<=1.1e-6,`PTS interval ${i}`);});
  const duration=log.match(/Duration:\s*(\d+):(\d+):([\d.]+)/);assert(duration);const seconds=+duration[1]*3600+ +duration[2]*60+ +duration[3];assert(Math.abs(seconds-frames/fps)<.001,'exact video duration');
- const indices=frames===288?[125,146,227]:[0,Math.min(1,frames-1)];const images=[],raw=[];
+ const indices=requestedIndices||(frames===288?[125,146,227]:[0,Math.min(1,frames-1)]);const images=[],raw=[];
  for(const index of indices){
   const filter=`select=eq(n\\,${index})`,png=path.join(output,`decoded-${index+1}.png`);
   run(['-v','error','-i',file,'-vf',filter,'-frames:v','1',png,'-y']);images.push(png);
