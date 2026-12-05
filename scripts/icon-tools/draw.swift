@@ -1,10 +1,12 @@
 import AppKit
 
-// Original “Keyflow” mark. Coordinates are a 1024-point design grid.
+// Exact 128-point geometry from the left Original symbol in Motion Study.svg.
+// Keep the historical output names: deployed bundle/build paths do not change.
 let output = CommandLine.arguments[1]
 try FileManager.default.createDirectory(atPath: output, withIntermediateDirectories: true)
-func color(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> NSColor {
-    NSColor(srgbRed:r/255, green:g/255, blue:b/255, alpha:1)
+func color(_ hex: UInt32) -> NSColor {
+    NSColor(srgbRed:CGFloat((hex >> 16) & 255)/255,
+            green:CGFloat((hex >> 8) & 255)/255, blue:CGFloat(hex & 255)/255, alpha:1)
 }
 for size in [16,24,32,48,64,128,256,512,1024] {
     let rep = NSBitmapImageRep(bitmapDataPlanes:nil, pixelsWide:size, pixelsHigh:size,
@@ -12,27 +14,27 @@ for size in [16,24,32,48,64,128,256,512,1024] {
         colorSpaceName:.deviceRGB, bytesPerRow:size*4, bitsPerPixel:32)!
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep:rep)
-    let transform = NSAffineTransform(); transform.scale(by:CGFloat(size)/1024); transform.concat()
-    let tile = NSBezierPath(roundedRect:NSRect(x:72,y:72,width:880,height:880), xRadius:204,yRadius:204)
-    NSGradient(starting:color(31,45,77), ending:color(10,18,37))!.draw(in:tile, angle:-70)
-    // Two offset animation trajectories form an open, rising gesture.
-    let curve = NSBezierPath()
-    curve.move(to:NSPoint(x:224,y:312))
-    curve.curve(to:NSPoint(x:800,y:718), controlPoint1:NSPoint(x:548,y:282), controlPoint2:NSPoint(x:470,y:754))
-    curve.lineWidth = size <= 24 ? 83 : 68; curve.lineCapStyle = .round
-    color(76,224,204).setStroke(); curve.stroke()
-    if size >= 32 {
-        let echo = NSBezierPath(); echo.move(to:NSPoint(x:238,y:222))
-        echo.curve(to:NSPoint(x:790,y:604),controlPoint1:NSPoint(x:552,y:208),controlPoint2:NSPoint(x:534,y:610))
-        echo.lineWidth=19; echo.lineCapStyle = .round
-        color(76,224,204).withAlphaComponent(0.30).setStroke(); echo.stroke()
-    }
-    // Warm keyframe, deliberately oversized for 16px recognition.
-    let key = NSBezierPath()
-    key.move(to:NSPoint(x:527,y:728)); key.line(to:NSPoint(x:689,y:566))
-    key.line(to:NSPoint(x:527,y:404)); key.line(to:NSPoint(x:365,y:566)); key.close()
-    color(14,25,46).setStroke(); key.lineWidth=38; key.lineJoinStyle = .round; key.stroke()
-    NSGradient(starting:color(255,219,151),ending:color(255,158,90))!.draw(in:key,angle:-90)
+    let transform = NSAffineTransform()
+    transform.translateX(by:0, yBy:CGFloat(size))
+    transform.scaleX(by:CGFloat(size)/128, yBy:-CGFloat(size)/128)
+    transform.concat()
+    let tile = NSBezierPath(roundedRect:NSRect(x:2,y:2,width:124,height:124), xRadius:29,yRadius:29)
+    color(0xf5f0e6).setFill(); tile.fill()
+    color(0xd5cfc4).setStroke(); tile.lineWidth=1; tile.stroke()
+    let dark = NSBezierPath()
+    dark.move(to:NSPoint(x:24,y:93)); dark.line(to:NSPoint(x:24,y:66))
+    dark.curve(to:NSPoint(x:69,y:19),controlPoint1:NSPoint(x:24,y:38),controlPoint2:NSPoint(x:42,y:19))
+    dark.line(to:NSPoint(x:90,y:19)); dark.line(to:NSPoint(x:90,y:41)); dark.line(to:NSPoint(x:70,y:41))
+    dark.curve(to:NSPoint(x:46,y:67),controlPoint1:NSPoint(x:55,y:41),controlPoint2:NSPoint(x:46,y:51))
+    dark.line(to:NSPoint(x:46,y:93)); dark.close()
+    color(0x292934).setFill(); dark.fill()
+    let purple = NSBezierPath()
+    purple.move(to:NSPoint(x:50,y:105)); purple.line(to:NSPoint(x:50,y:79))
+    purple.curve(to:NSPoint(x:90,y:39),controlPoint1:NSPoint(x:50,y:56),controlPoint2:NSPoint(x:66,y:39))
+    purple.line(to:NSPoint(x:105,y:39)); purple.line(to:NSPoint(x:105,y:61)); purple.line(to:NSPoint(x:91,y:61))
+    purple.curve(to:NSPoint(x:72,y:81),controlPoint1:NSPoint(x:79,y:61),controlPoint2:NSPoint(x:72,y:69))
+    purple.line(to:NSPoint(x:72,y:105)); purple.close()
+    color(0x7358d6).setFill(); purple.fill()
     NSGraphicsContext.restoreGraphicsState()
     try rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"\(output)/keyflow-\(size).png"))
 }

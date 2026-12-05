@@ -14,7 +14,8 @@
 #include <memory>
 static studio::Engine engine;
 static std::unique_ptr<studio::Editor> editor;
-static std::string output_directory, project_path;
+static std::string output_directory, project_path, recovery_path;
+static bool look_through_render_camera = false;
 static bool self_test = false, exporting = false, menu_test_save=false;
 static bool export_only_test=false;
 static std::optional<studio::ExportSequence> export_sequence;
@@ -770,6 +771,10 @@ int main(int argc, char **argv) {
         self_test = true;
       else if (std::string(argv[i]) == "--output" && i + 1 < argc)
         output_directory = argv[++i];
+      else if (std::string(argv[i]) == "--look-through-render-camera")
+        look_through_render_camera = true;
+      else if (std::string(argv[i]) == "--recovery" && i + 1 < argc)
+        recovery_path = argv[++i];
       else if (std::string(argv[i]) == "--project" && i + 1 < argc)
         project_path = argv[++i];
     }
@@ -795,8 +800,13 @@ int main(int argc, char **argv) {
     editor->new_shot("industrial-robot-arm-rigged");
     if (!project_path.empty())
       editor->load_project(studio::Json::parse(read_text(project_path)));
+    if (look_through_render_camera && !engine.document.cameras.empty()) {
+      editor->view_camera = engine.document.render_camera;
+      editor->resolution_gate = true;
+    }
     std::string recovery = self_test?output_directory+"/recovery.json":std::string(NSHomeDirectory().UTF8String) +
                            "/Library/Application Support/Animation Studio/recovery.json";
+    if (!recovery_path.empty()) recovery = recovery_path;
     std::filesystem::create_directories(std::filesystem::path(recovery).parent_path());
     if (self_test) {
       write_text(output_directory + "/native-open-state.json", editor->state().dump(2));

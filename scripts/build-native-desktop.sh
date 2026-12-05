@@ -14,7 +14,9 @@ xcrun clang++ -std=c++20 -O2 -fobjc-arc \
  "$IMGUI/backends/imgui_impl_osx.mm" "$IMGUI/backends/imgui_impl_metal.mm" \
  -I"$IMGUI" -I"$IMGUI/backends" -I"$CGLTF" -I"$ROOT/native/include" \
  -framework Cocoa -framework Metal -framework MetalKit -framework QuartzCore -framework GameController -framework AVFoundation -framework CoreMedia -framework CoreVideo \
- -o "$APP/Contents/MacOS/AnimationStudioNative"
+ -o "$APP/Contents/MacOS/AnimationStudioNative.next"
+# Replace the executable inode only after compilation; preserve any running image.
+mv -f "$APP/Contents/MacOS/AnimationStudioNative.next" "$APP/Contents/MacOS/AnimationStudioNative"
 ditto "$ROOT/public/assets/meshes" "$APP/Contents/Resources/assets/meshes"
 ditto "$ROOT/public/assets/textures" "$APP/Contents/Resources/assets/textures"
 ditto "$ROOT/public/assets/fonts" "$APP/Contents/Resources/assets/fonts"

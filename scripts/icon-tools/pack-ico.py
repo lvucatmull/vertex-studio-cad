@@ -14,5 +14,5 @@ for size, data in frames:
     assert data[24:26] == bytes([8, 6]), 'Require 8-bit RGBA PNG'
     entries.append(struct.pack('<BBBBHHII', size % 256, size % 256, 0, 0, 1, 32, len(data), offset))
     offset += len(data)
-(root / 'Animation Studio Custom.ico').write_bytes(
+(root / 'Animation Studio Original.ico').write_bytes(
     struct.pack('<HHH', 0, 1, len(frames)) + b''.join(entries) + b''.join(data for _, data in frames))
