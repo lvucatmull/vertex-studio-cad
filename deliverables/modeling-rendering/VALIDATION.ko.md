@@ -1,5 +1,7 @@
 # 메뉴·모델링·렌더링 검증 — 2026-12-05
 
+> 2026-12-06 업데이트: 아래는 최초 메뉴/모델링 검증 기록입니다. 영상 출력은 이후 UI 없는 고정 프레임 장면 출력으로 개선했습니다. 최신 동작은 [출력 수정 보고서](../../docs/EXPORT-REGRESSION.ko.md)를 확인하세요.
+
 ## 결과
 
 공용 C++ ImGui 편집기의 File/Edit/Modeling/Rigging/Animation/Rendering/Window 메뉴와 실제 정점 편집, PNG 텍스처, 장면 조명 및 ray visibility 그림자를 구현했다. 기존 작업 폴더의 미커밋 애니메이션 작업을 보존하고, 공개 저장소 main에서 시작한 별도 이식 트리에서 기능별 커밋으로 정리했다. 원본 CAD 커널·모핑·기존 main 진입점 파일의 diff는 없다.

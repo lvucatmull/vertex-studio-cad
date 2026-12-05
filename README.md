@@ -51,8 +51,10 @@ STUDIO_TEST_DPI=1 npm run test:desktop
 
 원본 CAD 커널과 CAD 테스트 및 원격 `main` 이력은 보존했습니다. 이 브랜치는 `animation-studio`이며 원래 CAD 진입점도 별도 소스로 남깁니다. 커널은 lightweight parametric analytic-solid kernel이며 OCCT급 B-Rep 엔진이 아닙니다.
 
+[288프레임 출력·재열기 수정 보고서](docs/EXPORT-REGRESSION.ko.md) · [고정 프레임 Spec](docs/EXPORT-SPEC.ko.md).
+
 ## 자산과 한계
 
 `public/assets/textures`의 checker/fabric은 직접 제작한 CC0 이미지입니다. 사람형은 동봉 CC0 라이선스, 폰트는 동봉 OFL, 원래 로봇 자산은 프로젝트의 기존 사용 조건을 따릅니다. 사용자 파일·외부 사진·비밀·빌드 캐시는 새 게시 범위에 넣지 않았습니다.
 
-모델 편집은 정점 이동까지이며 토폴로지/UV 편집, 범용 파일 import, PBR·전역 조명은 지원하지 않습니다. 그림자는 바닥 48×48 격자와 삼각형 중심의 hard shadow이므로 경계가 거칠 수 있습니다. 영상은 뷰포트만이 아닌 무음 편집기 캔버스 전체이며 웹은 실시간 성능에 영향을 받습니다. 전체 기능과 제한은 [설명서](docs/gitbook/architecture-and-limits.md)에 있습니다.
+모델 편집은 정점 이동까지이며 토폴로지/UV 편집, 범용 파일 import, PBR·전역 조명은 지원하지 않습니다. 그림자는 바닥 48×48 격자와 삼각형 중심의 hard shadow이므로 경계가 거칠 수 있습니다. 영상은 UI 없는 카메라 장면을 1280×720 고정 프레임으로 출력합니다. macOS는 MOV, 웹은 WebCodecs VP9/WebM이며 느린 렌더는 누락 대신 처리 시간만 늘어납니다. 전체 기능과 제한은 [설명서](docs/gitbook/architecture-and-limits.md)에 있습니다.
