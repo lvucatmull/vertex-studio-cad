@@ -16,6 +16,7 @@ float Document::posed(int j, int c) const {
   return v;
 }
 void Document::initialize(std::vector<Joint> nodes) {
+  cameras.clear();render_camera=-1;
   rendering=default_rendering();lights=default_lights();
   vertex_offsets.clear();vertex_count=0;
   joints = std::move(nodes);
@@ -57,6 +58,7 @@ void Document::sort(Channel &c) {
 }
 Json Document::state() const {
   Json out = save();
+  if(render_camera>=0)out["evaluatedCamera"]=camera_pose(cameras.at(render_camera),frame);
   out["draftCount"] = draft.size();
   out["undo"] = past.size();
   out["redo"] = future.size();

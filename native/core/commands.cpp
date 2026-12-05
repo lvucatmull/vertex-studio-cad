@@ -99,6 +99,7 @@ void Document::command(const Json &cmd) {
   if(op=="retime" || op=="tweenKeys") { draft=next.draft; evaluate_scene(); }
 }
 void Document::mutate(const Json &cmd) {
+  if(camera_command(cmd))return;
   std::string op = cmd.at("op");
   if(op=="tweenKeys"){
     int f=cmd.at("frame");if(f<1||f>end)throw std::runtime_error("Invalid tween frame");

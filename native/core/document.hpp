@@ -2,6 +2,7 @@
 #include "../vendor/json.hpp"
 #include "animation.hpp"
 #include <map>
+#include "camera.hpp"
 namespace studio {
 using Json = nlohmann::json;
 class Document {
@@ -29,6 +30,9 @@ public:
   std::vector<std::vector<std::array<Channel,9>>> layer_channels;
   std::string name = "Untitled shot";
   std::array<float, 3> camera{0.72f, 0.36f, 5.f};
+  std::vector<ShotCamera> cameras;
+  int render_camera=-1;
+  bool camera_command(const Json&);
   std::vector<Json> past, future;
   void initialize(std::vector<Joint> nodes);
   void evaluate_scene();

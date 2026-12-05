@@ -23,7 +23,7 @@ Json Document::save() const {
   for(size_t l=0;l<ls.size();l++){ls[l]["channels"]=Json::array();for(auto &joint:layer_channels[l]){Json cs=Json::array();for(auto &ch:joint){Json ks=Json::array();for(auto &k:ch.keys)ks.push_back({{"frame",k.frame},{"value",k.value},{"mode",k.mode},{"inSlope",k.inSlope},{"outSlope",k.outSlope}});cs.push_back({{"value",ch.value},{"authored",ch.authored},{"keys",ks}});}ls[l]["channels"].push_back(cs);}}
   Json offsets=Json::array();
   for(auto &[id,delta]:vertex_offsets) offsets.push_back({{"vertex",id},{"offset",delta}});
-  return {{"rendering",rendering},{"lights",lights},{"vertexOffsets",offsets},{"ik",ik},{"constraints",constraints},{"layers",ls},{"activeLayer",active_layer},{"format", "animation-studio"},
+  Json result={{"rendering",rendering},{"lights",lights},{"vertexOffsets",offsets},{"ik",ik},{"constraints",constraints},{"layers",ls},{"activeLayer",active_layer},{"format", "animation-studio"},
           {"version", 2},
           {"model", model},
           {"name", name},
@@ -32,6 +32,8 @@ Json Document::save() const {
           {"frame", frame},
           {"camera", camera},
           {"joints", ns}};
+  if(!cameras.empty()){result["cameras"]=save_cameras(cameras);result["renderCamera"]=render_camera;}
+  return result;
 }
 void Document::load(const Json &data) {
   if (data.at("format") != "animation-studio" || (data.at("version") != 1 && data.at("version") != 2) ||
@@ -87,6 +89,9 @@ void Document::load(const Json &data) {
   std::string newName = data.at("name");
   if (newName.size() > 200)
     throw std::runtime_error("Project name too long");
+  auto nextCameras=load_cameras(data.value("cameras",Json::array()),newEnd);
+  int nextRender=data.value("renderCamera",-1);
+  if(nextRender < -1 || nextRender>=int(nextCameras.size()))throw std::runtime_error("Invalid render camera");
   auto newCamera = data.value("camera", std::array<float, 3>{.72f, .36f, 5.f});
   for (float v : newCamera)
     if (!std::isfinite(v))
@@ -108,6 +113,7 @@ void Document::load(const Json &data) {
   fps = newFps;
   frame = newFrame;
   camera = newCamera;
+  cameras=std::move(nextCameras);render_camera=nextRender;
   world=std::move(controls.world);skin=std::move(controls.skin);
 }
 } // namespace studio

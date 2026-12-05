@@ -10,6 +10,7 @@ struct ViewCamera {
   Matrix matrix;
   float x,y,width,height;
   ViewCamera(std::array<float,3> orbit,Vector3 center,float x,float y,float width,float height);
+  ViewCamera(CameraPose,float x,float y,float width,float height);
   Vector3 project(Vector3 p) const;
 };
 struct DrawTriangle { unsigned a,b,c; float depth,shade; };

@@ -6,6 +6,12 @@ ViewCamera::ViewCamera(std::array<float,3> orbit,Vector3 center,float x,float y,
   Vec3 c{center[0],center[1],center[2]},eye{c.x+std::sin(orbit[0])*std::cos(orbit[1])*orbit[2],c.y+std::sin(orbit[1])*orbit[2],c.z+std::cos(orbit[0])*std::cos(orbit[1])*orbit[2]};
   matrix=viewmath::multiply(perspective(.75049f,width/std::max(height,1.f),.01f,100.f),look_at(eye,c,{0,1,0})).value;
 }
+ViewCamera::ViewCamera(CameraPose p,float x,float y,float width,float height):x(x),y(y),width(width),height(height){
+  validate_camera_pose(p);
+  std::array<float,9> t{p[0],p[1],p[2],p[3],p[4],p[5],1,1,1};
+  float vertical=2*std::atan(36.f/(width/std::max(height,1.f))/(2*p[6]));
+  matrix=multiply(viewmath::perspective(vertical,width/std::max(height,1.f),.01f,1000.f).value,inverse(trs(t)));
+}
 Vector3 ViewCamera::project(Vector3 p) const {
   float w=matrix[3]*p[0]+matrix[7]*p[1]+matrix[11]*p[2]+matrix[15];
   if(std::abs(w)<1e-8f)w=std::copysign(1e-8f,w);
