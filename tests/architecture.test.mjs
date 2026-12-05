@@ -31,3 +31,12 @@ test('graphics snapshots and projection belong to the platform-free engine',asyn
  assert(viewport.includes('paint_scene('));assert(scene.includes('SceneDrawing Editor::paint_scene'));
  assert(!(await read('native/core/engine.hpp')).includes('ImVec'));
 });
+test('scene export shares camera/material/light/shadow drawing, never the editor framebuffer or crop',async()=>{
+ const scene=await read('native/editor/scene.cpp'),mac=await read('platform/macos/main.mm'),web=await read('platform/web/main.cpp'),encoder=await read('platform/web/scene-export.js');
+ for(const overlay of ['show_rig','modeling_open','remember(','AddText(','MousePos','rings['])assert(!scene.includes(overlay),overlay);
+ assert(scene.includes('ViewCamera camera(engine.document.camera'));assert(scene.includes('lighting.surface('));assert(scene.includes('ShadowScene shadows('));
+ assert(mac.includes('editor->render_scene('));assert(mac.includes('[scene_target() getBytes:'));
+ assert(web.includes('shared_editor->render_scene('));assert(web.includes('OnSubmittedWorkDone'));
+ for(const realtime of ['captureStream(','MediaRecorder','drawImage('])assert(!encoder.includes(realtime),realtime);
+ assert(encoder.includes('await encoder.flush()'));assert(encoder.includes('studio_export_accept'));
+});
