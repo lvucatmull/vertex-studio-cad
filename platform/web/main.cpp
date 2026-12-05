@@ -24,6 +24,8 @@
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_wgpu.h"
+#include "imgui_internal.h"
+#include "../../native/core/export.hpp"
 #include "morph_library.hpp"
 #include "webgpu_renderer.hpp"
 #include <memory>
@@ -68,10 +70,30 @@ struct AppState {
   bool playing{};
   bool show_rig_points{true};
   double last_time{};
+  unsigned long long rendered_frames=0;
   ViewportRect viewport{};
 };
 
 AppState *active_app = nullptr;
+struct SceneExport {
+  studio::Document original;
+  bool playing;
+  studio::ExportSequence sequence;
+  int width,height,rendered=0;
+  bool gpu_complete=false;
+  wgpu::Surface surface;
+  wgpu::Texture depth;
+  SceneExport(int w,int h):original(document),playing(engine.playing),sequence(document.end,document.fps),width(w),height(h){}
+};
+std::unique_ptr<SceneExport> scene_export;
+studio::Json export_info(){
+  if(!scene_export)return {{"error","No active scene export"}};
+  auto &s=*scene_export;
+  studio::Json info={{"total",s.sequence.count()},{"fps",s.sequence.fps()},{"complete",s.sequence.complete()},{"gpuComplete",s.gpu_complete},{"renderedFrame",s.rendered},{"meshProbe",shared_editor->asset.probes()}};
+  if(!s.sequence.complete()){info["frame"]=s.sequence.frame();info["timestampUs"]=s.sequence.timestamp_us();info["durationUs"]=s.sequence.duration_us();}
+  if(!studio_error.empty())info["error"]=studio_error;
+  return info;
+}
 
 wgpu::Adapter request_adapter(wgpu::Instance &instance) {
   wgpu::Adapter acquired_adapter;
@@ -447,6 +469,7 @@ void frame(void *user_data) {
   wgpu::CommandBufferDescriptor command_buffer_descriptor{};
   wgpu::CommandBuffer command_buffer = encoder.Finish(&command_buffer_descriptor);
   app.queue.Submit(1, &command_buffer);
+  ++app.rendered_frames;
 }
 
 } // namespace
@@ -458,6 +481,8 @@ EMSCRIPTEN_KEEPALIVE const char *studio_state() {
   if (!shared_ui)
     state["screenAxes"] = projected_axes;
   state["ready"] = studio_ready;
+  state["renderSerial"] = active_app->rendered_frames;
+  state["exporting"] = bool(scene_export);
   state["error"] = studio_error;
   if (!shared_ui) {
     state["meshProbe"] = active_app->asset.mesh_probe();
@@ -470,6 +495,7 @@ EMSCRIPTEN_KEEPALIVE const char *studio_state() {
 }
 EMSCRIPTEN_KEEPALIVE const char *studio_command(const char *input) {
   if(!studio_ready)return studio_state();
+  if(scene_export){studio_error="Finish the current export before editing";return studio_state();}
   if (shared_ui) {
     try {
       auto cmd = studio::Json::parse(input);
@@ -520,6 +546,62 @@ EMSCRIPTEN_KEEPALIVE const char *studio_command(const char *input) {
     studio_error.clear();
   } catch (const std::exception &e) {
     studio_error = e.what();
+  }
+  return studio_state();
+}
+EMSCRIPTEN_KEEPALIVE const char *studio_export_info(){
+  static std::string result;result=export_info().dump();return result.c_str();
+}
+EMSCRIPTEN_KEEPALIVE const char *studio_export_begin(int width,int height){
+  try{
+    if(!shared_ui||scene_export||!shared_editor->edit_available())throw std::runtime_error("Finish the current edit before exporting");
+    if(width<16||height<16||width>4096||height>4096)throw std::runtime_error("Invalid scene output size");
+    auto next=std::make_unique<SceneExport>(width,height);
+    wgpu::EmscriptenSurfaceSourceCanvasHTMLSelector source{};source.selector="#export-canvas";
+    wgpu::SurfaceDescriptor descriptor{};descriptor.nextInChain=&source;next->surface=active_app->instance.CreateSurface(&descriptor);
+    auto config=active_app->surface_configuration;config.width=width;config.height=height;config.usage=wgpu::TextureUsage::RenderAttachment|wgpu::TextureUsage::CopySrc;
+    next->surface.Configure(&config);
+    wgpu::TextureDescriptor depth{};depth.size={unsigned(width),unsigned(height),1};depth.format=cad::gpu::WebGpuRenderer::kDepthFormat;depth.usage=wgpu::TextureUsage::RenderAttachment;
+    next->depth=active_app->device.CreateTexture(&depth);
+    scene_export=std::move(next);engine.playing=false;shared_editor->input_locked=true;studio_error.clear();
+  }catch(const std::exception &e){studio_error=e.what();static std::string failure;failure=studio::Json{{"error",studio_error}}.dump();return failure.c_str();}
+  return studio_export_info();
+}
+EMSCRIPTEN_KEEPALIVE int studio_export_render(int frame){
+  try{
+    if(!scene_export||frame!=scene_export->sequence.frame())throw std::runtime_error("Out-of-order scene render");
+    auto &s=*scene_export;s.gpu_complete=false;
+    if(!shared_editor->command({{"op","seek"},{"frame",frame}}))throw std::runtime_error(shared_editor->status);
+    wgpu::SurfaceTexture target{};s.surface.GetCurrentTexture(&target);
+    if(ImGui_ImplWGPU_IsSurfaceStatusError(static_cast<WGPUSurfaceGetCurrentTextureStatus>(target.status))||ImGui_ImplWGPU_IsSurfaceStatusSubOptimal(static_cast<WGPUSurfaceGetCurrentTextureStatus>(target.status)))throw std::runtime_error("Cannot acquire scene render target");
+    ImDrawList list(ImGui::GetDrawListSharedData());ImDrawData data;
+    shared_editor->render_scene(list,data,s.width,s.height);
+    auto view=target.texture.CreateView();auto depth_view=s.depth.CreateView();
+    wgpu::RenderPassColorAttachment color{};color.view=view;color.loadOp=wgpu::LoadOp::Clear;color.storeOp=wgpu::StoreOp::Store;color.clearValue={24./255,30./255,38./255,1};
+    wgpu::RenderPassDepthStencilAttachment depth{};depth.view=depth_view;depth.depthLoadOp=wgpu::LoadOp::Clear;depth.depthStoreOp=wgpu::StoreOp::Store;depth.depthClearValue=1;depth.stencilLoadOp=wgpu::LoadOp::Undefined;depth.stencilStoreOp=wgpu::StoreOp::Undefined;
+    wgpu::RenderPassDescriptor descriptor{};descriptor.colorAttachmentCount=1;descriptor.colorAttachments=&color;descriptor.depthStencilAttachment=&depth;
+    auto encoder=active_app->device.CreateCommandEncoder();auto pass=encoder.BeginRenderPass(&descriptor);
+    ImGui_ImplWGPU_RenderDrawData(&data,pass.Get());pass.End();auto commands=encoder.Finish();active_app->queue.Submit(1,&commands);s.rendered=frame;
+    active_app->queue.OnSubmittedWorkDone(wgpu::CallbackMode::AllowSpontaneous,[](wgpu::QueueWorkDoneStatus status,wgpu::StringView){
+      if(!scene_export)return;
+      scene_export->gpu_complete=status==wgpu::QueueWorkDoneStatus::Success;
+      if(scene_export->gpu_complete)EM_ASM({window.studioExportFrameResolve?.();});
+      else EM_ASM({window.studioExportFrameReject?.(new Error('WebGPU scene submission failed'));});
+    });
+    return 1;
+  }catch(const std::exception &e){studio_error=e.what();return 0;}
+}
+EMSCRIPTEN_KEEPALIVE const char *studio_export_accept(int frame){
+  try{
+    if(!scene_export||!scene_export->gpu_complete||scene_export->rendered!=frame)throw std::runtime_error("Scene frame has not completed on the GPU");
+    scene_export->sequence.accept(frame);studio_error.clear();shared_editor->status="Exporting scene "+std::to_string(scene_export->sequence.accepted())+" / "+std::to_string(scene_export->sequence.count());
+  }catch(const std::exception &e){studio_error=e.what();}
+  return studio_export_info();
+}
+EMSCRIPTEN_KEEPALIVE const char *studio_export_end(){
+  if(scene_export){
+    const bool complete=scene_export->sequence.complete();engine.document=std::move(scene_export->original);engine.playing=scene_export->playing;shared_editor->asset.pose(engine.document);shared_editor->input_locked=false;
+    scene_export->surface.Unconfigure();scene_export.reset();shared_editor->status=complete?"Exported scene video":"Scene export interrupted";
   }
   return studio_state();
 }

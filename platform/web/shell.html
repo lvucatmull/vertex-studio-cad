@@ -18,6 +18,8 @@
     <canvas id="canvas" tabindex="0" role="application" aria-label="Vertex Studio C++ WebAssembly CAD editor" oncontextmenu="event.preventDefault()"></canvas>
     <script src="/native-runtime/command-bridge.js"></script>
     <script src="/native-runtime/bridge.js"></script>
+    <script src="/native-runtime/webm.js"></script>
+    <script src="/native-runtime/scene-export.js"></script>
     <input id="project-file" type="file" accept=".json" hidden onchange="this.files[0]?.text().then(studioLoad).catch(e=>alert(e.message));this.value=''" />
     {{{ SCRIPT }}}
   </body>
