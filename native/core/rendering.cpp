@@ -33,4 +33,17 @@ TexturePixels texture_pixels(const Json &s){
   }else{t.rgba.resize(64*64*4);for(int y=0;y<64;y++)for(int x=0;x<64;x++){auto i=(y*64+x)*4;if(asset=="checker"){bool a=((x/8)^(y/8))&1;t.rgba[i]=a?225:45;t.rgba[i+1]=a?178:110;t.rgba[i+2]=a?88:155;}else{int weave=(x%4==0?25:0)+(y%4==0?25:0)+((x+y)%2)*12;t.rgba[i]=120+weave;t.rgba[i+1]=73+weave;t.rgba[i+2]=52+weave;}t.rgba[i+3]=255;}}
   return t;
 }
+Lighting::Lighting(const Json &s,const Json &ls):ambient(s.at("ambient")),shadows(s.at("shadows")){
+  for(auto &l:ls)lights.push_back({l.at("enabled"),l.at("type")=="point",l.at("color").get<Vector3>(),l.at("vector").get<Vector3>(),l.at("intensity")});
+}
+Vector3 Lighting::surface(const std::vector<float> &positions,const std::vector<float> &normals,std::array<unsigned,3> ids) const {Vector3 p{},n{};for(auto id:ids)for(int k=0;k<3;k++){p[k]+=positions[id*3+k]/3;n[k]+=normals[id*3+k]/3;}return color(p,n);}
+Vector3 Lighting::color(Vector3 p,Vector3 normal) const {
+  Vector3 out{ambient,ambient,ambient};normal=unit(normal);
+  for(auto &l:lights){if(!l.enabled)continue;Vector3 ray=l.point?sub(l.vector,p):Vector3{-l.vector[0],-l.vector[1],-l.vector[2]};float distance=l.point?std::sqrt(dot(ray,ray)):1000;ray=unit(ray);
+    float diffuse=std::max(0.f,dot(normal,ray));if(diffuse==0)continue;Vector3 origin=p;for(int k=0;k<3;k++)origin[k]+=normal[k]*.001f;
+    float amount=l.intensity*diffuse/(l.point?1+.12f*distance*distance:1);for(int k=0;k<3;k++)out[k]+=l.color[k]*amount;
+  }for(float &v:out)v=std::clamp(v,0.f,1.f);return out;
+}
+Vector3 surface_light(const Document &d,const std::vector<float> &p,const std::vector<float> &n,std::array<unsigned,3> ids){return Lighting(d.rendering,d.lights).surface(p,n,ids);}
+Vector3 light_color(const Json &s,const Json &ls,Vector3 p,Vector3 n){return Lighting(s,ls).color(p,n);}
 }

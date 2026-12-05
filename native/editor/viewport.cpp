@@ -161,13 +161,32 @@ void Editor::viewport(ImVec2 size) {
   auto &triangles=drawing.triangles;
   auto previous_flags = list->Flags;
   list->Flags &= ~ImDrawListFlags_AntiAliasedFill;
+  auto render_start=std::chrono::steady_clock::now();
+  Lighting lighting(d.rendering,d.lights);
   bool textured=d.rendering["mode"]=="Textured",wire=d.rendering["mode"]=="Wireframe";
+  auto pack_color=[](Vector3 c,float base=255.f){return IM_COL32(int(c[0]*base),int(c[1]*base),int(c[2]*base),255);};
+  if(d.rendering["ground"].get<bool>()){
+    float floor=1e9f;for(size_t i=1;i<asset.rest.size();i+=3)floor=std::min(floor,asset.rest[i]);floor-=.025f;
+    constexpr int grid=48;float extent=std::max(asset.radius*1.5f,2.f),step=extent*2/grid;
+    for(int z=0;z<grid;z++)for(int x=0;x<grid;x++){
+      float px=asset.center[0]-extent+x*step,pz=asset.center[2]-extent+z*step;
+      auto shade=lighting.color({px+step*.5f,floor,pz+step*.5f},{0,1,0});
+      auto a=project({px,floor,pz}),b=project({px+step,floor,pz}),c=project({px+step,floor,pz+step}),e=project({px,floor,pz+step});
+      auto col=pack_color(shade,110);list->AddQuadFilled({a[0],a[1]},{b[0],b[1]},{c[0],c[1]},{e[0],e[1]},col);
+    }
+  }
   if(textured)list->PushTexture(texture_ref());
-  for(auto t:triangles){auto a=projected[t.a],b=projected[t.b],c=projected[t.c];auto color=IM_COL32(int(145*t.shade),int(178*t.shade),int(195*t.shade),255);
-    if(wire)list->AddTriangle({a[0],a[1]},{b[0],b[1]},{c[0],c[1]},color);
-    else if(textured){list->PrimReserve(3,3);for(auto id:{t.a,t.b,t.c}){auto q=projected[id];auto uv=asset.uv[id];list->PrimVtx({q[0],q[1]},{uv[0],uv[1]},IM_COL32(int(255*t.shade),int(255*t.shade),int(255*t.shade),255));}}
-    else list->AddTriangleFilled({a[0],a[1]},{b[0],b[1]},{c[0],c[1]},color);
-  }if(textured)list->PopTexture();
+  for (auto t : triangles) {
+    auto a=projected[t.a],b=projected[t.b],c=projected[t.c];
+    auto shade=lighting.surface(asset.positions,asset.posed_normals,{t.a,t.b,t.c});auto color=pack_color(shade);
+    if(wire){list->AddTriangle({a[0],a[1]},{b[0],b[1]},{c[0],c[1]},IM_COL32(145,178,195,255));continue;}
+    if(textured){
+      list->PrimReserve(3,3);
+      for(auto id:{t.a,t.b,t.c}){auto q=projected[id];auto uv=asset.uv[id];list->PrimVtx({q[0],q[1]},{uv[0],uv[1]},color);}
+    }else list->AddTriangleFilled({a[0],a[1]},{b[0],b[1]},{c[0],c[1]},IM_COL32(int(145*shade[0]),int(178*shade[1]),int(195*shade[2]),255));
+  }
+  if(textured)list->PopTexture();
+  render_ms=std::chrono::duration<float,std::milli>(std::chrono::steady_clock::now()-render_start).count();
   if(modeling_open){
     int hit=-1;float distance=9,depth=1e9;
     for(int i=0;i<int(projected.size());i++){auto q=projected[i];float r=std::hypot(q[0]-io.MousePos.x,q[1]-io.MousePos.y);if(r<distance||(r==distance&&q[2]<depth)){distance=r;depth=q[2];hit=i;}}

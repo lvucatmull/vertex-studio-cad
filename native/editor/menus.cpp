@@ -44,6 +44,7 @@ void Editor::menu_bar(){
   if(menu("Rendering")){
     item("Render Settings",nullptr,true,[&]{render_open=true;});
     item("Texture Assets",nullptr,true,[&]{textures_open=true;});
+    item("Lights",nullptr,true,[&]{lights_open=true;});
     ImGui::EndMenu();
   }
   if(menu("Window")){
@@ -53,6 +54,7 @@ void Editor::menu_bar(){
     ImGui::MenuItem("Rig / Layers",nullptr,&controls_open);
     ImGui::MenuItem("Render Settings",nullptr,&render_open);
     ImGui::MenuItem("Texture Assets",nullptr,&textures_open);
+    ImGui::MenuItem("Lights",nullptr,&lights_open);
     ImGui::Separator();item("Restore workspace",nullptr,true,[&]{if(engine.drag_base)command({{"op","cancelDrag"}});vertex_editing=false;panel_visible.fill(true);modeling_open=controls_open=render_open=textures_open=lights_open=false;graph=false;});
     ImGui::EndMenu();
   }

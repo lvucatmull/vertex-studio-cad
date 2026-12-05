@@ -10,5 +10,6 @@ int main(){
   auto invalid=settings;invalid["pixels"]="zz0000ff";try{validate_rendering(invalid,lights);assert(false);}catch(const std::exception&){}
   Engine e;Joint j;j.name="root";j.bind=identity();e.document.initialize({j});auto base=e.document.save();e.command({{"op","renderSettings"},{"settings",settings}});auto custom=e.document.save();e.command({{"op","undo"}});assert(e.document.save()==base);e.command({{"op","redo"}});assert(e.document.save()==custom);e.document.load(custom);assert(e.document.save()==custom);
   auto legacy=base;legacy.erase("rendering");legacy.erase("lights");e.document.load(legacy);assert(e.document.rendering==default_rendering());
-  std::cout<<"PASS texture assets, embedded RGBA, atomic validation, undo and legacy project roundtrip\n";
+  auto one=light_color(settings,lights,{0,0,0},{0,1,0});auto off=lights;off[0]["enabled"]=false;auto dark=light_color(settings,off,{0,0,0},{0,1,0});assert(one[0]>dark[0]);lights.push_back(lights[0]);assert(light_color(settings,lights,{0,0,0},{0,1,0})[0]>=one[0]);
+  std::cout<<"PASS textures and multiple scene light contribution\n";
 }

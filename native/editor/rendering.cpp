@@ -34,5 +34,38 @@ void Editor::rendering_panels(){
       ImGui::TextWrapped("Original checker and fabric assets. PNG imports are embedded as RGBA in the project, maximum 512 x 512. Imported UVs or fixed rest-space planar mapping follow skinning and vertex edits.");
     }ImGui::End();
   }
+  if(lights_open){
+    ImGui::SetNextWindowSize({390,440},ImGuiCond_FirstUseEver);
+    if(ImGui::Begin("Lights",&lights_open)){
+      auto lights=d.lights;
+      ImGui::BeginDisabled(!edit_available()||lights.size()>=8);
+      for(auto type:{"directional","point"}){
+        if(ImGui::Button((std::string("Add ")+type).c_str())){auto light=default_lights()[0];light["type"]=type;if(std::string(type)=="point")light["vector"]={2,3,2};lights.push_back(light);command({{"op","lights"},{"lights",lights}});light_selected=int(lights.size())-1;}
+        remember((std::string("Add ")+type).c_str());ImGui::SameLine();
+      }ImGui::NewLine();ImGui::EndDisabled();
+      for(int i=0;i<int(d.lights.size());i++){auto label=std::to_string(i+1)+" "+d.lights[i]["type"].get<std::string>();if(ImGui::Selectable(label.c_str(),light_selected==i))light_selected=i;remember((std::string("Light ")+std::to_string(i)).c_str());}
+      light_selected=std::clamp(light_selected,0,std::max(0,int(d.lights.size())-1));
+      if(!d.lights.empty()){
+        lights=d.lights;auto &light=lights[light_selected];
+        bool enabled=light["enabled"];if(ImGui::Checkbox("Enabled",&enabled)){light["enabled"]=enabled;command({{"op","lights"},{"lights",lights}});}remember("Light enabled");
+        auto edit=[&](const char *label,auto widget,auto update){
+          bool changed=widget();remember(label);
+          if(ImGui::IsItemActivated()){command({{"op","beginEdit"}});playing=false;}
+          if(changed&&engine.drag_base){auto next=engine.drag_base->lights;update(next[light_selected]);command({{"op","previewEdit"},{"command",{{"op","lights"},{"lights",next}}}});}
+          if(engine.drag_base&&(ImGui::IsKeyPressed(ImGuiKey_Escape)||ImGui::GetIO().AppFocusLost))command({{"op","cancelDrag"}});
+          else if(engine.drag_base&&ImGui::IsItemDeactivated())command({{"op","endDrag"}});
+        };
+        auto color=light["color"].get<Vector3>();edit("Light color",[&]{return ImGui::ColorEdit3("Color",color.data());},[&](Json &l){l["color"]=color;});
+        float intensity=light["intensity"];edit("Light intensity",[&]{return ImGui::DragFloat("Intensity",&intensity,.02f,0,10);},[&](Json &l){l["intensity"]=intensity;});
+        auto v=light["vector"].get<Vector3>();bool point=light["type"]=="point";
+        for(int a=0;a<3;a++){
+          std::string label=std::string(point?"Position ":"Direction ")+char('X'+a);
+          edit((std::string("Light ")+label).c_str(),[&]{return ImGui::DragFloat(label.c_str(),&v[a],.03f,-100,100,"%.3f");},[&](Json &l){l["vector"]=v;});
+        }
+        ImGui::BeginDisabled(!edit_available());if(ImGui::Button("Remove light")){lights=d.lights;lights.erase(lights.begin()+light_selected);command({{"op","lights"},{"lights",lights}});}remember("Remove light");ImGui::EndDisabled();
+      }
+      ImGui::TextWrapped("Drag position or direction: every frame rebuilds visibility from the evaluated mesh. One Undo per drag. Up to eight lights.");
+    }ImGui::End();
+  }
 }
 }
