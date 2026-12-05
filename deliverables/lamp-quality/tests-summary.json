@@ -1,0 +1,66 @@
+{
+  "core": {
+    "passed": 13,
+    "failed": 0
+  },
+  "architecture": {
+    "passed": 4,
+    "failed": 0
+  },
+  "bridgeAndWebM": {
+    "passed": 3,
+    "failed": 0
+  },
+  "sites": {
+    "passed": 4,
+    "failed": 0
+  },
+  "webE2E": {
+    "passed": 22,
+    "failed": 0,
+    "groups": {
+      "existingEditor": 18,
+      "startupAndLampUI": 2,
+      "raytrace1080TwoFrames": 1,
+      "preview720Full288": 1
+    },
+    "preview720RetrySeconds": 54.7,
+    "initialAttempt": "download wait exceeded 280 seconds during parallel native regressions; complete rerun passed"
+  },
+  "native": {
+    "raytrace1080": {
+      "frames": 288,
+      "fps": 24,
+      "duration": 12,
+      "passed": true
+    },
+    "preview720": {
+      "frames": 288,
+      "fps": 24,
+      "duration": 12,
+      "passed": true
+    },
+    "sharedEditorRegression": {
+      "frames": 48,
+      "passed": true
+    },
+    "menusVertexLightingTextureUndo": {
+      "passed": true
+    }
+  },
+  "builds": {
+    "wasm": true,
+    "webSites": true,
+    "desktop": true,
+    "codesignVerify": true
+  },
+  "temporalHeuristic": {
+    "allFrames": 288,
+    "passed": true
+  },
+  "framing": {
+    "allFrames": 288,
+    "allMeshVertices": true,
+    "passed": true
+  }
+}

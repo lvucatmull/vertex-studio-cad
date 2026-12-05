@@ -17,7 +17,7 @@ const text=`# 네이티브 1080p Ray Tracing 검증
 - 모든 메시 정점의 전 프레임 여백: 최소 ${framing.minimumAllMeshMarginPixels.toFixed(2)}px(1080p). 램프만이 아니라 글자도 포함했다. 원본/새 관절 키와 카메라 키는 일치한다.
 - 웹 실제 UI RayTracing/1080p 선택→저장→2프레임 WebM→Preview/720p 복귀 E2E 통과. 출력·검증 ${web.elapsedSeconds.toFixed(3)}초; WASM Core는 단일 CPU 스레드다. 웹 전체 288프레임 RayTracing 출력은 이번 수용 검사의 범위가 아니다.
 - 시간 검사: 디코딩된 288개 모든 소스 PTS와 1/24초 간격 및 12초 길이 통과. 시간적 검사 최대 인접 프레임 평균 밝기 변화 ${temporal.maxMeanDelta.toFixed(4)}/255, 빈 배경 변화 ${temporal.maxBackdropMeanDelta.toFixed(4)}/255. 전체 화면 flash/배경 불안정 검출 휴리스틱이며, 모든 국소 시간적 aliasing의 부재를 증명하지 않는다. 반복 입력의 비트 단위 결정성은 별도 Core 유닛으로 검증했다.
-- 회귀: CMake Core 13/13(교차·그림자·반사·재질·결정성 포함), architecture 4/4, command bridge/WebM 3/3, Sites 4/4, 기존 웹 편집 E2E 18/18, startup/램프 UI 2/2, 새 RayTracing UI/출력 1/1 통과. 네이티브 전체 조작/48프레임 MOV, 메뉴·정점·조명·PNG·Undo, 램프 720p 288프레임 MOV도 통과했다.\n- 원본 MOV SHA-256: ${crypto.createHash('sha256').update(original).digest('hex')}
+- 회귀: CMake Core 13/13(교차·그림자·반사·재질·결정성 포함), architecture 4/4, command bridge/WebM 3/3, Sites 4/4, 기존 웹 편집 E2E 18/18, startup/램프 UI 2/2, 새 RayTracing UI/출력 1/1 통과. 네이티브 전체 조작/48프레임 MOV, 메뉴·정점·조명·PNG·Undo, 램프 720p 288프레임 MOV도 통과했다. 720p 웹 Preview 전체 288프레임 WebM은 재실행 54.7초에 통과했다(첫 병행 실행은 280초 다운로드 대기 제한 초과). 웹 E2E 합계 22개 통과다.\n- 원본 MOV SHA-256: ${crypto.createHash('sha256').update(original).digest('hex')}
 - 새 MOV SHA-256: ${native.movieSHA256}
 - 네이티브는 CPU BVH/보간 법선/4개 서브픽셀 표본/광원당 4개 그림자 광선/8% 바닥 단일 반사를 지원한다. Solid 및 UV 기반 Textured 재질, 방향광/점광원을 지원한다. Metal/WebGPU는 이미지를 표시하며 하드웨어 Ray Tracing 가속은 없다. 전역 조명·일반 PBR·투과·다중 반사·모션 블러는 지원하지 않는다.
 
