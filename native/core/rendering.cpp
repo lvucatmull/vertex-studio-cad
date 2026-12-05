@@ -9,6 +9,8 @@ static Vector3 unit(Vector3 a){float n=std::sqrt(dot(a,a));if(n<1e-7f)return {0,
 Json default_rendering(){return {{"mode","Solid"},{"ambient",.22f},{"shadows",true},{"ground",true},{"texture","checker"}};}
 Json default_lights(){return Json::array({{{"type","directional"},{"enabled",true},{"color",{1,.94,.84}},{"intensity",.85f},{"vector",{-1,-2,-1}}}});}
 void validate_rendering(const Json &s,const Json &lights){
+  auto engine=s.value("engine",std::string("Preview"));if(engine!="Preview"&&engine!="RayTracing")throw std::runtime_error("Invalid render engine");
+  int height=s.value("outputHeight",720);if(height!=720&&height!=1080)throw std::runtime_error("Invalid output resolution");
   std::string mode=s.at("mode"),tex=s.at("texture");
   if(mode!="Solid"&&mode!="Textured"&&mode!="Wireframe")throw std::runtime_error("Invalid display mode");
   float ambient=s.at("ambient");if(!std::isfinite(ambient)||ambient<0||ambient>1)throw std::runtime_error("Invalid ambient light");
