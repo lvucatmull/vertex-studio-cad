@@ -16,7 +16,7 @@ void Editor::draw(float dt) {
   auto &io = ImGui::GetIO();
   widgets = Json::object();
   if (playing && !dragging) command({{"op", "tick"}, {"delta", dt}});
-  if (!io.WantTextInput) {
+  if (!io.WantTextInput && !input_locked) {
     if (edit_available() && (io.KeyCtrl || io.KeySuper) && ImGui::IsKeyPressed(ImGuiKey_Z))
       command({{"op", io.KeyShift ? "redo" : "undo"}});
     if (ImGui::IsKeyPressed(ImGuiKey_Space)) playing = !playing;
@@ -27,6 +27,7 @@ void Editor::draw(float dt) {
   }
   float w = io.DisplaySize.x, h = io.DisplaySize.y, bottom = std::clamp(h-670.f,180.f,291.f), top = 88;
   float toolbox = 102, left = 225, right = 268, height = h-top-bottom;
+  ImGui::BeginDisabled(input_locked);
   menu_bar();
   toolbar_panel(w,top);
   if(panel_visible[0])toolbox_panel(top,height);
@@ -38,6 +39,7 @@ void Editor::draw(float dt) {
   if(controls_open) character_panel();
   if(modeling_open) modeling_panel();
   rendering_panels();
+  ImGui::EndDisabled();
 }
 void Editor::set_tool(int mode) {
   if (dragging || key_dragging) command({{"op", "endDrag"}});

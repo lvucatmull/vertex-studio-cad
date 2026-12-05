@@ -4,6 +4,8 @@
 #include <functional>
 #include <memory>
 namespace studio {
+struct ViewCamera;
+struct SceneDrawing;
 class Editor {
 public:
   Engine &engine;
@@ -14,6 +16,7 @@ public:
   bool &playing;
   float tween_weight=50;
   bool tween_dragging=false;
+  bool input_locked=false;
   bool controls_open=false;
   bool modeling_open=false,vertex_editing=false;
   bool render_open=false,textures_open=false,lights_open=false;
@@ -30,7 +33,7 @@ public:
   std::array<bool,5> panel_visible{true,true,true,true,true};
   void menu_bar();
   void modeling_panel();
-  bool edit_available() const { return !engine.drag_base && !engine.tween && !dragging && !key_dragging; }
+  bool edit_available() const { return !input_locked && !engine.drag_base && !engine.tween && !dragging && !key_dragging; }
   void character_panel();
   int constraint_source=0;
   bool constraint_offset=true;
@@ -75,6 +78,7 @@ public:
   void wave();
   bool command(const Json &c);
   void draw(float delta);
+  void render_scene(ImDrawList&,ImDrawData&,int width,int height);
   Json state() const;
 
 private:
@@ -87,6 +91,7 @@ private:
   void timeline_panel(float w, float y, float height);
   void view_panel(float x, float y, float width, float height);
   void viewport(ImVec2 size);
+  SceneDrawing paint_scene(ImDrawList*,const ViewCamera&,bool telemetry);
   void remember(const char *name);
 };
 } // namespace studio

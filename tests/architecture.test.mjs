@@ -24,9 +24,10 @@ test('platform sources moved and both builds compile the single shared editor an
   assert(!(await read('native/editor/editor.hpp')).includes('optional<Document>'));
 });
 test('graphics snapshots and projection belong to the platform-free engine',async()=>{
- const graphics=await read('native/core/graphics.cpp'),viewport=await read('native/editor/viewport.cpp');
+ const graphics=await read('native/core/graphics.cpp'),viewport=await read('native/editor/viewport.cpp'),scene=await read('native/editor/scene.cpp');
  for(const symbol of ['ViewCamera::project','scene_drawing','rig_drawing','rotation_pointer_angle','local_axis_tip'])assert(graphics.includes(symbol),symbol);
- for(const forbidden of ['perspective(','look_at(','asset.posed_normals[','struct Triangle','auto ring_basis'])assert(!viewport.includes(forbidden),forbidden);
- for(const symbol of ['scene_drawing(','rig_drawing(','rotation_pointer_angle('])assert(viewport.includes(symbol),symbol);
+ for(const forbidden of ['perspective(','look_at(','asset.posed_normals[','struct Triangle','auto ring_basis'])assert(!(viewport+scene).includes(forbidden),forbidden);
+ for(const symbol of ['scene_drawing(','rig_drawing(','rotation_pointer_angle('])assert((viewport+scene).includes(symbol),symbol);
+ assert(viewport.includes('paint_scene('));assert(scene.includes('SceneDrawing Editor::paint_scene'));
  assert(!(await read('native/core/engine.hpp')).includes('ImVec'));
 });
