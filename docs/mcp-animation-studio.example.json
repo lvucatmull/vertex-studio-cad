@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "animation-studio": {
+      "command": "/Users/seongjoo/Desktop/portfolio/animation-studio-lamp/release/headless/studio-headless",
+      "args": [
+        "--root", "/Users/seongjoo/Desktop/portfolio/animation-studio-lamp/deliverables/headless/final",
+        "--assets", "/Users/seongjoo/Desktop/portfolio/animation-studio-lamp/public/assets/meshes",
+        "--encoder", "/Users/seongjoo/Desktop/portfolio/animation-studio-lamp/release/headless/ffmpeg",
+        "mcp"
+      ]
+    }
+  }
+}

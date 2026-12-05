@@ -4,6 +4,8 @@
 
 **한국어 설명서:** [GitBook — 조직 로그인 필요](https://app.gitbook.com/o/P6X6h7LAPikAPRbwMbMe/s/8Wm60vjmM7vl7U3KGooE/readme) · [GitHub에서 읽는 문서](docs/gitbook/README.md). Git Sync용 목차와 설정은 `docs/gitbook/SUMMARY.md`, `.gitbook.yaml`에 있습니다.
 
+**UI 없는 자동화:** [CLI 사용법과 로컬 stdio MCP 설정](docs/headless-ko.md) · [실제 CLI 1080p/288프레임 MOV](deliverables/headless/final/lamp-288-1080p.mov) · [전체 PTS 및 최종 프레임 검증](deliverables/headless/final/final-proof.json). 같은 C++ Core를 사용하며 기존 앱과 샷을 보존합니다.
+
 ## 작업 흐름
 
 - `Modeling > Modeling Toolkit`: 정점을 선택하고 모델 공간 XYZ를 드래그합니다. 실시간 형상·법선 갱신, 한 번의 Undo, 저장/재열기와 기존 스킨 웨이트를 유지합니다.
