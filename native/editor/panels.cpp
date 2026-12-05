@@ -37,6 +37,7 @@ void Editor::draw(float dt) {
   if(panel_visible[4])timeline_panel(w,h-bottom,bottom);
   view_panel(toolbox+left,top,w-toolbox-left-right,height);
   if(controls_open) character_panel();
+  camera_panel();
   if(modeling_open) modeling_panel();
   rendering_panels();
   ImGui::EndDisabled();
@@ -72,11 +73,11 @@ void Editor::toolbar_panel(float w,float top) {
   ImGui::TextColored({.85f, .73f, .5f, 1}, "ANIMATION STUDIO");
   ImGui::SameLine();
   ImGui::SetNextItemWidth(145);
-  ImGui::Combo("##Character", &model_choice, "Robot arm\0Portfolio Human\0");
+  ImGui::Combo("##Character", &model_choice, "Robot arm\0Portfolio Human\0Lamp stage\0");
   remember("Character");
   ImGui::SameLine();
   if (ImGui::Button("New shot"))
-    new_shot(model_choice ? "portfolio-human-rigged" : "industrial-robot-arm-rigged");
+    new_shot(model_choice==2 ? "lamp-stage-rigged" : model_choice ? "portfolio-human-rigged" : "industrial-robot-arm-rigged");
   remember("New shot");
   ImGui::SameLine();
   if (ImGui::Button("Wave example"))
@@ -126,6 +127,9 @@ void Editor::outliner_panel(float x,float top,float width,float height) {
   ImGui::InputTextWithHint("##Filter","Find joint...",outliner_filter,sizeof(outliner_filter));
   remember("Find joint");
   ui::panel_header("OUTLINER", "SCENE 01");
+  for(int i=0;i<int(d.cameras.size());i++){
+    if(ImGui::Selectable((std::string("Camera: ")+d.cameras[i].name).c_str(),selected_camera==i)){selected_camera=i;camera_open=true;}remember((std::string("Camera: ")+d.cameras[i].name).c_str());
+  }
   for (size_t i = 0; i < d.joints.size(); i++) {
     if (outliner_filter[0] && d.joints[i].name.find(outliner_filter) == std::string::npos) continue;
     ImGui::PushID(int(i));
@@ -137,7 +141,7 @@ void Editor::outliner_panel(float x,float top,float width,float height) {
     ImGui::SetCursorPosX(12 + depth * 9);
     std::string label = "   " + d.joints[i].name;
     if (ImGui::Selectable(label.c_str(), engine.selected == int(i), 0, {0, 23}))
-      command({{"op", "select"}, {"joint", i}});
+      {selected_camera=-1;command({{"op", "select"}, {"joint", i}});}
     remember(d.joints[i].name.c_str());
     auto a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
     auto *draw = ImGui::GetWindowDrawList();

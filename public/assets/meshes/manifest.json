@@ -7,6 +7,32 @@
   },
   "assets": [
     {
+      "id": "lamp-stage-v1",
+      "label": "Articulated lamp and PIXAR stage",
+      "file": "/assets/meshes/lamp-stage-rigged.glb",
+      "license": "Original mechanical geometry; Optimer font license embedded in source JSON",
+      "animationClips": [],
+      "rootNode": "Stage_JNT",
+      "joints": [
+        "Stage_JNT",
+        "LampRoot_JNT",
+        "LowerArm_JNT",
+        "Elbow_JNT",
+        "Shade_JNT",
+        "Letter_P_JNT",
+        "Letter_I_JNT",
+        "Letter_X_JNT",
+        "Letter_A_JNT",
+        "Letter_R_JNT"
+      ],
+      "rigging": {
+        "method": "rigid-mechanical",
+        "allVerticesWeighted": true,
+        "jointCount": 10,
+        "weightedMeshCount": 15
+      }
+    },
+    {
       "id": "human-v1",
       "label": "Portfolio Human",
       "file": "/assets/meshes/portfolio-human-rigged.glb",

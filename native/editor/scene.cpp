@@ -50,9 +50,27 @@ void Editor::render_scene(ImDrawList &list,ImDrawData &data,int width,int height
   list.PushClipRect({0,0},{float(width),float(height)},false);
   list.AddRectFilled({0,0},{float(width),float(height)},IM_COL32(24,30,38,255));
   ViewCamera camera(engine.document.camera,asset.center,0,0,float(width),float(height));
+  if(engine.document.render_camera>=0)camera=ViewCamera(camera_pose(engine.document.cameras.at(engine.document.render_camera),engine.document.frame),0,0,float(width),float(height));
   paint_scene(&list,camera,false);
   list.PopClipRect();list.PopTexture();
   data.Clear();data.Valid=true;data.DisplayPos={0,0};data.DisplaySize={float(width),float(height)};data.FramebufferScale={1,1};
   data.OwnerViewport=ImGui::GetMainViewport();data.Textures=&ImGui::GetPlatformIO().Textures;data.AddDrawList(&list);
 }
+Json Editor::framing() const {
+  auto &d=engine.document;
+  ViewCamera c(d.camera,asset.center,0,0,1280,720);
+  if(d.render_camera>=0)c=ViewCamera(camera_pose(d.cameras.at(d.render_camera),d.frame),0,0,1280,720);
+  std::array<float,4> box{1280,720,0,0};float depth=1e9f;int count=0;
+  for(size_t v=0;v<asset.owners.size();v++){
+    int j=asset.owners[v][0];bool lamp=d.model!="lamp-stage-rigged";
+    while(j>=0){if(d.joints[j].name=="LampRoot_JNT")lamp=true;j=d.joints[j].parent;}
+    if(!lamp)continue;auto p=c.project({asset.positions[v*3],asset.positions[v*3+1],asset.positions[v*3+2]});
+    box[0]=std::min(box[0],p[0]);box[1]=std::min(box[1],p[1]);box[2]=std::max(box[2],p[0]);box[3]=std::max(box[3],p[1]);depth=std::min(depth,p[2]);count++;
+  }
+  float margin=std::min({box[0],box[1],1280-box[2],720-box[3]});
+  Json result={{"matrix",c.matrix},{"lampBounds",box},{"marginPixels",margin},{"minimumDepth",depth},{"vertices",count},{"resolution",{1280,720}}};
+  if(d.render_camera>=0)result["cameraPose"]=camera_pose(d.cameras.at(d.render_camera),d.frame);
+  return result;
+}
+
 }

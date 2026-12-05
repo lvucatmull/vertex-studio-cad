@@ -57,7 +57,7 @@ public:
   float drag_length = 1, drag_angle = 0, drag_amount = 0;
   std::array<std::array<float, 3>, 3> drag_plane{};
   std::array<std::vector<ImVec2>, 3> rings;
-  Json widgets;
+  Json widgets,viewport_projection;
   Json dope_selection = Json::array(), dope_origin = Json::array();
   bool dope_dragging = false;
   ImVec2 dope_start{};
@@ -76,10 +76,16 @@ public:
   void new_shot(const std::string &model);
   void load_project(const Json &project);
   void wave();
+  void lamp();
+  void camera_panel();
+  int selected_camera=-1,view_camera=-1;
+  bool resolution_gate=true,camera_open=false,camera_editing=false;
+  int lamp_approach=100,lamp_apex=142,lamp_landing=166;
   bool command(const Json &c);
   void draw(float delta);
   void render_scene(ImDrawList&,ImDrawData&,int width,int height);
   Json state() const;
+  Json framing() const;
 
 private:
   void set_tool(int mode);

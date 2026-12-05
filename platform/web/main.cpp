@@ -89,7 +89,7 @@ std::unique_ptr<SceneExport> scene_export;
 studio::Json export_info(){
   if(!scene_export)return {{"error","No active scene export"}};
   auto &s=*scene_export;
-  studio::Json info={{"total",s.sequence.count()},{"fps",s.sequence.fps()},{"complete",s.sequence.complete()},{"gpuComplete",s.gpu_complete},{"renderedFrame",s.rendered},{"meshProbe",shared_editor->asset.probes()}};
+  studio::Json info={{"total",s.sequence.count()},{"fps",s.sequence.fps()},{"complete",s.sequence.complete()},{"gpuComplete",s.gpu_complete},{"renderedFrame",s.rendered},{"meshProbe",shared_editor->asset.probes()},{"framing",shared_editor->framing()}};
   if(!s.sequence.complete()){info["frame"]=s.sequence.frame();info["timestampUs"]=s.sequence.timestamp_us();info["durationUs"]=s.sequence.duration_us();}
   if(!studio_error.empty())info["error"]=studio_error;
   return info;

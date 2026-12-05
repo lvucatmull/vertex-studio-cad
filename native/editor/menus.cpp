@@ -10,11 +10,25 @@ void Editor::menu_bar(){
   auto menu=[&](const char* name){bool open=ImGui::BeginMenu(name);remember((std::string("Menu ")+name).c_str());return open;};
   bool idle=edit_available();
   if(menu("File")){
-    item("New shot",nullptr,idle,[&]{new_shot(model_choice?"portfolio-human-rigged":"industrial-robot-arm-rigged");});
+    item("New shot",nullptr,idle,[&]{new_shot(model_choice==2?"lamp-stage-rigged":model_choice?"portfolio-human-rigged":"industrial-robot-arm-rigged");});
     item("Open project...",nullptr,idle&&bool(open_file),[&]{open_file();});
     item("Save project",nullptr,idle&&bool(save_file),[&]{save_file(d.save().dump(2));});
     item("Restore recovery",nullptr,idle&&bool(restore_recovery),[&]{restore_recovery();});
     item("Export video...",nullptr,idle&&bool(export_video),[&]{export_video();});
+    ImGui::EndMenu();
+  }
+  if(menu("Create")){
+    if(ImGui::BeginMenu("Cameras")){
+      item("Camera",nullptr,idle,[&]{command({{"op","createCamera"}});selected_camera=int(d.cameras.size())-1;camera_open=true;});ImGui::EndMenu();
+    }remember("Menu Cameras");
+    item("Lamp stage shot",nullptr,idle,[&]{lamp();});
+    ImGui::EndMenu();
+  }
+  if(menu("Panels")){
+    item("Look Through Selected",nullptr,selected_camera>=0&&selected_camera<int(d.cameras.size()),[&]{view_camera=selected_camera;});
+    item("Perspective editor",nullptr,true,[&]{view_camera=-1;});
+    item("Camera Attributes",nullptr,selected_camera>=0,[&]{camera_open=true;});
+    ImGui::MenuItem("Resolution Gate 16:9",nullptr,&resolution_gate);remember("Menu Resolution Gate 16:9");
     ImGui::EndMenu();
   }
   if(menu("Edit")){

@@ -23,6 +23,7 @@ bool Editor::command(const Json &c) {
   }
 }
 void Editor::new_shot(const std::string &model) {
+  selected_camera=view_camera=-1;camera_open=false;
   AssetData next;
   next.load(assets + "/" + model + ".glb");
   Document document;
@@ -42,14 +43,15 @@ void Editor::new_shot(const std::string &model) {
   dope_selection=Json::array();
   dragging = key_dragging = false;
   key_frame = 0; graph_joints.clear();engine.tween.reset();tween_dragging=false;
-  model_choice = model == "portfolio-human-rigged" ? 1 : 0;
+  model_choice = model == "lamp-stage-rigged" ? 2 : model == "portfolio-human-rigged" ? 1 : 0;
   status = "Ready";
   asset.pose(engine.document);
 }
 void Editor::load_project(const Json &data) {
   std::string model = data.at("model");
-  if (model != "portfolio-human-rigged" && model != "industrial-robot-arm-rigged")
+  if (model != "portfolio-human-rigged" && model != "industrial-robot-arm-rigged" && model != "lamp-stage-rigged")
     throw std::runtime_error("Unsupported model");
+  selected_camera=view_camera=-1;camera_open=false;
   AssetData next;
   next.load(assets + "/" + model + ".glb");
   Document doc;
@@ -68,7 +70,7 @@ void Editor::load_project(const Json &data) {
   playing = dragging = key_dragging = false;
   dope_dragging=tangent_dragging=false;
   dope_selection=Json::array();graph_joints.clear();engine.tween.reset();tween_dragging=false;
-  model_choice = model == "portfolio-human-rigged" ? 1 : 0;
+  model_choice = model == "lamp-stage-rigged" ? 2 : model == "portfolio-human-rigged" ? 1 : 0;
   status = "Opened project";
 }
 void Editor::wave() {
@@ -98,6 +100,9 @@ void Editor::wave() {
 }
 Json Editor::state() const {
   auto s = engine.state();
+  s["viewportProjection"]=viewport_projection;
+  s["framing"]=framing();
+  s["selectedCamera"]=selected_camera;s["viewCamera"]=view_camera;s["resolutionGate"]=resolution_gate;
   s["widgets"] = widgets;
   s["axisSpace"]=axis_space; s["moveSnap"]=move_snap;s["rotateSnap"]=rotate_snap;s["selectedChannels"]=selected_channels;
   s["keySelection"] = dope_selection;

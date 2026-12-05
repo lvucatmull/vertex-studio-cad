@@ -34,7 +34,7 @@ window.studioExport = () => {
         await encoder.flush();if(encodingError)throw encodingError;
         if(chunks.length!==source)throw Error('Encoder did not return exactly one packet per rendered frame');
         const rendered=call('studio_export_info');
-        trace.push({sourceFrame:source,timestampUs:info.timestampUs,durationUs:info.durationUs,gpuComplete:rendered.gpuComplete,meshProbe:rendered.meshProbe});
+        trace.push({sourceFrame:source,timestampUs:info.timestampUs,durationUs:info.durationUs,gpuComplete:rendered.gpuComplete,meshProbe:rendered.meshProbe,framing:rendered.framing});
         info=call('studio_export_accept',['number'],[source]);if(info.error)throw Error(info.error);
         window.studioExportProgress={frame:source,total:info.total};
       }

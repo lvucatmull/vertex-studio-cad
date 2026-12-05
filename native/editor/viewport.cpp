@@ -24,13 +24,22 @@ void Editor::viewport(ImVec2 size) {
     bool larger = ImGui::IsKeyPressed(ImGuiKey_Equal) || ImGui::IsKeyPressed(ImGuiKey_KeypadAdd);
     if (smaller != larger) handle_scale = std::clamp(handle_scale + (larger ? .1f : -.1f), .5f, 2.f);
   }
-  if (!dragging && hovered && ImGui::IsMouseDragging(1)) {
+  if (view_camera<0 && !dragging && hovered && ImGui::IsMouseDragging(1)) {
     d.camera[0] += io.MouseDelta.x * .006f;
     d.camera[1] = std::clamp(d.camera[1] + io.MouseDelta.y * .006f, -1.25f, 1.25f);
   }
-  if (!dragging && hovered && io.MouseWheel)
+  if (view_camera<0 && !dragging && hovered && io.MouseWheel)
     d.camera[2] = std::clamp(d.camera[2] - io.MouseWheel * .4f, 2.f, 30.f);
   ViewCamera camera(d.camera,asset.center,origin.x,origin.y,size.x,size.y);
+  if(view_camera>=int(d.cameras.size()))view_camera=-1;
+  if(view_camera>=0){
+    float gw=size.x,gh=size.y;
+    if(resolution_gate){if(gw/gh>16.f/9)gw=gh*16.f/9;else gh=gw*9.f/16;}
+    float gx=origin.x+(size.x-gw)*.5f,gy=origin.y+(size.y-gh)*.5f;
+    camera=ViewCamera(camera_pose(d.cameras[view_camera],d.frame),gx,gy,gw,gh);
+
+  }
+  viewport_projection={{"matrix",camera.matrix},{"gate",{camera.x,camera.y,camera.width,camera.height}},{"camera",view_camera}};
   auto project = [&](std::array<float,3> p) { return camera.project(p); };
   int selected = engine.selected;
   constexpr int segments = 128;
@@ -157,6 +166,7 @@ void Editor::viewport(ImVec2 size) {
   }
   auto previous_flags=list->Flags;
   auto drawing=paint_scene(list,camera,true);
+  if(view_camera>=0&&resolution_gate)list->AddRect({camera.x,camera.y},{camera.x+camera.width,camera.y+camera.height},IM_COL32(225,190,110,255));
   auto &projected=drawing.vertices;
   if(modeling_open){
     int hit=-1;float distance=9,depth=1e9;
