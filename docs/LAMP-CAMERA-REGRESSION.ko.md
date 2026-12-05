@@ -39,7 +39,7 @@
 ## 회귀 결과
 
 - CTest 12/12: 기존 10개와 카메라·램프 Spec 유닛. 카메라 양끝/중간 보간·렌즈·회전·게이트/렌더 투영·Undo·원자적 오류·구버전·재열기, 램프 타이밍 재구성/Undo/288프레임 평가 포함.
-- 공용 웹 UI 전체 27개 중 첫 실행 25개 통과. clone에 미추적 reach-study.animation.json과 기존 캐릭터 MOV가 없어 2개가 실패했다. 원본 생성 입력을 복원하고 두 항목 재실행 2/2 통과. 신규 램프/카메라 UI 2개는 전체 실행에서도 통과했다.
+- 공용 웹 UI 전체 27개 중 첫 실행 25개 통과. clone에 미추적 reach-study.animation.json과 기존 캐릭터 MOV가 없어 2개가 실패했다. 원본 생성 입력을 복원하고 두 항목 재실행 2/2 통과. 신규 램프/카메라 UI 2개는 전체 실행에서도 통과했다. 정점 타이밍을 UI에서 142→132로 바꾸고 재구성한 뒤 Undo로 142를 복원하는 추가 UI 검사도 통과했다.
 - 네이티브 기존 전체 UI 회귀 통과: XYZ Move/Rotate/Scale의 중간 메시·연속 해제·Undo, 회전 링, Tweener, 캐릭터, 패널, 저장/재열기, 직접 MOV. 새 카메라 UI 8개 플래그 모두 통과: live, one Undo, release, Undo restore, gate/output, look through, roundtrip, separate editor view.
 - 아키텍처 4/4, 명령 경계/WebM 3/3, 메시 4개 자산 검증, Sites 4/4, 문서 링크 통과. macOS/WASM/프로덕션 빌드 성공.
 - 가려진 네이티브 창은 MTKView display-link가 멈추므로 회귀 모드만 타이머·별도 Metal UI 타깃으로 보강했다. 실제 앱과 같은 ImGui 입력/메뉴/렌더를 실행한다.
