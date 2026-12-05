@@ -15,7 +15,7 @@ const proof={info:cli('info'),source,movie,width:1920,height:1080,frames:288,fps
 assert.equal(proof.info.lastRigActionKey,240);assert.equal(proof.info.lastRigKey,288);assert.equal(proof.info.lastCameraActionKey,288);
 const hold=cli('rig',{frame:240});for(let frame=241;frame<=288;frame++)assert.deepEqual(cli('rig',{frame}),hold);proof.allRigFrames240Through288Hold=true;
 const video=execute(encoder,['-hide_banner','-i',path.join(output,movie),'-vf','showinfo','-fps_mode','passthrough','-f','null','-']);
-await writeFile(path.join(output,'decode-all-frames.log'),video.stderr);
+await writeFile(path.join(output,'decode-all-frames.log'),video.stderr.split('\n').map(line=>line.trimEnd()).join('\n'));
 proof.pts=[...video.stderr.matchAll(/\bn:\s*(\d+)\s+pts:\s*(-?\d+)\s+pts_time:([-\d.]+)/g)].map(m=>({index:+m[1],pts:+m[2],seconds:+m[3]}));
 assert.equal(proof.pts.length,288);assert(video.stderr.includes('1920x1080'));const timing=video.stderr.match(/config in time_base:\s*(\d+)\/(\d+),\s*frame_rate:\s*(\d+)\/(\d+)/);assert(timing);proof.timeBase=[+timing[1],+timing[2]];assert.equal(+timing[3]/+timing[4],24);
 proof.pts.forEach((p,i)=>{assert.equal(p.index,i);assert(Math.abs(p.pts*proof.timeBase[0]/proof.timeBase[1]-i/24)<1e-6);});
