@@ -20,12 +20,14 @@ void Editor::rendering_panels(){
     ImGui::SetNextWindowSize({350,260},ImGuiCond_FirstUseEver);
     if(ImGui::Begin("Render Settings",&render_open)){
       for(auto method:{"Preview","RayTracing"}){if(ImGui::RadioButton(method,d.rendering.value("engine",std::string("Preview"))==method))command({{"op","renderSettings"},{"settings",{{"engine",method}}}});remember((std::string("Render engine ")+method).c_str());}
+      for(auto backend:{"CPU","GPU"}){auto label=std::string("Ray backend ")+backend;if(ImGui::RadioButton(label.c_str(),d.rendering.value("rayBackend",std::string("CPU"))==backend))command({{"op","renderSettings"},{"settings",{{"rayBackend",backend}}}});remember(label.c_str());}
+      ImGui::TextWrapped("GPU: %s. Failures stop export; select CPU to retry.",gpu_backend.c_str());
       for(int height:{720,1080}){auto label=std::to_string(height)+"p output";if(ImGui::RadioButton(label.c_str(),d.rendering.value("outputHeight",720)==height))command({{"op","renderSettings"},{"settings",{{"outputHeight",height}}}});remember(label.c_str());}
       for(auto mode:{"Solid","Textured","Wireframe"}){if(ImGui::RadioButton(mode,d.rendering["mode"]==mode))command({{"op","renderSettings"},{"settings",{{"mode",mode}}}});remember((std::string("Render ")+mode).c_str());}
       float ambient=d.rendering["ambient"];if(ImGui::SliderFloat("Ambient",&ambient,0,1))command({{"op","renderSettings"},{"settings",{{"ambient",ambient}}}});
       bool shadows=d.rendering["shadows"];if(ImGui::Checkbox("Cast shadows",&shadows))command({{"op","renderSettings"},{"settings",{{"shadows",shadows}}}});remember("Cast shadows");
       bool ground=d.rendering["ground"];if(ImGui::Checkbox("Ground receiver",&ground))command({{"op","renderSettings"},{"settings",{{"ground",ground}}}});
-      ImGui::TextWrapped("Editor: fast preview. Export RayTracing: CPU BVH closest surface, smooth normals, 4 pixel samples, 4 area-light shadow rays and one ground reflection bounce. Infinite ground receiver. No hardware ray tracing or global illumination.");
+      ImGui::TextWrapped("Editor: fast preview. Export RayTracing: shared BVH closest surface, smooth normals, 4 pixel samples, 4 area-light shadow rays and one ground reflection bounce. Infinite ground receiver. GPU compute traversal; no dedicated RT hardware claim or global illumination.");
     }ImGui::End();
   }
   if(textures_open){

@@ -67,6 +67,8 @@ mkdir -p "$OUTPUT_DIR"
   --shell-file "$PROJECT_DIR/platform/web/shell.html" \
   -o "$OUTPUT_DIR/index.html"
 
+cp "$PROJECT_DIR/native/core/raytrace.wgsl" "$OUTPUT_DIR/raytrace.wgsl"
+cp "$PROJECT_DIR/platform/web/raytrace.js" "$OUTPUT_DIR/raytrace.js"
 cp "$PROJECT_DIR/platform/web/webm.js" "$OUTPUT_DIR/webm.js"
 cp "$PROJECT_DIR/platform/web/scene-export.js" "$OUTPUT_DIR/scene-export.js"
 cp "$PROJECT_DIR/platform/web/command-bridge.js" "$OUTPUT_DIR/command-bridge.js"

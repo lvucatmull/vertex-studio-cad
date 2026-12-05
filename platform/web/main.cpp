@@ -473,6 +473,7 @@ void frame(void *user_data) {
 }
 
 } // namespace
+#include "../../native/core/raytrace.hpp"
 extern "C" {
 EMSCRIPTEN_KEEPALIVE const char *studio_state() {
   if(!studio_ready)return "{\"ready\":false,\"error\":\"Initializing WebGPU\"}";
@@ -606,6 +607,13 @@ EMSCRIPTEN_KEEPALIVE const char *studio_export_end(){
   return studio_state();
 }
 }
+
+EM_ASYNC_JS(double, compute_ray, (const float* f,int fs,const float* n,int ns,const float* p,int ps,const float* l,int ls,const unsigned* t,int ts,unsigned char* out,int bytes), {
+ try{
+  const packet=()=>[HEAPF32.subarray(f/4,f/4+fs),HEAPF32.subarray(n/4,n/4+ns),HEAPF32.subarray(p/4,p/4+ps),HEAPF32.subarray(l/4,l/4+ls),HEAPU32.subarray(t/4,t/4+ts)];
+  const result=new Uint8Array(bytes);const ms=await window.studioComputeRay(packet,result);HEAPU8.set(result,out);return ms;
+ }catch(e){window.studioRayFailure=e.message;console.error(e);return -1;}
+});
 int main() {
   if (glfwInit() == GLFW_FALSE)
     return 1;
@@ -652,6 +660,13 @@ int main() {
   shared_ui = EM_ASM_INT({ return !new URLSearchParams(location.search).has('legacy'); });
   if (shared_ui) {
     shared_editor = std::make_unique<studio::Editor>(engine, "/assets/meshes");
+    shared_editor->gpu_backend="WebGPU compute WGSL (explicit failure, no CPU fallback)";
+    shared_editor->gpu_raytrace=[](const studio::RayPacket &p,const studio::RayOptions &o){
+      studio::RayImage image{o.width,o.height,std::vector<unsigned char>(size_t(o.width)*o.height*4),0};
+      image.milliseconds=compute_ray(p.faces.data(),p.faces.size(),p.nodes.data(),p.nodes.size(),p.parameters.data(),p.parameters.size(),p.lights.data(),p.lights.size(),p.texture.data(),p.texture.size(),image.rgba.data(),image.rgba.size());
+      if(image.milliseconds<0)throw std::runtime_error("WebGPU compute failed; see export error and browser diagnostics; choose CPU explicitly");return image;
+    };
+
     shared_editor->new_shot("industrial-robot-arm-rigged");
     shared_editor->save_file = [](const std::string &text) {
       EM_ASM({ window.studioSave(UTF8ToString($0)); }, text.c_str());

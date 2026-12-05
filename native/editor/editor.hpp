@@ -2,9 +2,11 @@
 #include "../assets/asset_data.hpp"
 #include "imgui.h"
 #include <functional>
+
 #include <memory>
 namespace studio {
 struct ViewCamera;
+struct RayPacket;struct RayOptions;struct RayImage;
 struct SceneDrawing;
 class Editor {
 public:
@@ -28,6 +30,8 @@ public:
   ImTextureData *material_texture=nullptr;
   std::unique_ptr<ImTextureData> ray_texture;
   double ray_ms=0;
+  std::function<RayImage(const RayPacket&,const RayOptions&)> gpu_raytrace;
+  std::string gpu_backend="Unavailable";
   bool texture_registered=false;
   void rendering_panels();
   ImTextureRef texture_ref();

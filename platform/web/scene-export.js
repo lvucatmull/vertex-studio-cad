@@ -5,7 +5,7 @@ window.studioExport = () => {
   window.studioExportBusy = true;
   // File > Export is invoked from inside a WASM ImGui draw. Finish that draw first.
   setTimeout(async () => {
-    let encoder,started=false;
+    let encoder,started=false;const wallStart=performance.now();
     const chunks=[],trace=[];
     const call=(name,types=[],values=[])=>JSON.parse(Module.ccall(name,'string',types,values));
     try {
@@ -22,11 +22,14 @@ window.studioExport = () => {
       let info=call('studio_export_begin',['number','number'],[width,height]);
       if(info.error)throw Error(info.error);started=true;
       while(!info.complete){
-        const source=info.frame;
+        const source=info.frame;const renderStart=performance.now();
         await new Promise((resolve,reject)=>{
           window.studioExportFrameResolve=resolve;window.studioExportFrameReject=reject;
-          if(!Module.ccall('studio_export_render','number',['number'],[source]))reject(Error(call('studio_export_info').error||'Scene render failed'));
+          Promise.resolve(Module.ccall('studio_export_render','number',['number'],[source],{async:true})).then(ok=>{if(!ok)reject(Error(call('studio_export_info').error||'Scene render failed'));},reject);
         });
+        const renderMs=performance.now()-renderStart;
+        if(window.studioExportFrameObserver)await window.studioExportFrameObserver(canvas,source);
+        const encodeStart=performance.now();
         // A test can deliberately make rendering slower than the authored FPS.
         if(window.studioExportTestDelayMs)await new Promise(r=>setTimeout(r,window.studioExportTestDelayMs));
         const frame=new VideoFrame(canvas,{timestamp:info.timestampUs,duration:info.durationUs});
@@ -34,16 +37,16 @@ window.studioExport = () => {
         await encoder.flush();if(encodingError)throw encodingError;
         if(chunks.length!==source)throw Error('Encoder did not return exactly one packet per rendered frame');
         const rendered=call('studio_export_info');
-        trace.push({sourceFrame:source,timestampUs:info.timestampUs,durationUs:info.durationUs,gpuComplete:rendered.gpuComplete,renderEngine:initial.rendering?.engine||'Preview',meshProbe:rendered.meshProbe,framing:rendered.framing});
+        trace.push({renderMs,encodeMs:performance.now()-encodeStart,rayMs:JSON.parse(Module.ccall("studio_state","string",[],[])).rayMs,rayBackend:initial.rendering?.rayBackend||"CPU",sourceFrame:source,timestampUs:info.timestampUs,durationUs:info.durationUs,gpuComplete:rendered.gpuComplete,renderEngine:initial.rendering?.engine||'Preview',meshProbe:rendered.meshProbe,framing:rendered.framing});
         info=call('studio_export_accept',['number'],[source]);if(info.error)throw Error(info.error);
         window.studioExportProgress={frame:source,total:info.total};
       }
       encoder.close();encoder=null;
       const bytes=studioWebM({width,height,fps:initial.fps,frames:chunks});
-      window.studioExportResult={completed:true,frames:chunks.length,fps:initial.fps,width,height,durationUs:Math.round(chunks.length*1e6/initial.fps),trace};
+      window.studioExportResult={wallMs:performance.now()-wallStart,raySystem:window.studioRaySystem,rayBackend:initial.rendering?.rayBackend||"CPU",completed:true,frames:chunks.length,fps:initial.fps,width,height,durationUs:Math.round(chunks.length*1e6/initial.fps),trace};
       studioDownload(new Blob([bytes],{type:'video/webm'}),'shot.webm');
     } catch(error) {
-      window.studioExportResult={completed:false,error:error.message,frames:chunks.length,trace};
+      window.studioExportResult={completed:false,error:error.message+(window.studioRayFailure?': '+window.studioRayFailure:''),frames:chunks.length,trace};
       console.error('Animation export:',error);
     } finally {
       if(encoder?.state!=='closed')encoder?.close();

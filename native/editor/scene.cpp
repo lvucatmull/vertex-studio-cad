@@ -54,7 +54,12 @@ void Editor::render_scene(ImDrawList &list,ImDrawData &data,int width,int height
   if(engine.document.render_camera>=0)camera=ViewCamera(camera_pose(engine.document.cameras.at(engine.document.render_camera),engine.document.frame),0,0,float(width),float(height));
   if(engine.document.rendering.value("engine",std::string("Preview"))=="RayTracing"){
     float floor=1e9f;for(size_t i=1;i<asset.rest.size();i+=3)floor=std::min(floor,asset.rest[i]);floor-=.025f;
-    auto image=raytrace(camera,asset.positions,asset.posed_normals,asset.indices,engine.document.rendering,engine.document.lights,floor,RayOptions{width,height,4,4,true},asset.uv);ray_ms=image.milliseconds;
+    RayOptions options{width,height,4,4,true};
+    RayImage image;
+    if(engine.document.rendering.value("rayBackend",std::string("CPU"))=="GPU"){
+      if(!gpu_raytrace)throw std::runtime_error("GPU ray tracing unavailable; select CPU explicitly");
+      image=gpu_raytrace(ray_packet(camera,asset.positions,asset.posed_normals,asset.indices,engine.document.rendering,engine.document.lights,floor,options,asset.uv),options);
+    }else image=raytrace(camera,asset.positions,asset.posed_normals,asset.indices,engine.document.rendering,engine.document.lights,floor,options,asset.uv);ray_ms=image.milliseconds;
     if(!ray_texture||ray_texture->Width!=width||ray_texture->Height!=height){
       if(ray_texture){ray_texture->WantDestroyNextFrame=true;material_textures.push_back(std::move(ray_texture));}
       ray_texture=std::make_unique<ImTextureData>();ray_texture->Create(ImTextureFormat_RGBA32,width,height);ray_texture->UseColors=true;ImGui::RegisterUserTexture(ray_texture.get());ImGui::GetPlatformIO().Textures.push_back(ray_texture.get());
