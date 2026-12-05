@@ -75,7 +75,7 @@ CMake/C++20 및 cgltf 헤더가 필요하다. `CAD_CGLTF_DIR`로 헤더 디렉�
 }
 ```
 
-클라이언트는 `initialize` 후 `notifications/initialized`, `tools/list`, `tools/call`을 호출한다. 도구는 open/info/rig/cameras/tracks/set_key/save/render_png/render_mov 9개다. JSON Schema에 타입·필수 인자·범위·열거형·미지 인자 거부를 명시하고 런타임에서도 검사한다. JSON-RPC 오류는 parse -32700, invalid request -32600, method -32601, params -32602, 초기화 전 호출 -32002다. 실제 도구 작업 실패는 표준 `result.isError:true`와 text content로 전달한다. stdout은 newline-delimited JSON-RPC만 쓰며 인코더 진단은 stderr로 간다. 긴 MOV 호출은 클라이언트 요청 timeout을 충분히 설정해야 한다(검증 클라이언트는 30분).
+클라이언트는 `initialize` 후 `notifications/initialized`, `tools/list`, `tools/call`을 호출한다. 도구는 open/info/rig/cameras/tracks/set_key/set_local_rule/save/render_png/render_mov 10개다. JSON Schema에 타입·필수 인자·범위·열거형·미지 인자 거부를 명시하고 런타임에서도 검사한다. JSON-RPC 오류는 parse -32700, invalid request -32600, method -32601, params -32602, 초기화 전 호출 -32002다. 실제 도구 작업 실패는 표준 `result.isError:true`와 text content로 전달한다. stdout은 newline-delimited JSON-RPC만 쓰며 인코더 진단은 stderr로 간다. 긴 MOV 호출은 클라이언트 요청 timeout을 충분히 설정해야 한다(검증 클라이언트는 30분).
 
 MCP는 직렬 실행한다. 렌더 도중 취소/병렬 작업은 구현하지 않았다. SIGINT/SIGTERM으로 강제 종료하면 숨김 `.studio-*` 임시 파일이 남을 수 있으나 최종 이름으로 불완전 출력을 게시하지 않는다.
 

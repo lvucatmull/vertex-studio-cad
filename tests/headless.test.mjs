@@ -13,9 +13,16 @@ const init=rpc(1,'initialize',{protocolVersion:'2025-06-18',capabilities:{},clie
 const ready={jsonrpc:'2.0',method:'notifications/initialized'};
 function run(messages,mode='mcp',options=[]){const p=spawnSync(bin,[...args,...options,mode],{input:messages.map(m=>typeof m==='string'?m:JSON.stringify(m)).join('\n')+'\n',encoding:'utf8',maxBuffer:8*1024*1024});assert.equal(p.signal,null);return {status:p.status,responses:p.stdout.trim().split('\n').filter(Boolean).map(JSON.parse)};}
 test.after(()=>rmSync(dir,{recursive:true,force:true}));
+test('Lamp rules: CLI/MCP same evaluated bounds, lock rejection, save/reopen and invalid input atomicity',()=>{
+ const steps=[{tool:'open',arguments:{path:'shot.json'}},{tool:'set_local_rule',arguments:{joint:2,channel:5,minEnabled:true,minimum:-20,maxEnabled:true,maximum:30}},{tool:'set_key',arguments:{target:'rig',index:2,channel:5,frame:1,value:95}},{tool:'rig',arguments:{frame:1}},{tool:'set_local_rule',arguments:{joint:2,channel:0,locked:true}},{tool:'set_key',arguments:{target:'rig',index:2,channel:0,frame:1,value:55}},{tool:'set_local_rule',arguments:{joint:2,channel:5,minimum:90}},{tool:'save',arguments:{path:'rules.json'}},{tool:'open',arguments:{path:'rules.json'}},{tool:'rig',arguments:{frame:1}}];
+ const b=run(steps,'batch').responses;assert.equal(b[3].result[2].values[5],30);assert.equal(b[5].ok,false);assert.equal(b[6].ok,false);assert.deepEqual(b[3].result,b[9].result);
+ const messages=[init,ready,...steps.slice(0,4).map((s,i)=>rpc(i+2,'tools/call',{name:s.tool,arguments:s.arguments}))];const m=run(messages).responses;assert.equal(m.at(-1).result.isError,false);assert.deepEqual(JSON.parse(m.at(-1).result.content[0].text),b[3].result);
+ const p=spawnSync(bin,[...args,'--shot','rules.json','cli','rig',JSON.stringify({frame:1})],{encoding:'utf8'});assert.equal(p.status,0);assert.deepEqual(JSON.parse(p.stdout).result,b[9].result);
+ const renders=run([{tool:'open',arguments:{path:'rules.json'}},{tool:'render_png',arguments:{path:'limited.png',frame:1,width:32,height:32,samples:1,shadow_samples:1}},{tool:'set_key',arguments:{target:'rig',index:2,channel:5,frame:1,value:30}},{tool:'render_png',arguments:{path:'explicit.png',frame:1,width:32,height:32,samples:1,shadow_samples:1}}],'batch');assert.equal(renders.status,0);assert.deepEqual(readFileSync(path.join(dir,'limited.png')),readFileSync(path.join(dir,'explicit.png')));
+});
 test('MCP lifecycle, negotiation, notifications and protocol errors',()=>{
  const {responses:r,status}=run(['{bad',rpc(0,'tools/list'),init,ready,rpc(2,'tools/list'),rpc(3,'missing'),rpc(4,'tools/call',{name:'missing'}),{jsonrpc:'2.0',id:5,method:4},rpc(6,'ping')]);
- assert.equal(status,0);assert.equal(r[0].error.code,-32700);assert.equal(r[1].error.code,-32002);assert.equal(r[2].result.protocolVersion,'2025-06-18');assert.equal(r[3].result.tools.length,9);assert.equal(r[4].error.code,-32601);assert.equal(r[5].error.code,-32602);assert.equal(r[6].error.code,-32600);assert.deepEqual(r[7].result,{});
+ assert.equal(status,0);assert.equal(r[0].error.code,-32700);assert.equal(r[1].error.code,-32002);assert.equal(r[2].result.protocolVersion,'2025-06-18');assert.equal(r[3].result.tools.length,10);assert.equal(r[4].error.code,-32601);assert.equal(r[5].error.code,-32602);assert.equal(r[6].error.code,-32600);assert.deepEqual(r[7].result,{});
  assert.equal(run(['x'.repeat(1024*1024+1)]).responses[0].error.code,-32700);
 });
 test('Failed open/key edit preserve live document; errors stay in MCP tool results',()=>{

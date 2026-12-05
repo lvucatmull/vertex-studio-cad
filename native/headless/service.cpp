@@ -12,6 +12,7 @@ Json Service::tools(){
  add("open","Open a shot inside the configured trust root",{{"path",path}},{"path"});
  for(auto n:{"info","cameras","tracks"})add(n,"Inspect the open shot",Json::object(),Json::array());
  add("rig","Inspect joint hierarchy and evaluated local channels/world matrices at a source frame",{{"frame",integer(1,2400)}},Json::array());
+ add("set_local_rule","Set a local translation/rotation lock or independent rotation bounds; locks capture the current evaluated value",{{"joint",integer(0,10000)},{"channel",integer(0,5)},{"locked",{{"type","boolean"}}},{"minEnabled",{{"type","boolean"}}},{"maxEnabled",{{"type","boolean"}}},{"minimum",{{"type","number"}}},{"maximum",{{"type","number"}}}},{"joint","channel"});
  add("set_key","Create or replace a base rig or camera channel key",{{"target",{{"type","string"},{"enum",{"rig","camera"}}}},{"index",integer(0,10000)},{"channel",integer(0,8)},{"frame",integer(1,2400)},{"value",{{"type","number"}}},{"mode",{{"type","string"},{"enum",{"linear","smooth","step","cubic"}}}}},{"target","index","channel","frame","value"});
  add("save","Save a copy atomically; existing paths are never overwritten",{{"path",path}},{"path"});
  Json render={{"path",path},{"width",integer(16,4096)},{"height",integer(16,4096)},{"samples",integer(1,16)},{"shadow_samples",integer(1,16)}};
@@ -35,7 +36,7 @@ Json Service::call(const std::string&name,const Json&a){
  for(auto it=a.begin();it!=a.end();++it){
   if(!s["properties"].contains(it.key()))throw std::invalid_argument("Unknown argument: "+it.key());
   auto p=s["properties"][it.key()];std::string t=p["type"];
-  if((t=="string"&&!it->is_string())||(t=="integer"&&!it->is_number_integer())||(t=="number"&&!it->is_number()))throw std::invalid_argument("Invalid type: "+it.key());
+  if((t=="boolean"&&!it->is_boolean())||(t=="string"&&!it->is_string())||(t=="integer"&&!it->is_number_integer())||(t=="number"&&!it->is_number()))throw std::invalid_argument("Invalid type: "+it.key());
   if(p.contains("minimum")&&(*it<p["minimum"]||*it>p["maximum"]))throw std::invalid_argument("Out of bounds: "+it.key());
   if(p.contains("minLength")&&it->get<std::string>().empty())throw std::invalid_argument("Empty path");
   if(p.contains("enum")&&std::find(p["enum"].begin(),p["enum"].end(),*it)==p["enum"].end())throw std::invalid_argument("Invalid choice: "+it.key());
@@ -48,6 +49,7 @@ Json Service::call(const std::string&name,const Json&a){
   engine=std::move(e);asset=std::move(next);source=host.path(a.at("path")).string();opened=true;return call("info",Json::object());
  }
  if(!opened)throw std::runtime_error("Open a shot first");auto &d=engine.document;
+ if(name=="set_local_rule"){auto cmd=a;cmd["op"]="localRule";d.command(cmd);return {{"updated",true},{"joints",d.save()["joints"]}};}
  if(name=="info"){
   int rig=0,camera=0,action=0;
   auto scan=[&](const auto&ch,int&last){for(auto&c:ch){for(size_t k=0;k<c.keys.size();++k){last=std::max(last,c.keys[k].frame);if(k&&(c.keys[k].value!=c.keys[k-1].value||(c.keys[k-1].mode=="cubic"&&(c.keys[k-1].outSlope!=0||c.keys[k].inSlope!=0))))action=std::max(action,c.keys[k].frame);}}};
@@ -60,7 +62,7 @@ Json Service::call(const std::string&name,const Json&a){
  if(name=="set_key"){
   int f=a.at("frame"),i=a.at("index"),c=a.at("channel");if(f>d.end)throw std::runtime_error("Frame outside shot");
   Document next=d;next.active_layer=-1;std::string mode=a.value("mode",std::string("linear"));float v=a.at("value");
-  if(a.at("target")=="rig"){if(i>=int(next.joints.size()))throw std::runtime_error("Invalid joint");Document::validate_value(v,c);next.upsert(next.joints[i].channels[c],f,v,mode,true);}
+  if(a.at("target")=="rig"){if(i>=int(next.joints.size()))throw std::runtime_error("Invalid joint");next.require_unlocked(i,c);Document::validate_value(v,c);next.upsert(next.joints[i].channels[c],f,v,mode,true);}
   else{if(i>=int(next.cameras.size())||c>=7)throw std::runtime_error("Invalid camera channel");auto p=camera_pose(next.cameras[i],f);p[c]=v;validate_camera_pose(p);next.upsert(next.cameras[i].channels[c],f,v,mode,true);}
   next.active_layer=d.active_layer;next.evaluate_scene();d=std::move(next);return {{"updated",true},{"frame",f}};
  }
