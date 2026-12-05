@@ -1,6 +1,6 @@
 function studioDownload(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}
       window.studioSave=text=>studioDownload(new Blob([text],{type:'application/json'}),'shot.animation.json');
-      function studioLoad(text){const result=JSON.parse(Module.ccall('studio_command','string',['string'],[JSON.stringify({op:'load',data:JSON.parse(text)})]));if(result.error)throw Error(result.error);}
+      function studioLoad(text){const result=studioInvokeCommand(Module,{op:'load',data:JSON.parse(text)});if(result.error)throw Error(result.error);}
       window.studioOpen=()=>{const input=document.getElementById('project-file');input.click();};
       window.studioRestore=()=>{const text=localStorage.getItem('studio-imgui-recovery');if(text)studioLoad(text);};
       window.studioExport=async()=>{
@@ -35,7 +35,7 @@ window.studioImportTexture=()=>{
   const image=await createImageBitmap(file);if(image.width>512||image.height>512){image.close();throw Error("PNG maximum size is 512 x 512");}
   const canvas=document.createElement("canvas");canvas.width=image.width;canvas.height=image.height;const ctx=canvas.getContext("2d");ctx.drawImage(image,0,0);image.close();
   const pixels=Array.from(ctx.getImageData(0,0,canvas.width,canvas.height).data,v=>v.toString(16).padStart(2,"0")).join("");
-  const result=JSON.parse(Module.ccall("studio_command","string",["string"],[JSON.stringify({op:"renderSettings",settings:{texture:"custom",mode:"Textured",width:canvas.width,height:canvas.height,pixels}})]));if(result.error)throw Error(result.error);
- }catch(e){Module.ccall("studio_command","string",["string"],[JSON.stringify({op:"textureError",message:e.message})]);}};
+  const result=studioInvokeCommand(Module,{op:"renderSettings",settings:{texture:"custom",mode:"Textured",width:canvas.width,height:canvas.height,pixels}});if(result.error)throw Error(result.error);
+ }catch(e){studioInvokeCommand(Module,{op:"textureError",message:e.message});}};
  input.click();
 };

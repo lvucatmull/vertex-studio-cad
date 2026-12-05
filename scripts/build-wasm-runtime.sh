@@ -56,7 +56,8 @@ mkdir -p "$OUTPUT_DIR"
   -sINITIAL_MEMORY=268435456 \
   -sMAXIMUM_MEMORY=2147483648 \
   -sFILESYSTEM=1 \
-  -sEXPORTED_RUNTIME_METHODS=ccall,cwrap \
+  -sEXPORTED_FUNCTIONS='["_main","_malloc","_free"]' \
+  -sEXPORTED_RUNTIME_METHODS=ccall,cwrap,lengthBytesUTF8,stringToUTF8 \
   -sDISABLE_EXCEPTION_CATCHING=0 \
   -sENVIRONMENT=web \
   --use-port=emdawnwebgpu \
@@ -66,6 +67,7 @@ mkdir -p "$OUTPUT_DIR"
   --shell-file "$PROJECT_DIR/platform/web/shell.html" \
   -o "$OUTPUT_DIR/index.html"
 
+cp "$PROJECT_DIR/platform/web/command-bridge.js" "$OUTPUT_DIR/command-bridge.js"
 cp "$PROJECT_DIR/platform/web/bridge.js" "$OUTPUT_DIR/bridge.js"
 
 node "$PROJECT_DIR/scripts/sanitize-native-runtime.mjs" \
