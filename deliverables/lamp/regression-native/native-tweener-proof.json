@@ -1,0 +1,10 @@
+{
+  "continuousRelease": true,
+  "escapeRestores": true,
+  "fixedFrame": true,
+  "live25": true,
+  "live75": true,
+  "oneUndo": true,
+  "reopen": true,
+  "undoRestores": true
+}

@@ -20,3 +20,8 @@ macOS는 저장 대화상자에서 MOV 경로를 선택하고 AVFoundation/H.264
 ![MOV에서 디코딩한 착지 프레임](images/export-scene-landing.png)
 
 1440키 실제 제작 샷의 파일 열기·편집·저장·재열기 및 양 플랫폼의 288프레임/PTS 검사는 [수정·회귀 보고서](../EXPORT-REGRESSION.ko.md)에 있습니다.
+
+
+## 장면 카메라와 램프 샷
+
+Create > Lamp stage shot으로 관절형 램프와 입체 문자를 생성한다. Create > Cameras > Camera로 촬영 카메라를 만들고 Outliner에서 선택한 뒤 Panels > Look Through Selected로 구도를 본다. Camera Attributes의 Use as render camera가 실제 출력 카메라를 정한다. 위치/회전/초점거리와 Set camera key, 16:9 Resolution Gate를 사용할 수 있다. 자세한 계약은 [촬영 카메라 Spec](../LAMP-CAMERA-SPEC.ko.md), 결과와 보존 경로는 [검증 보고서](../LAMP-CAMERA-REGRESSION.ko.md)를 참고한다.

@@ -1,0 +1,10 @@
+{
+  "/Users/seongjoo/Desktop/portfolio/animation-studio/tests/fixtures/hop-study.animation.json": {
+    "sha256": "3ed018fecd4b9e274baea67d5f5ee1eab88a2866889a42f6b52c8f4497101128",
+    "bytes": 174000
+  },
+  "/Users/seongjoo/Desktop/portfolio/animation-studio/deliverables/export-fixes/native/hop-study.mov": {
+    "sha256": "46cedea7e4aad27dc4d467f4b6a5bb4785f8df4a71611b0836ca9402e02c24c4",
+    "bytes": 1307149
+  }
+}

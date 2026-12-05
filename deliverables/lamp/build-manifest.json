@@ -1,0 +1,35 @@
+{
+  "createdUTC": "2026-12-05T16:27:37.716128+00:00",
+  "branch": "animation-studio",
+  "base": "25b3329051f553152c890faecac1f3fe9c7999ad",
+  "files": {
+    "release/Animation Studio Native.app/Contents/MacOS/AnimationStudioNative": {
+      "sha256": "802e3ed108b247c549ced1f2a3f2f6d65eaa15ccd7f5a7f75a9ad4d79f353762",
+      "bytes": 2084368
+    },
+    "public/native-runtime/index.wasm": {
+      "sha256": "7d07000ce6a3e91d55095e43350ba1636d937aab031ca68c31809a5685bc8761",
+      "bytes": 2773345
+    },
+    "public/native-runtime/index.data": {
+      "sha256": "0c28109dd244aebdbb0143e98435c7637bc8983fd7916ecf68d5155f780779a3",
+      "bytes": 14906319
+    },
+    "public/assets/meshes/lamp-stage-rigged.glb": {
+      "sha256": "c9b234ca7c5593f563dc251a6e6e8b5a7ca1ace89d326421c26700f3a8b80604",
+      "bytes": 785512
+    },
+    "deliverables/lamp/native/lamp-stage.animation.json": {
+      "sha256": "e7cb88f2cf8daa18640a1da111ff966cd1e5a611b11c4e257d3ca3ce33224601",
+      "bytes": 17125
+    },
+    "deliverables/lamp/native/lamp-stage.mov": {
+      "sha256": "3ec047f69318ff88b3a4dfcd107e572e7900ef10cf3f20f7548f92ab16875cd7",
+      "bytes": 663737
+    },
+    "deliverables/lamp/web/lamp-stage.webm": {
+      "sha256": "b0a0745d0fe8c32da844bd50cbf3546be1dbaf4786b476f67a08f613475e9e6e",
+      "bytes": 1804129
+    }
+  }
+}

@@ -21,3 +21,5 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 - The portfolio deliverable includes an interactive wireframe plus Korean educational HTML documentation covering product planning, frontend architecture, backend architecture, the WASM boundary, data flow, lifecycle state, testing, and rollout.
 - Keep the UI original and portfolio-safe; do not use Autodesk or Maya logos or copy proprietary branding.
 - After each coherent CAD milestone is implemented and verified, commit it and immediately push the CAD subtree to `lvucatmull/vertex-studio-cad` `main`. Never push CAD work to the unrelated parent `HarnessFarm` remote.
+
+- Animation camera direction: named scene cameras use Create > Cameras, Outliner selection and Panels > Look Through Selected. Keep the editor view separate from the render camera; share keyed transform/lens evaluation and the 16:9 resolution gate with native MOV and web WebM export. Preserve the existing robot shot when producing the articulated lamp stage.

@@ -1,0 +1,208 @@
+{
+  "liveFirst": [
+    0,
+    3,
+    23,
+    -2.5,
+    0,
+    0,
+    37
+  ],
+  "liveSecond": [
+    0,
+    3,
+    23,
+    -2.5,
+    0,
+    0,
+    39.5
+  ],
+  "cameras": [
+    {
+      "channels": [
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "smooth",
+              "value": 0
+            },
+            {
+              "frame": 288,
+              "mode": "smooth",
+              "value": 0.3499999940395355
+            }
+          ],
+          "value": 0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "smooth",
+              "value": 3
+            },
+            {
+              "frame": 288,
+              "mode": "smooth",
+              "value": 3.1500000953674316
+            }
+          ],
+          "value": 3
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "smooth",
+              "value": 23
+            },
+            {
+              "frame": 288,
+              "mode": "smooth",
+              "value": 22.5
+            }
+          ],
+          "value": 23
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "smooth",
+              "value": -2.5
+            },
+            {
+              "frame": 288,
+              "mode": "smooth",
+              "value": -2.5
+            }
+          ],
+          "value": -2.5
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "smooth",
+              "value": 0
+            },
+            {
+              "frame": 288,
+              "mode": "smooth",
+              "value": 0
+            }
+          ],
+          "value": 0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "smooth",
+              "value": 0
+            },
+            {
+              "frame": 288,
+              "mode": "smooth",
+              "value": 0
+            }
+          ],
+          "value": 0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "smooth",
+              "value": 35
+            },
+            {
+              "frame": 288,
+              "mode": "smooth",
+              "value": 36
+            }
+          ],
+          "value": 35
+        }
+      ],
+      "name": "Lamp master"
+    },
+    {
+      "channels": [
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "smooth",
+              "value": 0
+            }
+          ],
+          "value": 0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "smooth",
+              "value": 2
+            }
+          ],
+          "value": 2
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "smooth",
+              "value": 14
+            }
+          ],
+          "value": 14
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "smooth",
+              "value": 0
+            }
+          ],
+          "value": 0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "smooth",
+              "value": 0
+            }
+          ],
+          "value": 0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "smooth",
+              "value": 0
+            }
+          ],
+          "value": 0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "smooth",
+              "value": 35
+            }
+          ],
+          "value": 35
+        }
+      ],
+      "name": "Camera 2"
+    }
+  ],
+  "renderCamera": 0
+}
