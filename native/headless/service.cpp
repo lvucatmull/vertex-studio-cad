@@ -10,7 +10,8 @@ Json Service::tools(){
  auto add=[&](const char*n,const char*d,Json p,Json r){result.push_back({{"name",n},{"description",d},{"inputSchema",schema(p,r)}});};
  Json path={{"type","string"},{"minLength",1}};
  add("open","Open a shot inside the configured trust root",{{"path",path}},{"path"});
- for(auto n:{"info","rig","cameras","tracks"})add(n,"Inspect the open shot",Json::object(),Json::array());
+ for(auto n:{"info","cameras","tracks"})add(n,"Inspect the open shot",Json::object(),Json::array());
+ add("rig","Inspect joint hierarchy and evaluated local channels/world matrices at a source frame",{{"frame",integer(1,2400)}},Json::array());
  add("set_key","Create or replace a base rig or camera channel key",{{"target",{{"type","string"},{"enum",{"rig","camera"}}}},{"index",integer(0,10000)},{"channel",integer(0,8)},{"frame",integer(1,2400)},{"value",{{"type","number"}}},{"mode",{{"type","string"},{"enum",{"linear","smooth","step","cubic"}}}}},{"target","index","channel","frame","value"});
  add("save","Save a copy atomically; existing paths are never overwritten",{{"path",path}},{"path"});
  Json render={{"path",path},{"width",integer(16,4096)},{"height",integer(16,4096)},{"samples",integer(1,16)},{"shadow_samples",integer(1,16)}};
@@ -49,11 +50,11 @@ Json Service::call(const std::string&name,const Json&a){
  if(!opened)throw std::runtime_error("Open a shot first");auto &d=engine.document;
  if(name=="info"){
   int rig=0,camera=0,action=0;
-  auto scan=[&](const auto&ch,int&last){for(auto&c:ch){for(size_t k=0;k<c.keys.size();++k){last=std::max(last,c.keys[k].frame);if(k&&c.keys[k].value!=c.keys[k-1].value)action=std::max(action,c.keys[k].frame);}}};
+  auto scan=[&](const auto&ch,int&last){for(auto&c:ch){for(size_t k=0;k<c.keys.size();++k){last=std::max(last,c.keys[k].frame);if(k&&(c.keys[k].value!=c.keys[k-1].value||(c.keys[k-1].mode=="cubic"&&(c.keys[k-1].outSlope!=0||c.keys[k].inSlope!=0))))action=std::max(action,c.keys[k].frame);}}};
   for(auto&j:d.joints)scan(j.channels,rig);for(auto&l:d.layer_channels)for(auto&j:l)scan(j,rig);int rigAction=action;action=0;for(auto&c:d.cameras)scan(c.channels,camera);
   return {{"source",source},{"name",d.name},{"model",d.model},{"firstFrame",1},{"lastFrame",d.end},{"fps",d.fps},{"frame",d.frame},{"lastRigKey",rig},{"lastRigActionKey",rigAction},{"lastCameraKey",camera},{"lastCameraActionKey",action},{"renderCamera",d.render_camera}};
  }
- if(name=="rig"){Json r=Json::array();for(size_t i=0;i<d.joints.size();++i)r.push_back({{"index",i},{"name",d.joints[i].name},{"parent",d.joints[i].parent}});return r;}
+ if(name=="rig"){Document sample=d;int f=a.value("frame",int(d.frame));if(f>d.end)throw std::runtime_error("Frame outside shot");sample.command({{"op","seek"},{"frame",f}});Json r=Json::array();for(size_t i=0;i<sample.joints.size();++i){Json values=Json::array();for(int c=0;c<9;c++)values.push_back(sample.posed(i,c));r.push_back({{"index",i},{"name",sample.joints[i].name},{"parent",sample.joints[i].parent},{"values",values},{"world",sample.world[i]}});}return r;}
  if(name=="cameras")return save_cameras(d.cameras);
  if(name=="tracks"){auto saved=d.save();return {{"joints",saved["joints"]},{"layers",saved["layers"]},{"cameras",saved.value("cameras",Json::array())}};}
  if(name=="set_key"){

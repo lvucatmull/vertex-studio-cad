@@ -9,9 +9,10 @@ Json error(Json id,int code,const std::string&m){return {{"jsonrpc","2.0"},{"id"
 bool line(std::string&s){s.clear();char c;while(std::cin.get(c)){if(c=='\n')return true;if(s.size()>=1024*1024)throw std::runtime_error("Request exceeds 1 MiB");s+=c;}return !s.empty();}
 void mcp(Service&service){
  bool initialized=false,ready=false;std::string text;
- while(line(text)){
+ while(true){
+  try{if(!line(text))return;}catch(const std::exception&e){emit(error(nullptr,-32700,e.what()));return;}
   Json q;try{q=Json::parse(text);}catch(...){emit(error(nullptr,-32700,"Parse error"));continue;}
-  if(!q.is_object()||q.value("jsonrpc",Json())!="2.0"||!q.contains("method")||!q["method"].is_string()||(q.contains("id")&&!q["id"].is_string()&&!q["id"].is_number_integer()&&!q["id"].is_null())){emit(error(nullptr,-32600,"Invalid Request"));continue;}
+  if(!q.is_object()||q.value("jsonrpc",Json())!="2.0"||!q.contains("method")||!q["method"].is_string()||(q.contains("id")&&!q["id"].is_string()&&!q["id"].is_number()&&!q["id"].is_null())){emit(error(nullptr,-32600,"Invalid Request"));continue;}
   bool notification=!q.contains("id");Json id=q.value("id",Json());std::string method=q["method"];
   if(notification){if(method=="notifications/initialized"&&initialized)ready=true;continue;}
   try{
@@ -19,6 +20,7 @@ void mcp(Service&service){
    if(method=="initialize"){
     if(initialized)throw std::invalid_argument("Already initialized");
     if(!p.contains("protocolVersion")||!p["protocolVersion"].is_string()||!p.contains("capabilities")||!p["capabilities"].is_object()||!p.contains("clientInfo")||!p["clientInfo"].is_object())throw std::invalid_argument("Invalid initialize params");
+    if(!p["clientInfo"].contains("name")||!p["clientInfo"]["name"].is_string()||!p["clientInfo"].contains("version")||!p["clientInfo"]["version"].is_string())throw std::invalid_argument("Invalid clientInfo");
     std::string version=p["protocolVersion"];if(version!="2024-11-05"&&version!="2025-03-26"&&version!="2025-06-18"&&version!="2025-11-25")version="2025-06-18";
     result={{"protocolVersion",version},{"capabilities",{{"tools",{{"listChanged",false}}}}},{"serverInfo",{{"name","animation-studio-local"},{"version","1.0.0"}}}};initialized=true;
    }else if(method=="ping")result=Json::object();

@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:headless": "sh scripts/build-headless.sh",
+    "test:headless": "node --test tests/headless.test.mjs",
+    "verify:headless": "node scripts/verify-headless.mjs",
     "dev": "vite",
     "generate:meshes": "node scripts/generate-mesh-assets.mjs",
     "build:native": "sh scripts/build-wasm-runtime.sh",
