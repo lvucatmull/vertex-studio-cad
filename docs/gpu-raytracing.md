@@ -9,7 +9,16 @@ Core `ray_packet` evaluates the same render camera, mesh, smooth normals, UVs,
 material texture, enabled lights and CPU-built median BVH that CPU tracing uses.
 The packet contains ordered faces and BVH nodes, inverse camera matrix, settings
 and the original deterministic subpixel offsets. Export uses four pixel samples,
-four shadow samples, an infinite ground receiver and one 8% ground reflection.
+four shadow samples, an infinite ground receiver and one ground reflection (8% by default).
+Optional Core rendering settings `backgroundColor`, `groundColor` and
+`groundReflection` override the historical defaults. `surfaceRanges` assigns
+inclusive original triangle IDs an RGB albedo before the texture/default material;
+the first matching range wins. BVH sorting preserves this association.
+`RayAppearance` resolves these settings for both CPU synthesis and GPU packet
+construction. Packet vec4 16 contains background RGB and reflection amount;
+vec4 17 contains ground RGB. Existing face padding carries the albedo flag and
+RGB, keeping the eight-vec4 face stride and all earlier parameter offsets stable.
+Both WGSL and its generated Metal shader consume these values.
 No stochastic seed, adaptive sampling or denoiser differs between backends.
 
 `native/core/raytrace.wgsl` implements image synthesis. The deliberately restricted
@@ -83,3 +92,10 @@ Core CPU uses up to eight threads on this machine; WASM CPU remains the existing
 single-threaded path. Float arithmetic/triangle-edge ties and lossy codec choices
 can yield small nonzero differences; full decoded comparisons and pre-encode
 stills distinguish those effects. There is no claim of bit-identical output.
+
+For a different preserved source shot, set `STUDIO_RAY_SOURCE` to its absolute
+JSON path, `STUDIO_RAY_ROOT` to a separate evidence directory and
+`STUDIO_RAY_NAME` to the output filename stem before the benchmark/compare
+scripts. Full 288-frame inputs are copied byte-for-byte and never edited in place.
+See [Lamp Left Forward appearance validation](lamp-left-forward-gpu-2026-12-06.md)
+for the reference-edit shot, real-device parity and MOV delivery evidence.
