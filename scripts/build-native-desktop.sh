@@ -5,6 +5,8 @@ IMGUI=${CAD_IMGUI_DIR:-/private/tmp/animation-imgui}
 CGLTF=${CAD_CGLTF_DIR:-/private/tmp/animation-cgltf}
 APP="$ROOT/release/Animation Studio Native.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/assets"
+sh "$ROOT/scripts/generate-app-icon.sh"
+cp "$ROOT/assets/app-icon/AnimationStudioKeyflow.icns" "$APP/Contents/Resources/AnimationStudioKeyflow.icns"
 xcrun clang++ -std=c++20 -O2 -fobjc-arc \
  "$ROOT/platform/macos/main.mm" "$ROOT/native/assets/asset_data.cpp" \
  "$ROOT/native/editor/"*.cpp "$ROOT/native/core/"*.cpp "$ROOT/native/src/cad_kernel.cpp" "$ROOT/native/src/morph_library.cpp" \
@@ -16,6 +18,6 @@ xcrun clang++ -std=c++20 -O2 -fobjc-arc \
 ditto "$ROOT/public/assets/meshes" "$APP/Contents/Resources/assets/meshes"
 ditto "$ROOT/public/assets/textures" "$APP/Contents/Resources/assets/textures"
 ditto "$ROOT/public/assets/fonts" "$APP/Contents/Resources/assets/fonts"
-python3 -c 'import plistlib,sys;plistlib.dump({"CFBundleName":"Animation Studio Native","CFBundleExecutable":"AnimationStudioNative","CFBundleIdentifier":"studio.animation.native","CFBundlePackageType":"APPL","CFBundleVersion":"1","LSMinimumSystemVersion":"26.0","NSHighResolutionCapable":True,"NSPrincipalClass":"NSApplication"},open(sys.argv[1],"wb"))' "$APP/Contents/Info.plist"
+python3 -c 'import plistlib,sys;plistlib.dump({"CFBundleName":"Animation Studio Native","CFBundleExecutable":"AnimationStudioNative","CFBundleIdentifier":"studio.animation.native","CFBundleIconFile":"AnimationStudioKeyflow.icns","CFBundlePackageType":"APPL","CFBundleVersion":"1","LSMinimumSystemVersion":"26.0","NSHighResolutionCapable":True,"NSPrincipalClass":"NSApplication"},open(sys.argv[1],"wb"))' "$APP/Contents/Info.plist"
 codesign --force --sign - "$APP"
 echo "$APP"
