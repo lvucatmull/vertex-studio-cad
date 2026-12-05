@@ -6,3 +6,6 @@ dist/
 release/
 
 public/native-runtime/
+
+# Generated verification captures; curated documentation is tracked explicitly.
+deliverables/
