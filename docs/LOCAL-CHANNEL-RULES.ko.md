@@ -47,3 +47,9 @@ Autodesk [transformLimits 공식 명령](https://help.autodesk.com/cloudhelp/202
 ## 한계
 
 제한은 hard projection이다. IK 목표가 도달 불가능하면 제한을 우선하며 목표와 오차가 남는다. 반복 최적화·부드러운 접촉·물리 경첩이 아니다. XYZ Euler 분해 특성상 ±180도 경계 및 gimbal 부근의 연속 다회전 각도 보장은 없다. 월드 회전은 기존처럼 비균일/전단 부모를 거부한다. 제약 투영은 TRS로 재구성하므로 전단 보존을 보장하지 않는다. 웹 신규 E2E의 연속 drag 부분은 bridge 명령으로 구동하며 실제 checkbox/파일 입력을 UI로 검증한다. 네이티브 신규 E2E는 포인터 설정과 파일/이력 검증이며 별도의 제한 기즈모 포인터 드래그 시나리오는 없다.
+
+## 통합 검증 기록 (2026-12-06 KST)
+
+`origin/animation-studio`의 `10938e5` (Original 아이콘 보존 검증)까지 별도 `rig-channel-limits` 브랜치에 rebase했다. 아이콘 파일·기존 shot/fixture는 이 작업에서 수정하지 않았다. Core CTest 14/14, headless CLI/MCP 5/5, Sites 4/4, architecture 4/4가 통과했으며 WASM·Vite production·macOS 빌드가 성공했다. Vite의 기존 500kB chunk 경고는 남아 있다. 네이티브 신규 pointer proof의 lock/min/max/undo/redo/reopen 6개 값이 모두 true다.
+
+로컬 증거는 `deliverables/local-rules/web.png`, `web-proof.json`, `web.animation.json`, `native/native-local-rules-proof.json`, `native/native-local-rules.animation.json`, `native/native-local-rules.png`에 있다. deliverables는 저장소 정책에 따라 gitignore되며 문서와 자동 테스트만 버전 관리한다. 초기 웹 저장 검증은 미기록 draft를 저장하려 해서 실패했고, 기존 제품 계약대로 poseKey를 기록한 뒤 저장하도록 시나리오를 수정했다. 초기 headless 검증은 새 checkout에 ffmpeg가 없어 실패했고, 연결된 기존 인코더의 절대경로를 FFMPEG로 전달한 뒤 전부 통과했다.
