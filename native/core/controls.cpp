@@ -23,7 +23,7 @@ static void transform_tree(Document &d,int root,const Matrix &delta){
   for(int i=root;i<int(d.joints.size());i++){int j=i;while(j>=0 && j!=root)j=d.joints[j].parent;if(j==root)d.world[i]=multiply(delta,d.world[i]);}
 }
 static void set_world(Document &d,int j,Matrix m){
-  if(d.has_local_rules(j)){
+  {
     auto &joint=d.joints[j];auto parent=joint.parent<0?identity():d.world[joint.parent];
     auto local=multiply(inverse(joint.bind),multiply(inverse(parent),m));
     std::array<float,9> v{local[12],local[13],local[14],0,0,0,1,1,1};
@@ -33,7 +33,7 @@ static void set_world(Document &d,int j,Matrix m){
     v[4]=y*57.295779513f;v[5]=(std::abs(std::cos(y))>1e-5f?std::atan2(local[1],local[0]):0)*57.295779513f;
     for(int c=0;c<6;c++)v[c]=d.restricted(j,c,v[c]);
     for(int c=0;c<9;c++)d.solved[{j,c}]=v[c];
-    m=multiply(parent,multiply(joint.bind,trs(v)));
+    if(d.has_local_rules(j))m=multiply(parent,multiply(joint.bind,trs(v)));
   }
   transform_tree(d,j,multiply(m,inverse(d.world[j])));
 }
