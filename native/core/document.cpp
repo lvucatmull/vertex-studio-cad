@@ -2,9 +2,24 @@
 #include "rendering.hpp"
 #include <algorithm>
 namespace studio {
+void Document::require_unlocked(int j,int c) const {
+  if(c<6&&joints.at(j).localRules.at(c).locked)throw std::runtime_error("Local channel is locked");
+}
+float Document::restricted(int j,int c,float v) const {
+  if(c>=6)return v;
+  const auto &r=joints[j].localRules[c];
+  if(r.locked)return r.lockValue;
+  if(c>=3){if(r.minEnabled)v=std::max(v,r.minimum);if(r.maxEnabled)v=std::min(v,r.maximum);}
+  return v;
+}
+bool Document::has_local_rules(int j) const {
+  for(auto &r:joints[j].localRules)if(r.locked||r.minEnabled||r.maxEnabled)return true;
+  return false;
+}
 float Document::posed(int j, int c) const {
+  auto result=solved.find({j,c});if(result!=solved.end())return result->second;
   auto it = draft.find({j, c});
-  if(it != draft.end()) return it->second;
+  if(it != draft.end()) return restricted(j,c,it->second);
   float v=evaluate(joints[j].channels[c],frame);
   for(size_t l=0;l<layers.size();++l) if(!layers[l].value("mute",false)) {
     float w=layers[l].value("weight",1.f); auto &ch=layer_channels[l][j][c];
@@ -13,7 +28,7 @@ float Document::posed(int j, int c) const {
     if(layers[l].value("mode",std::string("additive"))=="override") v=v*(1-w)+x*w;
     else v+=x*w;
   }
-  return v;
+  return restricted(j,c,v);
 }
 void Document::initialize(std::vector<Joint> nodes) {
   cameras.clear();render_camera=-1;
@@ -30,6 +45,7 @@ void Document::initialize(std::vector<Joint> nodes) {
   evaluate_scene();
 }
 void Document::evaluate_scene() {
+  solved.clear();
   world.resize(joints.size());
   skin.resize(joints.size());
   std::vector<Matrix> rest(joints.size());

@@ -17,7 +17,11 @@ Json Document::save() const {
       }
       channels.push_back({{"value", c.value}, {"keys", keys}});
     }
-    ns.push_back({{"name", j.name}, {"channels", channels}});
+    Json node={{"name",j.name},{"channels",channels}};
+    Json rules=Json::array();bool any=false;
+    for(auto &r:j.localRules){rules.push_back({{"locked",r.locked},{"lockValue",r.lockValue},{"minEnabled",r.minEnabled},{"maxEnabled",r.maxEnabled},{"minimum",r.minimum},{"maximum",r.maximum}});any|=r.locked||r.minEnabled||r.maxEnabled||r.minimum!=-180||r.maximum!=180;}
+    if(any)node["localRules"]=rules;
+    ns.push_back(node);
   }
   Json ls=layers;
   for(size_t l=0;l<ls.size();l++){ls[l]["channels"]=Json::array();for(auto &joint:layer_channels[l]){Json cs=Json::array();for(auto &ch:joint){Json ks=Json::array();for(auto &k:ch.keys)ks.push_back({{"frame",k.frame},{"value",k.value},{"mode",k.mode},{"inSlope",k.inSlope},{"outSlope",k.outSlope}});cs.push_back({{"value",ch.value},{"authored",ch.authored},{"keys",ks}});}ls[l]["channels"].push_back(cs);}}
@@ -59,6 +63,16 @@ void Document::load(const Json &data) {
   if (ns.size() != copy.size())
     throw std::runtime_error("Joint count mismatch");
   for (size_t i = 0; i < copy.size(); i++) {
+    copy[i].localRules={};
+    if(ns[i].contains("localRules")){
+      auto &rules=ns[i]["localRules"];if(!rules.is_array()||rules.size()!=6)throw std::runtime_error("Invalid local rules");
+      for(int c=0;c<6;c++){
+        auto &r=copy[i].localRules[c];auto &src=rules[c];
+        r.locked=src.at("locked");r.lockValue=src.at("lockValue");r.minEnabled=src.at("minEnabled");r.maxEnabled=src.at("maxEnabled");r.minimum=src.at("minimum");r.maximum=src.at("maximum");
+        validate_value(r.lockValue,c);validate_value(r.minimum,c);validate_value(r.maximum,c);
+        if((c<3&&(r.minEnabled||r.maxEnabled))||(r.minEnabled&&r.maxEnabled&&r.minimum>r.maximum)||(r.locked&&((r.minEnabled&&r.lockValue<r.minimum)||(r.maxEnabled&&r.lockValue>r.maximum))))throw std::runtime_error("Invalid local rule range");
+      }
+    }
     if (ns[i].at("name") != copy[i].name || ns[i].at("channels").size() != 9)
       throw std::runtime_error("Joint schema mismatch");
     for (int c = 0; c < 9; c++) {
@@ -114,6 +128,6 @@ void Document::load(const Json &data) {
   frame = newFrame;
   camera = newCamera;
   cameras=std::move(nextCameras);render_camera=nextRender;
-  world=std::move(controls.world);skin=std::move(controls.skin);
+  world=std::move(controls.world);skin=std::move(controls.skin);solved=std::move(controls.solved);
 }
 } // namespace studio

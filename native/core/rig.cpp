@@ -28,7 +28,7 @@ void transform_delta(Document &d,int j,int axis,const std::string &tool,float am
   if(j<0||j>=int(d.joints.size())||axis<0||axis>2||std::abs(amount)>1000)
     throw std::runtime_error("Invalid world delta");
   auto parent=d.joints[j].parent;
-  Matrix p=parent<0?identity():d.world[parent];
+  Matrix p=multiply(parent<0?identity():d.world[parent],d.joints[j].bind);
   Vector3 axisVector{};axisVector[axis]=1;
   auto local=point(inverse(p),axisVector,true);
   std::array<float,9> values;
@@ -56,7 +56,7 @@ void transform_delta(Document &d,int j,int axis,const std::string &tool,float am
     values[4]=ry*57.295779513f;
     values[5]=(std::abs(std::cos(ry))>1e-5f?std::atan2(r[1],r[0]):0)*57.295779513f;
   }else throw std::runtime_error("Unknown transform tool");
-  for(int c=0;c<9;c++)Document::validate_value(values[c],c);
+  for(int c=0;c<9;c++){values[c]=d.restricted(j,c,values[c]);Document::validate_value(values[c],c);}
   for(int c=0;c<9;c++)if(std::abs(values[c]-d.posed(j,c))>1e-6f)d.draft[{j,c}]=values[c];
   d.evaluate_scene();
 }
@@ -98,6 +98,7 @@ void local_delta(Document &d, int j, int axis, const std::string &tool, float am
   else
     throw std::runtime_error("Unknown transform tool");
   // One completed drag is one legacy undo transaction; explicit mode leaves a draft.
+  for(int c=0;c<9;c++)v[c]=d.restricted(j,c,v[c]);
   if (legacy)
     d.checkpoint();
   for (int c = 0; c < 9; c++)

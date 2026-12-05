@@ -16,9 +16,14 @@ public:
   int end = 96, fps = 24;
   std::string model = "industrial-robot-arm-rigged";
   std::map<std::pair<int, int>, float> draft;
+  // Evaluated control result, never serialized as authored animation.
+  std::map<std::pair<int, int>, float> solved;
   Json ik = Json::array(), constraints = Json::array(), layers = Json::array();
   int active_layer = -1;
   float posed(int j, int c) const;
+  float restricted(int j,int c,float value) const;
+  bool has_local_rules(int j) const;
+  void require_unlocked(int j,int c) const;
   void evaluate_controls();
   bool control_command(const Json &cmd);
   void validate_controls() const;

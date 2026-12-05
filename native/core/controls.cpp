@@ -22,11 +22,25 @@ static Matrix between(V a,V b){
 static void transform_tree(Document &d,int root,const Matrix &delta){
   for(int i=root;i<int(d.joints.size());i++){int j=i;while(j>=0 && j!=root)j=d.joints[j].parent;if(j==root)d.world[i]=multiply(delta,d.world[i]);}
 }
-static void set_world(Document &d,int j,Matrix m){transform_tree(d,j,multiply(m,inverse(d.world[j])));}
+static void set_world(Document &d,int j,Matrix m){
+  if(d.has_local_rules(j)){
+    auto &joint=d.joints[j];auto parent=joint.parent<0?identity():d.world[joint.parent];
+    auto local=multiply(inverse(joint.bind),multiply(inverse(parent),m));
+    std::array<float,9> v{local[12],local[13],local[14],0,0,0,1,1,1};
+    for(int a=0;a<3;a++){v[6+a]=length({local[a*4],local[a*4+1],local[a*4+2]});for(int b=0;b<3;b++)local[a*4+b]/=std::max(v[6+a],1e-8f);}
+    float y=std::asin(std::clamp(-local[2],-1.f,1.f));
+    v[3]=(std::abs(std::cos(y))>1e-5f?std::atan2(local[6],local[10]):std::atan2(-local[9],local[5]))*57.295779513f;
+    v[4]=y*57.295779513f;v[5]=(std::abs(std::cos(y))>1e-5f?std::atan2(local[1],local[0]):0)*57.295779513f;
+    for(int c=0;c<6;c++)v[c]=d.restricted(j,c,v[c]);
+    for(int c=0;c<9;c++)d.solved[{j,c}]=v[c];
+    m=multiply(parent,multiply(joint.bind,trs(v)));
+  }
+  transform_tree(d,j,multiply(m,inverse(d.world[j])));
+}
 static void aim(Document &d,int root,int child,V destination){
   V p=pos(d.world[root]);Matrix t=identity();t[12]=p[0];t[13]=p[1];t[14]=p[2];
   auto r=between(sub(pos(d.world[child]),p),sub(destination,p));
-  transform_tree(d,root,multiply(t,multiply(r,inverse(t))));
+  set_world(d,root,multiply(multiply(t,multiply(r,inverse(t))),d.world[root]));
 }
 Json Document::ik_pose(int index) const {
   Json h=ik.at(index);if(!h.contains("keys")||h["keys"].empty())return h;
@@ -72,7 +86,7 @@ Channel &Document::editable(int j,int c){auto &ch=active_layer<0?joints[j].chann
 const Channel &Document::curve(int j,int c) const{return active_layer<0?joints[j].channels[c]:layer_channels.at(active_layer).at(j)[c];}
 float Document::layer_value_for_pose(int j,int c,float composed) const {
   if(active_layer<0)return composed;
-  Document probe=*this;probe.draft.erase({j,c});auto &ch=probe.editable(j,c);ch.keys.clear();ch.value=0;float zero=probe.posed(j,c);ch.value=1;float influence=probe.posed(j,c)-zero;
+  Document probe=*this;probe.solved.clear();probe.draft.erase({j,c});if(c<6)probe.joints[j].localRules[c]={};auto &ch=probe.editable(j,c);ch.keys.clear();ch.value=0;float zero=probe.posed(j,c);ch.value=1;float influence=probe.posed(j,c)-zero;
   if(std::abs(influence)<1e-7f)throw std::runtime_error("Active layer has no influence: unmute it and increase its weight");
   return (composed-zero)/influence;
 }

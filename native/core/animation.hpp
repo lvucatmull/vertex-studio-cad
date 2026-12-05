@@ -20,6 +20,11 @@ struct Joint {
   int parent = -1;
   Matrix bind = identity();
   std::array<Channel, 9> channels;
+  struct LocalRule {
+    bool locked=false, minEnabled=false, maxEnabled=false;
+    float lockValue=0, minimum=-180, maximum=180;
+  };
+  std::array<LocalRule,6> localRules{};
 };
 inline float evaluate(const Channel &ch, float frame) {
   const auto &k = ch.keys;

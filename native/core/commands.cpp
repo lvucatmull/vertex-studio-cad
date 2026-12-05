@@ -45,6 +45,7 @@ void Document::command(const Json &cmd) {
     if (j < 0 || j >= int(joints.size()) || c < 0 || c > 8)
       throw std::runtime_error("Invalid channel");
     validate_value(v, c);
+    require_unlocked(j,c);
     draft[{j, c}] = v;
     evaluate_scene();
     return;
@@ -56,6 +57,7 @@ void Document::command(const Json &cmd) {
     for(auto &entry:selection){
       int j=entry.at("joint"),c=entry.at("channel");
       if(j<0||j>=int(joints.size())||c<0||c>8)throw std::runtime_error("Invalid channel");
+      require_unlocked(j,c);
       float value=draft.count({j,c})?layer_value_for_pose(j,c,posed(j,c)):(active_layer<0?posed(j,c):evaluate(curve(j,c),frame));
       next.upsert(next.editable(j,c),int(std::round(frame)),value,"linear",false);
       next.draft.erase({j,c});
@@ -69,6 +71,7 @@ void Document::command(const Json &cmd) {
     Document next=*this;
     for (int j = 0; j < int(joints.size()); j++)
       for (int c = 0; c < 9; c++)
+        if(c>=6||!joints[j].localRules[c].locked)
         if(active_layer<0 || curve(j,c).authored || !curve(j,c).keys.empty() || draft.count({j,c})) {
           float value=draft.count({j,c})?layer_value_for_pose(j,c,posed(j,c)):(active_layer<0?posed(j,c):evaluate(curve(j,c),frame));
           next.upsert(next.editable(j,c),int(std::round(frame)),value,"linear",false);
@@ -82,6 +85,7 @@ void Document::command(const Json &cmd) {
     if (j < 0 || j >= int(joints.size()) || c < 0 || c > 8)
       throw std::runtime_error("Invalid channel");
     float v = layer_value_for_pose(j,c,posed(j, c));
+    require_unlocked(j,c);
     checkpoint();
     upsert(editable(j,c), int(std::round(frame)), v, "linear", false);
     draft.erase({j, c});
@@ -96,14 +100,29 @@ void Document::command(const Json &cmd) {
   if (next.save() == save()) return;
   checkpoint();
   load(next.save());
-  if(op=="retime" || op=="tweenKeys") { draft=next.draft; evaluate_scene(); }
+  if(op=="retime" || op=="tweenKeys" || op=="localRule") { draft=next.draft; evaluate_scene(); }
 }
 void Document::mutate(const Json &cmd) {
   if(camera_command(cmd))return;
   std::string op = cmd.at("op");
+  if(op=="localRule"){
+    int j=cmd.at("joint"),c=cmd.at("channel");
+    if(j<0||j>=int(joints.size())||c<0||c>=6)throw std::runtime_error("Local rule requires translation or rotation channel");
+    auto &r=joints[j].localRules[c];
+    bool locked=cmd.value("locked",r.locked);
+    if(locked&&!r.locked)r.lockValue=posed(j,c);
+    r.locked=locked;
+    r.minimum=cmd.value("minimum",r.minimum);r.maximum=cmd.value("maximum",r.maximum);
+    r.minEnabled=cmd.value("minEnabled",r.minEnabled);r.maxEnabled=cmd.value("maxEnabled",r.maxEnabled);
+    validate_value(r.minimum,c);validate_value(r.maximum,c);
+    if(c<3&&(r.minEnabled||r.maxEnabled))throw std::runtime_error("Only rotation supports bounds");
+    if(r.minEnabled&&r.maxEnabled&&r.minimum>r.maximum)throw std::runtime_error("Minimum exceeds maximum");
+    if(r.locked&&((r.minEnabled&&r.lockValue<r.minimum)||(r.maxEnabled&&r.lockValue>r.maximum)))throw std::runtime_error("Unlock before excluding the locked value");
+    return;
+  }
   if(op=="tweenKeys"){
     int f=cmd.at("frame");if(f<1||f>end)throw std::runtime_error("Invalid tween frame");
-    for(auto &k:cmd.at("keys")){int j=k.at("joint"),c=k.at("channel");float v=k.at("value");if(j<0||j>=int(joints.size())||c<0||c>8)throw std::runtime_error("Invalid tween channel");validate_value(v,active_layer<0?c:0);upsert(editable(j,c),f,v,"linear",false);draft.erase({j,c});}return;
+    for(auto &k:cmd.at("keys")){int j=k.at("joint"),c=k.at("channel");float v=k.at("value");if(j<0||j>=int(joints.size())||c<0||c>8)throw std::runtime_error("Invalid tween channel");require_unlocked(j,c);validate_value(v,active_layer<0?c:0);upsert(editable(j,c),f,v,"linear",false);draft.erase({j,c});}return;
   }
   if(op=="renderSettings"){rendering.update(cmd.at("settings"));validate_rendering(rendering,lights);return;}
   if(op=="lights"){lights=cmd.at("lights");validate_rendering(rendering,lights);return;}
@@ -138,6 +157,7 @@ void Document::mutate(const Json &cmd) {
     for (auto &r : cmd.at("keys")) {
       int j=r.at("joint"), c=r.at("channel"), f=r.at("frame");
       if(j<0 || j>=int(joints.size()) || c<0 || c>8) throw std::runtime_error("Invalid channel");
+      require_unlocked(j,c);
       auto &frames=selection[{j,c}];
       if(std::find(frames.begin(),frames.end(),f)!=frames.end()) throw std::runtime_error("Duplicate selection");
       frames.push_back(f);
@@ -160,6 +180,7 @@ void Document::mutate(const Json &cmd) {
   if (j < 0 || j >= int(joints.size()) || c < 0 || c > 8)
     throw std::runtime_error("Invalid channel");
   auto &ch = editable(j,c);
+  require_unlocked(j,c);
   if (op == "value") {
     float v = cmd.at("value");
     validate_value(v, active_layer<0?c:0);
