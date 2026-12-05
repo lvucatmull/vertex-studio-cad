@@ -37,7 +37,7 @@ async function compare(platform,extension){
   const y=run(['-v','error','-i',path.join(root,`${platform}-gpu-288`,name),'-f','rawvideo','-pix_fmt','rgb24','-']).stdout;
   stills.push({frame,...difference(x,y)});
   // Difference heat map and side-by-side stills use the actual uncompressed source.
-  run(['-v','error','-i',path.join(root,`${platform}-cpu-288`,name),'-i',path.join(root,`${platform}-gpu-288`,name),'-filter_complex','[0:v][1:v]blend=all_mode=difference,eq=contrast=8:brightness=0.05','-frames:v','1','-y',path.join(root,`${platform}-difference-${frame}.png`)]);
+  run(['-v','error','-i',path.join(root,`${platform}-cpu-288`,name),'-i',path.join(root,`${platform}-gpu-288`,name),'-filter_complex','[0:v]format=gbrp[a];[1:v]format=gbrp[b];[a][b]blend=all_mode=difference,lutrgb=r=val*8:g=val*8:b=val*8,format=rgb24','-frames:v','1','-y',path.join(root,`${platform}-difference-${frame}.png`)]);
   run(['-v','error','-i',path.join(root,`${platform}-cpu-288`,name),'-i',path.join(root,`${platform}-gpu-288`,name),'-filter_complex','[0:v]scale=960:540[a];[1:v]scale=960:540[b];[a][b]hstack','-frames:v','1','-y',path.join(root,`${platform}-compare-${frame}.png`)]);
  }
  const result={platform,sceneContract:{identicalEvaluatedCameraAndMesh:288,completedSubmissions:576},decoded:{cpu:ptsCPU,gpu:ptsGPU},meanMAE:frames.reduce((s,f)=>s+f.mae,0)/288,maxChannelError:Math.max(...frames.map(f=>f.max)),maxLargeFraction:Math.max(...frames.map(f=>f.largeFraction)),frames,uncompressedStills:stills};
