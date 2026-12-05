@@ -16,6 +16,13 @@ int main(){
  settings["shadows"]=true;o.reflections=false;auto noReflection=raytrace(camera,p,n,ids,settings,lights,-.5f,o);assert(a.rgba!=noReflection.rgba);
  settings["mode"]="Textured";auto textured=raytrace(camera,p,n,ids,settings,lights,-.5f,o);assert(textured.rgba!=noReflection.rgba);
  settings["ground"]=false;auto empty=raytrace(camera,{},{},{},settings,lights,-.5f,o);for(size_t i=0;i<empty.rgba.size();i+=4){assert(empty.rgba[i]==24&&empty.rgba[i+1]==30&&empty.rgba[i+2]==38&&empty.rgba[i+3]==255);}
+ auto packet=ray_packet(camera,p,n,ids,settings,lights,-.5f,o,{});
+ assert(packet.faces.size()==ids.size()/3*32);assert(packet.nodes.size()%12==0);assert(packet.parameters.size()==64);
+ assert(packet.parameters[16]==96&&packet.parameters[17]==54&&packet.parameters[18]==4&&packet.parameters[19]==4);
+ assert(packet.parameters[24]==1&&packet.parameters[27]==0);assert(packet.parameters[28]==1);assert(packet.texture.size()==4096);
+ assert(packet.faces[0]==p[ids[0]*3]);assert(packet.faces[30]==0);assert(packet.nodes[8]==-1);
+ for(int i=0;i<16;i++){auto sample=ray_sample(4,i);assert(packet.parameters[32+i*2]==sample[0]&&packet.parameters[33+i*2]==sample[1]);}
+ assert((ray_sample(1,0)==std::array<float,2>{.5f,.5f}));
  auto invalid=default_rendering();invalid["engine"]="FakeGPU";bool rejected=false;try{validate_rendering(invalid,lights);}catch(...){rejected=true;}assert(rejected);
  std::cout<<"PASS CPU rays: closest hit, miss, finite shadow segment, reflected hit, moving snapshot, deterministic image, shadow/reflection contribution, settings validation\n";
 }

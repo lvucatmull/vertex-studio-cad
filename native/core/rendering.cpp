@@ -10,6 +10,7 @@ Json default_rendering(){return {{"mode","Solid"},{"ambient",.22f},{"shadows",tr
 Json default_lights(){return Json::array({{{"type","directional"},{"enabled",true},{"color",{1,.94,.84}},{"intensity",.85f},{"vector",{-1,-2,-1}}}});}
 void validate_rendering(const Json &s,const Json &lights){
   auto engine=s.value("engine",std::string("Preview"));if(engine!="Preview"&&engine!="RayTracing")throw std::runtime_error("Invalid render engine");
+  auto backend=s.value("rayBackend",std::string("CPU"));if(backend!="CPU"&&backend!="GPU")throw std::runtime_error("Invalid ray backend");
   int height=s.value("outputHeight",720);if(height!=720&&height!=1080)throw std::runtime_error("Invalid output resolution");
   std::string mode=s.at("mode"),tex=s.at("texture");
   if(mode!="Solid"&&mode!="Textured"&&mode!="Wireframe")throw std::runtime_error("Invalid display mode");

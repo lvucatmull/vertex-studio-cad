@@ -32,12 +32,30 @@ bool RayScene::intersect(const Ray &ray,RayHit &hit,bool any) const {
  for(int i=n.first;i<n.first+n.count;i++){auto &f=faces_[i];auto h=cross(ray.direction,f.e2);float det=dot(f.e1,h);if(std::abs(det)<1e-9f)continue;float inv=1/det;auto s=sub(ray.origin,f.a);float u=inv*dot(s,h);if(u<0||u>1)continue;auto q=cross(s,f.e1);float v=inv*dot(ray.direction,q),t=inv*dot(f.e2,q);if(v<0||u+v>1||t<.0002f||t>=hit.distance)continue;found=true;hit.distance=t;hit.triangle=f.id;hit.u=u;hit.v=v;if(any)return true;hit.position=add(ray.origin,mul(ray.direction,t));hit.normal=unit(add(mul(f.n[0],1-u-v),add(mul(f.n[1],u),mul(f.n[2],v))));if(dot(hit.normal,ray.direction)>0)hit.normal=mul(hit.normal,-1);}
  }return found;
 }
+
+std::array<float,2> ray_sample(int samples,int index){
+ const std::array<std::array<float,2>,16> offsets{{{.375f,.125f},{.875f,.375f},{.125f,.625f},{.625f,.875f},{.25f,.25f},{.75f,.75f},{.25f,.75f},{.75f,.25f},{.125f,.125f},{.625f,.375f},{.375f,.625f},{.875f,.875f},{.5f,.125f},{.125f,.5f},{.875f,.5f},{.5f,.875f}}};
+ return samples==1?std::array<float,2>{.5f,.5f}:offsets.at(index);
+}
+
+void RayScene::pack(std::vector<float>& faces,std::vector<float>& nodes,std::span<const unsigned> ids,std::span<const std::array<float,2>> uv) const {
+ auto vec=[](std::vector<float>& dst,Vector3 v,float w=0){dst.insert(dst.end(),{v[0],v[1],v[2],w});};
+ for(auto &f:faces_){vec(faces,f.a);vec(faces,f.e1);vec(faces,f.e2);for(auto n:f.n)vec(faces,n);for(int j=0;j<3;j++){auto id=ids[f.id*3+j];auto t=uv.size()>id?uv[id]:std::array<float,2>{0,0};faces.insert(faces.end(),{t[0],t[1]});}faces.insert(faces.end(),{uv.size()==0?0.f:1.f,0});}
+ for(auto &n:nodes_){vec(nodes,n.lo,float(n.first));vec(nodes,n.hi,float(n.count));nodes.insert(nodes.end(),{float(n.left),float(n.right),0,0});}
+}
+RayPacket ray_packet(const ViewCamera& c,std::span<const float> p,std::span<const float> n,std::span<const unsigned> ids,const Json& settings,const Json& lights,float floor,const RayOptions& o,std::span<const std::array<float,2>> uv){
+ if(o.width<1||o.height<1||o.width>4096||o.height>4096||o.samples<1||o.samples>16||o.shadow_samples<1||o.shadow_samples>16)throw std::runtime_error("Invalid ray image options");
+ if(!uv.empty()&&uv.size()!=p.size()/3)throw std::runtime_error("Invalid ray UVs");
+ RayPacket packet;RayScene scene(p,n,ids);scene.pack(packet.faces,packet.nodes,ids,uv);auto inv=inverse(c.matrix);packet.parameters.assign(inv.begin(),inv.end());
+ auto texture=texture_pixels(settings);packet.texture.resize(texture.rgba.size()/4);for(size_t i=0;i<packet.texture.size();i++)packet.texture[i]=unsigned(texture.rgba[i*4])|(unsigned(texture.rgba[i*4+1])<<8)|(unsigned(texture.rgba[i*4+2])<<16)|(255u<<24);
+ for(auto &l:lights)if(l.at("enabled").get<bool>()){auto v=l.at("vector").get<Vector3>(),col=l.at("color").get<Vector3>();packet.lights.insert(packet.lights.end(),{v[0],v[1],v[2],l.at("type")=="point"?1.f:0.f,col[0],col[1],col[2],l.at("intensity").get<float>()});}
+ auto &q=packet.parameters;q.insert(q.end(),{float(o.width),float(o.height),float(o.samples),float(o.shadow_samples),floor,settings.at("ambient").get<float>(),settings.at("ground").get<bool>()?1.f:0.f,settings.at("shadows").get<bool>()?1.f:0.f,settings.at("mode")=="Textured"?1.f:0.f,float(texture.width),float(texture.height),o.reflections?1.f:0.f,float(packet.lights.size()/8),float(packet.faces.size()/32),float(packet.nodes.size()/12),0});for(int i=0;i<16;i++){auto t=ray_sample(o.samples,i);q.insert(q.end(),{t[0],t[1]});}return packet;
+}
 RayImage raytrace(const ViewCamera &camera,std::span<const float> p,std::span<const float> n,std::span<const unsigned> ids,const Json &settings,const Json &lights,float floor,const RayOptions &o,std::span<const std::array<float,2>> uv){
  if(o.width<1||o.height<1||o.width>4096||o.height>4096||o.samples<1||o.samples>16||o.shadow_samples<1||o.shadow_samples>16)throw std::runtime_error("Invalid ray image options");
  auto start=std::chrono::steady_clock::now();RayScene scene(p,n,ids);auto inv=inverse(camera.matrix);
  struct Light{bool point;Vector3 vector,color;float power;};std::vector<Light> ls;for(auto &l:lights)if(l.at("enabled").get<bool>())ls.push_back({l.at("type")=="point",l.at("vector").get<Vector3>(),l.at("color").get<Vector3>(),l.at("intensity")});
  const Vector3 background{24/255.f,30/255.f,38/255.f};float ambient=settings.at("ambient");bool ground=settings.at("ground"),shadows=settings.at("shadows");
- const std::array<std::array<float,2>,16> offsets{{{.375f,.125f},{.875f,.375f},{.125f,.625f},{.625f,.875f},{.25f,.25f},{.75f,.75f},{.25f,.75f},{.75f,.25f},{.125f,.125f},{.625f,.375f},{.375f,.625f},{.875f,.875f},{.5f,.125f},{.125f,.5f},{.875f,.5f},{.5f,.875f}}};
  auto shade=[&](Vector3 pos,Vector3 normal,Vector3 albedo){Vector3 c=mul(albedo,ambient);for(auto &l:ls){Vector3 delta=l.point?sub(l.vector,pos):mul(l.vector,-1);float distance=l.point?std::sqrt(dot(delta,delta)):1000;auto dir=unit(delta);auto u=unit(cross(dir,std::abs(dir[1])<.9f?Vector3{0,1,0}:Vector3{1,0,0})),v=cross(dir,u);float visible=0;
  for(int s=0;s<o.shadow_samples;s++){float angle=(s+.5f)*2.39996323f,radius=.018f*std::sqrt((s+.5f)/o.shadow_samples);auto raydir=unit(add(dir,add(mul(u,std::cos(angle)*radius),mul(v,std::sin(angle)*radius))));RayHit blocker;blocker.distance=distance-.003f;bool blocked=shadows&&scene.intersect({add(pos,mul(normal,.0015f)),raydir},blocker,true);if(!blocked)visible+=std::max(0.f,dot(normal,raydir));}
  float amount=l.power*visible/o.shadow_samples/(l.point?1+.12f*distance*distance:1);for(int k=0;k<3;k++)c[k]+=albedo[k]*l.color[k]*amount;}return c;};
@@ -50,7 +68,7 @@ RayImage raytrace(const ViewCamera &camera,std::span<const float> p,std::span<co
  float fog=1-std::exp(-std::max(0.f,t-30)*.025f);return add(mul(c,1-fog),mul(background,fog));}
  if(mesh)return shade(hit.position,hit.normal,material(hit));return background;};
  RayImage image{o.width,o.height,std::vector<unsigned char>(size_t(o.width)*o.height*4),0};
- auto row=[&](int y){for(int x=0;x<o.width;x++){Vector3 c{};for(int s=0;s<o.samples;s++){auto jitter=o.samples==1?std::array<float,2>{.5f,.5f}:offsets[s];float nx=2*(x+jitter[0])/o.width-1,ny=1-2*(y+jitter[1])/o.height;auto near=unproject(inv,nx,ny,-1),far=unproject(inv,nx,ny,1);c=add(c,trace({near,unit(sub(far,near))}));}size_t i=(size_t(y)*o.width+x)*4;for(int k=0;k<3;k++)image.rgba[i+k]=static_cast<unsigned char>(std::clamp(c[k]/o.samples,0.f,1.f)*255+.5f);image.rgba[i+3]=255;}};
+ auto row=[&](int y){for(int x=0;x<o.width;x++){Vector3 c{};for(int s=0;s<o.samples;s++){auto jitter=ray_sample(o.samples,s);float nx=2*(x+jitter[0])/o.width-1,ny=1-2*(y+jitter[1])/o.height;auto near=unproject(inv,nx,ny,-1),far=unproject(inv,nx,ny,1);c=add(c,trace({near,unit(sub(far,near))}));}size_t i=(size_t(y)*o.width+x)*4;for(int k=0;k<3;k++)image.rgba[i+k]=static_cast<unsigned char>(std::clamp(c[k]/o.samples,0.f,1.f)*255+.5f);image.rgba[i+3]=255;}};
 #ifndef __EMSCRIPTEN__
  std::atomic<int> next{0};std::vector<std::thread> threads;for(unsigned t=0;t<std::min(12u,std::max(1u,std::thread::hardware_concurrency()));t++)threads.emplace_back([&]{for(int y;(y=next.fetch_add(1))<o.height;)row(y);});for(auto &t:threads)t.join();
 #else

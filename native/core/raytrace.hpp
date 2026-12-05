@@ -13,9 +13,16 @@ class RayScene {
 public:
   RayScene(std::span<const float>,std::span<const float>,std::span<const unsigned>);
   bool intersect(const Ray&,RayHit&,bool any=false) const;
+  void pack(std::vector<float>& faces,std::vector<float>& nodes,std::span<const unsigned>,std::span<const std::array<float,2>>) const;
 };
 struct RayOptions {int width=1920,height=1080,samples=4,shadow_samples=4;bool reflections=true;};
 struct RayImage {int width,height;std::vector<unsigned char> rgba;double milliseconds;};
+// Storage ABI: faces are 8 vec4 (a/e1/e2/n0/n1/n2/UV01/UV2+flag);
+// nodes are 3 vec4 (lo+first/hi+count/children). Parameters: inverse matrix,
+// dimensions/samples, floor/lighting flags, material, counts, then 16 sample pairs.
+struct RayPacket {std::vector<float> faces,nodes,parameters,lights;std::vector<unsigned> texture;};
+RayPacket ray_packet(const ViewCamera&,std::span<const float>,std::span<const float>,std::span<const unsigned>,const Json&,const Json&,float,const RayOptions&,std::span<const std::array<float,2>>);
+std::array<float,2> ray_sample(int samples,int index);
 // Platform independent CPU path: no UI, GPU, file or encoder dependencies.
 RayImage raytrace(const ViewCamera&,std::span<const float> positions,std::span<const float> normals,
                   std::span<const unsigned> indices,const Json &settings,const Json &lights,float floor,const RayOptions&,
