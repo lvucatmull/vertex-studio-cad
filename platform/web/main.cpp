@@ -452,6 +452,7 @@ void frame(void *user_data) {
 } // namespace
 extern "C" {
 EMSCRIPTEN_KEEPALIVE const char *studio_state() {
+  if(!studio_ready)return "{\"ready\":false,\"error\":\"Initializing WebGPU\"}";
   static std::string result;
   auto state = shared_ui ? shared_editor->state() : engine.state();
   if (!shared_ui)
@@ -468,6 +469,7 @@ EMSCRIPTEN_KEEPALIVE const char *studio_state() {
   return result.c_str();
 }
 EMSCRIPTEN_KEEPALIVE const char *studio_command(const char *input) {
+  if(!studio_ready)return studio_state();
   if (shared_ui) {
     try {
       auto cmd = studio::Json::parse(input);
@@ -563,7 +565,6 @@ int main() {
   app.last_time = glfwGetTime();
   load_asset(app, 1);
   document.initialize(app.asset.bind_joints());
-  studio_ready = true;
   app.asset.apply_pose(document);
   document.camera = {app.camera_yaw, app.camera_pitch, app.camera_distance};
   shared_ui = EM_ASM_INT({ return !new URLSearchParams(location.search).has('legacy'); });
@@ -581,6 +582,7 @@ int main() {
     shared_editor->import_texture = []() { EM_ASM({ window.studioImportTexture(); }); };
     shared_editor->export_video = []() { EM_ASM({ window.studioExport(); }); };
   }
+  studio_ready = true;
   EM_ASM({
     window.studioReady = true;
     parent.postMessage({type : "studio-ready"}, location.origin);

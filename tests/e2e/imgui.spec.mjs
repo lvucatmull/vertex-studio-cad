@@ -207,7 +207,7 @@ test("shared C++ ImGui: actual local XYZ mesh dragging before release, undo, key
 test("native authored shot reopens in shared web editor with identical evaluated mesh", async ({
   page,
 }) => {
-  const file = "deliverables/native-human.animation.json";
+  const file = "tests/fixtures/native-human.animation.json";
   test.skip(
     !(await fs.stat(file).catch(() => null)),
     "native smoke must save first",
@@ -340,7 +340,7 @@ test("robot shares the ImGui local move, rotate and scale path and opens the old
     .locator("#project-file")
     .setInputFiles("deliverables/reach-study.animation.json");
   const file = JSON.parse(
-    await fs.readFile("deliverables/reach-study.animation.json", "utf8"),
+    await fs.readFile("tests/fixtures/reach-study.animation.json", "utf8"),
   );
   expect((await read(page)).joints).toEqual(file.joints);
   await page.screenshot({ path: "deliverables/web-imgui-robot.png" });

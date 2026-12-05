@@ -1,0 +1,2820 @@
+{
+  "activeLayer": -1,
+  "camera": [
+    0.7200000286102295,
+    0.2800000011920929,
+    4.093860149383545
+  ],
+  "constraints": [],
+  "end": 48,
+  "format": "animation-studio",
+  "fps": 24,
+  "frame": 24.0,
+  "ik": [],
+  "joints": [
+    {
+      "channels": [
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        }
+      ],
+      "name": "Hips_JNT"
+    },
+    {
+      "channels": [
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 35.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 35.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        }
+      ],
+      "name": "Spine_JNT"
+    },
+    {
+      "channels": [
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 8.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 8.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        }
+      ],
+      "name": "Head_JNT"
+    },
+    {
+      "channels": [
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        }
+      ],
+      "name": "LeftShoulder_JNT"
+    },
+    {
+      "channels": [
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        }
+      ],
+      "name": "LeftElbow_JNT"
+    },
+    {
+      "channels": [
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        }
+      ],
+      "name": "LeftWrist_JNT"
+    },
+    {
+      "channels": [
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.056003421545028687
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": -0.32873618602752686
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.8123318552970886
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 60.02535629272461
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": -7.594981670379639
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": -63.743614196777344
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": -125.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        }
+      ],
+      "name": "RightShoulder_JNT"
+    },
+    {
+      "channels": [
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": -40.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": -85.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        }
+      ],
+      "name": "RightElbow_JNT"
+    },
+    {
+      "channels": [
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        }
+      ],
+      "name": "RightWrist_JNT"
+    },
+    {
+      "channels": [
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 15.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 15.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        }
+      ],
+      "name": "LeftHip_JNT"
+    },
+    {
+      "channels": [
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": -25.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": -25.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        }
+      ],
+      "name": "LeftKnee_JNT"
+    },
+    {
+      "channels": [
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        }
+      ],
+      "name": "LeftAnkle_JNT"
+    },
+    {
+      "channels": [
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        }
+      ],
+      "name": "RightHip_JNT"
+    },
+    {
+      "channels": [
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        }
+      ],
+      "name": "RightKnee_JNT"
+    },
+    {
+      "channels": [
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 0.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 0.0
+            }
+          ],
+          "value": 0.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 24,
+              "mode": "linear",
+              "value": 1.0
+            },
+            {
+              "frame": 48,
+              "mode": "linear",
+              "value": 1.0
+            }
+          ],
+          "value": 1.0
+        }
+      ],
+      "name": "RightAnkle_JNT"
+    }
+  ],
+  "layers": [],
+  "lights": [
+    {
+      "color": [
+        1,
+        0.94,
+        0.84
+      ],
+      "enabled": true,
+      "intensity": 0.8500000238418579,
+      "type": "directional",
+      "vector": [
+        -1,
+        -2,
+        -1
+      ]
+    }
+  ],
+  "model": "portfolio-human-rigged",
+  "name": "Human wave",
+  "rendering": {
+    "ambient": 0.2199999988079071,
+    "ground": true,
+    "mode": "Solid",
+    "shadows": true,
+    "texture": "checker"
+  },
+  "version": 2,
+  "vertexOffsets": []
+}

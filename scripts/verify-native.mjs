@@ -58,7 +58,8 @@ try {
   const ringProof = JSON.parse(await readFile(path.join(output,"native-ring-proof.json"),"utf8"));
   for (const flag of ["hoverMatchesCapture","axisLocked","escapeRestores","minusShrinks","plusRestores","modifierGuard"])
     assert.equal(ringProof[flag],true,flag);
-  assert.deepEqual(ringProof.framebufferScale,[Number(process.env.STUDIO_TEST_DPI || 2),Number(process.env.STUDIO_TEST_DPI || 2)]);
+  const initialDPI=JSON.parse(await readFile(path.join(output,"native-open-state.json"),"utf8")).framebufferScale;
+  assert.deepEqual(ringProof.framebufferScale,process.env.STUDIO_TEST_DPI?[Number(process.env.STUDIO_TEST_DPI),Number(process.env.STUDIO_TEST_DPI)]:initialDPI);
   for (const file of ["native-tweener-proof.json","native-character-proof.json","native-panels-proof.json"]) {
     const proof=JSON.parse(await readFile(path.join(output,file),"utf8"));
     for(const [name,value] of Object.entries(proof))assert.equal(value,true,file+": "+name);

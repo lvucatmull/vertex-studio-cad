@@ -1,0 +1,361 @@
+{
+  "camera": [
+    0.9000000953674316,
+    0.4200001060962677,
+    9.202651977539062
+  ],
+  "end": 49,
+  "format": "animation-studio",
+  "fps": 24,
+  "frame": 49,
+  "joints": [
+    {
+      "channels": [
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 1
+        },
+        {
+          "keys": [],
+          "value": 1
+        },
+        {
+          "keys": [],
+          "value": 1
+        }
+      ],
+      "name": "RobotArm_Assembly"
+    },
+    {
+      "channels": [
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 1
+        },
+        {
+          "keys": [],
+          "value": 1
+        },
+        {
+          "keys": [],
+          "value": 1
+        }
+      ],
+      "name": "Base_Yaw_JNT"
+    },
+    {
+      "channels": [
+        {
+          "keys": [
+            {
+              "frame": 25,
+              "mode": "linear",
+              "value": 0.20000000298023224
+            }
+          ],
+          "value": 0.20000000298023224
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [
+            {
+              "frame": 1,
+              "mode": "smooth",
+              "value": 0
+            },
+            {
+              "frame": 49,
+              "mode": "linear",
+              "value": 60
+            }
+          ],
+          "value": 60
+        },
+        {
+          "keys": [],
+          "value": 1
+        },
+        {
+          "keys": [],
+          "value": 1
+        },
+        {
+          "keys": [],
+          "value": 1
+        }
+      ],
+      "name": "Shoulder_JNT"
+    },
+    {
+      "channels": [
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 1
+        },
+        {
+          "keys": [],
+          "value": 1
+        },
+        {
+          "keys": [],
+          "value": 1
+        }
+      ],
+      "name": "Elbow_JNT"
+    },
+    {
+      "channels": [
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 1
+        },
+        {
+          "keys": [],
+          "value": 1
+        },
+        {
+          "keys": [],
+          "value": 1
+        }
+      ],
+      "name": "Wrist_Pitch_JNT"
+    },
+    {
+      "channels": [
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 1
+        },
+        {
+          "keys": [],
+          "value": 1
+        },
+        {
+          "keys": [],
+          "value": 1
+        }
+      ],
+      "name": "Wrist_Roll_JNT"
+    },
+    {
+      "channels": [
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 1
+        },
+        {
+          "keys": [],
+          "value": 1
+        },
+        {
+          "keys": [],
+          "value": 1
+        }
+      ],
+      "name": "Left_Gripper_JNT"
+    },
+    {
+      "channels": [
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 0
+        },
+        {
+          "keys": [],
+          "value": 1
+        },
+        {
+          "keys": [],
+          "value": 1
+        },
+        {
+          "keys": [],
+          "value": 1
+        }
+      ],
+      "name": "Right_Gripper_JNT"
+    }
+  ],
+  "model": "industrial-robot-arm-rigged",
+  "name": "Reach study",
+  "version": 1
+}

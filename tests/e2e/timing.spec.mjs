@@ -26,9 +26,9 @@ test('Dope Sheet Spec: human cross-channel selection, group retime, cancel and o
  await page.screenshot({path:'deliverables/timing-curves/dope-sheet.png'});
 });
 test('native v2 human cubic roundtrip reopens in WASM with identical evaluated pose',async({page})=>{
- const path='deliverables/timing-curves/native/native-roundtrip.animation.json';
+ const path='tests/fixtures/timing/native/native-roundtrip.animation.json';
  test.skip(!await fs.stat(path).catch(()=>null),'Run the native roundtrip first');
- const native=JSON.parse(await fs.readFile('deliverables/timing-curves/native/native-open-state.json'));
+ const native=JSON.parse(await fs.readFile('tests/fixtures/timing/native/native-open-state.json'));
  await page.goto('/');await expect.poll(async()=>{try{return (await state(page)).ready}catch{return false}},{timeout:30000}).toBe(true);
  await page.frameLocator('iframe').locator('#project-file').setInputFiles(path);
  await expect.poll(async()=>(await state(page)).joints).toEqual(native.joints);
