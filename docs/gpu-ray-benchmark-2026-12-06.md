@@ -41,6 +41,14 @@ The eight paired first/apex/landing/final-gaze images were visually inspected. F
 
 The comparison heat map was corrected to compute RGB differences in planar RGB and amplify each channel directly; the previous YUV `eq` visualization produced a misleading green background. Numerical MAE and region metrics are computed directly from RGB bytes and were unchanged on rerun.
 
+## Completed regression checks
+
+- CMake/CTest: 15/15 Core and Spec tests passed, including ray tracing, GPU packets, animation, camera, rendering, export and local rules.
+- Generated Metal shader matches the WGSL translation; nine native Metal contract variants passed (maximum channel error 1).
+- Architecture: 4/4 tests passed; export/command bridge/WebM mux: 3/3 tests passed.
+- Installed Chrome E2E: 7/7 passed in 4.3 minutes. Covered explicit GPU failure with no CPU fallback and shot restoration, nine real WGSL contract variants, camera editing/roundtrip, complete 288-frame lamp export, CPU 1080p export/Preview restoration, WASM startup and deliberately slow scene-only 288-frame output with editor panels/rig/gizmo enabled.
+- All frozen runtime binary/shader hashes still match the original build manifest after verification. No renderer rebuild or changes were introduced between measured runs.
+
 ## Evidence and reproduction
 
 `deliverables/gpu-ray-comparison/report.md` is the full local report. Its companion `summary.json`, `web-comparison.json`, `native-comparison.json`, `build-manifest.json` and `system.txt` retain timings, SHA-256 identities, per-frame RGB errors, 120-pixel error-region grids and PTS evidence. Each `web-{cpu,gpu}-288` directory contains the final `lamp-camera-turn.webm`, exact input copy, settings capture, uncompressed source PNGs, Chrome SystemInfo and complete timing trace in `proof.json`. Native directories contain the final MOV, exact input, source PNGs and native timing trace. The curated evidence bundle excludes browser profiles.
