@@ -16,6 +16,9 @@ void validate_rendering(const Json &s,const Json &lights){
   if(mode!="Solid"&&mode!="Textured"&&mode!="Wireframe")throw std::runtime_error("Invalid display mode");
   float ambient=s.at("ambient");if(!std::isfinite(ambient)||ambient<0||ambient>1)throw std::runtime_error("Invalid ambient light");
   s.at("shadows").get<bool>();s.at("ground").get<bool>();
+  for(auto name:{"backgroundColor","groundColor"})if(s.contains(name)){auto c=s.at(name).get<Vector3>();for(float v:c)if(!std::isfinite(v)||v<0||v>1)throw std::runtime_error("Invalid studio color");}
+  if(s.contains("surfaceRanges")){const auto &ranges=s.at("surfaceRanges");if(!ranges.is_array()||ranges.size()>128)throw std::runtime_error("Invalid surface ranges");for(const auto &r:ranges){int a=r.at("firstTriangle"),b=r.at("lastTriangle");if(a<0||b<a)throw std::runtime_error("Invalid surface range");for(float v:r.at("color").get<Vector3>())if(!std::isfinite(v)||v<0||v>1)throw std::runtime_error("Invalid surface color");}}
+  if(s.contains("groundReflection")){float v=s.at("groundReflection");if(!std::isfinite(v)||v<0||v>1)throw std::runtime_error("Invalid ground reflection");}
   if(tex!="checker"&&tex!="fabric"&&tex!="custom")throw std::runtime_error("Unknown texture asset");
   if(tex=="custom"){
     int w=s.at("width"),h=s.at("height");std::string pixels=s.at("pixels");
