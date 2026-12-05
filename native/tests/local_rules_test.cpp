@@ -28,7 +28,9 @@ int main(){
   d.joints[1].channels[5].keys={{1,0,"cubic",0,80},{24,0,"linear",-80,0}};d.frame=12;d.evaluate_scene();assert(near(d.posed(1,5),35));
   d.command({{"op","layerCreate"},{"mode","additive"}});d.command({{"op","value"},{"joint",1},{"channel",5},{"value",80}});assert(near(d.posed(1,5),35));
   d.load(legacy);rule(d,1,5,{{"minEnabled",true},{"minimum",-5},{"maxEnabled",true},{"maximum",5}});
+  rule(d,1,3,{{"locked",true}});rule(d,1,4,{{"locked",true}});
   d.command({{"op","ikCreate"},{"tip",2}});d.command({{"op","ikSet"},{"index",0},{"target",{1.f,1.f,0.f}},{"pole",{0.f,0.f,1.f}}});assert(std::abs(d.posed(1,5))<=5.001f);
+  assert(near(d.posed(1,3),0)&&near(d.posed(1,4),0));
   auto saved=d.save();Document reopened;reopened.initialize({root,elbow,tip});reopened.load(saved);assert(reopened.save()==saved);assert(reopened.world==d.world);
   d.load(legacy);d.command({{"op","ikCreate"},{"tip",2}});d.command({{"op","ikSet"},{"index",0},{"target",{1.f,1.f,0.f}},{"pole",{0.f,0.f,1.f}}});
   float current=d.posed(1,5);rule(d,1,5,{{"locked",true}});assert(near(d.joints[1].localRules[5].lockValue,current));assert(near(d.posed(1,5),current));
