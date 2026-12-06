@@ -1,5 +1,6 @@
 #define CGLTF_IMPLEMENTATION
 #include "asset_data.hpp"
+#include "../core/imports.hpp"
 #include "cgltf.h"
 #include <algorithm>
 #include <limits>
@@ -102,8 +103,21 @@ void AssetData::load(const std::string &path) {
   radius = std::max({hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]}) * .62f;
   positions = rest;
   posed_normals = normals;
+  base_vertices=owners.size();base_indices=indices.size();base_joint_count=joints.size();colors.resize(base_vertices,{145.f/255,178.f/255,195.f/255});
 }
 void AssetData::pose(const Document &d) {
+  if(applied_imports!=d.imports){
+    rest.resize(base_vertices*3);normals.resize(base_vertices*3);owners.resize(base_vertices);weights.resize(base_vertices);uv.resize(base_vertices);indices.resize(base_indices);joints.resize(base_joint_count);colors.resize(base_vertices);import_ranges=Json::array();
+    for(auto &m:d.imports){
+      int owner=int(joints.size());joints.push_back(imported_joint(m));unsigned base=rest.size()/3;size_t first=indices.size()/3;
+      auto p=m.at("positions").get<std::vector<float>>(),n=m.at("normals").get<std::vector<float>>();rest.insert(rest.end(),p.begin(),p.end());normals.insert(normals.end(),n.begin(),n.end());
+      for(size_t i=0;i<p.size()/3;i++){owners.push_back({owner,-1,-1,-1});weights.push_back({1,0,0,0});uv.push_back({0,0});colors.push_back({1,1,1});}
+      auto ix=m.at("indices").get<std::vector<unsigned>>();auto cs=m.at("colors").get<std::vector<float>>();
+      for(size_t i=0;i<ix.size();i+=3){std::array<float,3> color{cs[i],cs[i+1],cs[i+2]};for(size_t k=0;k<3;k++){indices.push_back(base+ix[i+k]);colors[base+ix[i+k]]=color;}if(!import_ranges.empty()&&import_ranges.back()["color"]==Json(color)&&import_ranges.back()["lastTriangle"].get<size_t>()+1==first+i/3)import_ranges.back()["lastTriangle"]=first+i/3;else import_ranges.push_back({{"firstTriangle",first+i/3},{"lastTriangle",first+i/3},{"color",color}});}
+    }
+    applied_imports=d.imports;
+    positions.resize(rest.size());posed_normals.resize(normals.size());
+  }
   auto edited=rest;auto ns=normals;
   for(auto &[id,delta]:d.vertex_offsets){if(id<0||size_t(id)>=owners.size())throw std::runtime_error("Vertex schema mismatch");for(int a=0;a<3;a++)edited[id*3+a]+=delta[a];}
   if(!d.vertex_offsets.empty()){

@@ -494,6 +494,14 @@ EMSCRIPTEN_KEEPALIVE const char *studio_state() {
   result = state.dump();
   return result.c_str();
 }
+EMSCRIPTEN_KEEPALIVE const char *studio_import_glb(const unsigned char *bytes,int length,const char *name){
+  try{
+    if(!shared_editor||scene_export||length<1||length>8*1024*1024)throw std::runtime_error("Choose a static GLB up to 8 MB while the editor is idle");
+    if(!shared_editor->import_glb(std::vector<unsigned char>(bytes,bytes+length),name))throw std::runtime_error(shared_editor->status);
+    studio_error.clear();
+  }catch(const std::exception&e){studio_error=e.what();}
+  return studio_state();
+}
 EMSCRIPTEN_KEEPALIVE const char *studio_command(const char *input) {
   if(!studio_ready)return studio_state();
   if(scene_export){studio_error="Finish the current export before editing";return studio_state();}
@@ -677,6 +685,7 @@ int main() {
     shared_editor->open_file = []() { EM_ASM({ window.studioOpen(); }); };
     shared_editor->restore_recovery = []() { EM_ASM({ window.studioRestore(); }); };
     shared_editor->import_texture = []() { EM_ASM({ window.studioImportTexture(); }); };
+    shared_editor->import_model_file = []() { EM_ASM({ window.studioImportModel(); }); };
     shared_editor->export_video = []() { EM_ASM({ window.studioExport(); }); };
   }
   studio_ready = true;

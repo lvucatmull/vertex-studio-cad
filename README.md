@@ -8,6 +8,8 @@
 
 ## 작업 흐름
 
+- `File > Import...`: 현재 샷을 유지하며 자체 포함된 정적 GLB를 추가합니다. 이름 충돌, Outliner·변환, Undo/Redo와 임베드 저장을 지원합니다. 첫 지원 범위와 제한은 [GLB Import Spec](docs/IMPORT-GLB-SPEC.ko.md)을 참고하세요.
+
 - `Modeling > Modeling Toolkit`: 정점을 선택하고 모델 공간 XYZ를 드래그합니다. 실시간 형상·법선 갱신, 한 번의 Undo, 저장/재열기와 기존 스킨 웨이트를 유지합니다.
 - `Animation`: 포즈 키, 재생, Graph Editor를 제공하며, `Examples > Wave example`은 사람형 예제를 제공합니다. 기존 Dope Sheet, 탄젠트, Tweener, IK·제약·레이어도 같은 명령/히스토리를 사용합니다.
 - `Rendering > Texture Assets`: 자체 제작 checker/fabric 또는 사용자 PNG를 적용합니다. PNG 픽셀을 샷에 포함해 오프라인에서 다시 엽니다.

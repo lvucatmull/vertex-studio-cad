@@ -12,6 +12,8 @@ void Editor::menu_bar(){
   if(menu("File")){
     item("New shot",nullptr,idle,[&]{new_shot(model_choice==2?"lamp-stage-rigged":model_choice?"portfolio-human-rigged":"industrial-robot-arm-rigged");});
     item("Open project...",nullptr,idle&&bool(open_file),[&]{open_file();});
+    item("Import...",nullptr,idle&&bool(import_model_file),[&]{import_model_file();});
+    item("Import Options...",nullptr,idle,[&]{import_options_open=true;});
     item("Save project",nullptr,idle&&bool(save_file),[&]{save_file(d.save().dump(2));});
     item("Restore recovery",nullptr,idle&&bool(restore_recovery),[&]{restore_recovery();});
     item("Export video...",nullptr,idle&&bool(export_video),[&]{export_video();});

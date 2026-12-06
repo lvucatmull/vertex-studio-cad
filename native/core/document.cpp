@@ -35,6 +35,7 @@ void Document::initialize(std::vector<Joint> nodes) {
   rendering=default_rendering();lights=default_lights();
   vertex_offsets.clear();vertex_count=0;
   joints = std::move(nodes);
+  base_joints=joints;imports=Json::array();base_vertex_count=-1;
   ik=constraints=layers=Json::array(); layer_channels.clear(); active_layer=-1; draft.clear();
   for (auto &j : joints)
     for (int c = 6; c < 9; c++)

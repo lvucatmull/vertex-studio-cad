@@ -35,3 +35,18 @@ window.studioImportTexture=()=>{
  }catch(e){studioInvokeCommand(Module,{op:"textureError",message:e.message});}};
  input.click();
 };
+
+window.studioImportModel=()=>{
+ document.getElementById("model-file")?.remove();
+ const input=document.createElement("input");input.type="file";input.accept=".glb";input.id="model-file";input.hidden=true;document.body.append(input);
+ const error=message=>{document.getElementById("runtime-status").textContent=message;return studioInvokeCommand(Module,{op:"importError",message});};
+ input.oncancel=()=>error("Import canceled");
+ input.onchange=async()=>{let pointer=0;try{
+  const file=input.files[0];if(!file){error("Import canceled");return;}
+  if(!file.name.toLowerCase().endsWith(".glb")||file.size>8*1024*1024)throw Error("Choose a GLB file up to 8 MB");
+  const bytes=new Uint8Array(await file.arrayBuffer());pointer=Module._malloc(bytes.length);if(!pointer)throw Error("Cannot allocate import buffer");Module.HEAPU8.set(bytes,pointer);
+  const result=JSON.parse(Module.ccall("studio_import_glb","string",["number","number","string"],[pointer,bytes.length,file.name]));
+  document.getElementById("runtime-status").textContent=result.error||result.status||"Imported static GLB";
+ }catch(e){error(e.message);}finally{if(pointer)Module._free(pointer);input.value="";}};
+ input.click();
+};

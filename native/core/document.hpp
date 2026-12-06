@@ -11,6 +11,10 @@ public:
   Json rendering, lights;
   int vertex_count = 0; // Asset schema supplied by the loader; never serialized.
   std::vector<Joint> joints;
+  std::vector<Joint> base_joints;
+  Json imports=Json::array();
+  int base_vertex_count=-1;
+  bool import_command(const Json &cmd);
   std::vector<Matrix> world, skin;
   float frame = 1;
   int end = 96, fps = 24;

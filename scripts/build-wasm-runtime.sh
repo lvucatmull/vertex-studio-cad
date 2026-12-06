@@ -33,7 +33,7 @@ mkdir -p "$OUTPUT_DIR"
 "$EMCXX" \
   "$PROJECT_DIR/platform/web/main.cpp" \
   "$PROJECT_DIR/native/core/"*.cpp \
-  "$PROJECT_DIR/native/assets/asset_data.cpp" \
+  "$PROJECT_DIR/native/assets/asset_data.cpp" "$PROJECT_DIR/native/assets/import_glb.cpp" \
   "$PROJECT_DIR/native/editor/"*.cpp \
   "$PROJECT_DIR/native/src/cad_kernel.cpp" \
   "$PROJECT_DIR/native/src/morph_library.cpp" \
@@ -57,7 +57,7 @@ mkdir -p "$OUTPUT_DIR"
   -sMAXIMUM_MEMORY=2147483648 \
   -sFILESYSTEM=1 \
   -sEXPORTED_FUNCTIONS='["_main","_malloc","_free"]' \
-  -sEXPORTED_RUNTIME_METHODS=ccall,cwrap,lengthBytesUTF8,stringToUTF8 \
+  -sEXPORTED_RUNTIME_METHODS=ccall,cwrap,lengthBytesUTF8,stringToUTF8,HEAPU8 \
   -sDISABLE_EXCEPTION_CATCHING=0 \
   -sENVIRONMENT=web \
   --use-port=emdawnwebgpu \

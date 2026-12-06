@@ -10,8 +10,10 @@ void Editor::remember(const char *name) {
 }
 bool Editor::command(const Json &c) {
   try {
+    if(c.at("op")=="importError"){auto message=c.at("message").get<std::string>();if(message!="Import canceled")import_notice=message;throw std::runtime_error(message);}
     if(c.at("op")=="textureError")throw std::runtime_error(c.at("message").get<std::string>());
     engine.command(c);
+    engine.selected=std::clamp(engine.selected,0,int(engine.document.joints.size())-1);
     asset.pose(engine.document);
     status = "Pose evaluated";
     if (c.at("op") != "seek" && c.at("op") != "select" && c.at("op") != "drag" &&
@@ -22,7 +24,18 @@ bool Editor::command(const Json &c) {
     status = e.what();return false;
   }
 }
+bool Editor::import_glb(const std::vector<unsigned char>&bytes,const std::string &name){
+ try{
+  if(!edit_available())throw std::runtime_error("Finish the current edit or export before importing");
+  auto mesh=parse_static_glb(bytes,name);
+  if(import_namespace[0])mesh["name"]=std::string(import_namespace)+":"+mesh.at("name").get<std::string>();
+  if(!command({{"op","importModel"},{"mesh",mesh}})){import_notice=status;return false;}
+  if(select_imported){engine.selected=int(engine.document.joints.size())-1;selected_camera=-1;outliner_filter[0]=0;}
+  import_notice.clear();status="Imported "+engine.document.joints.back().name+" (embedded static GLB)";return true;
+ }catch(const std::exception&e){status=e.what();import_notice=status;return false;}
+}
 void Editor::new_shot(const std::string &model) {
+  import_notice.clear();
   selected_camera=view_camera=-1;camera_open=false;
   AssetData next;
   next.load(assets + "/" + model + ".glb");
@@ -61,6 +74,7 @@ void Editor::load_project(const Json &data) {
   doc.load(data);
   next.pose(doc);
   engine.document = std::move(doc);
+  import_notice.clear();
   vertex_selected=0;
   engine.selected = 0;
   engine.drag_base.reset();

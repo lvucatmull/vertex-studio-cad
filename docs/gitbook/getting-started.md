@@ -14,7 +14,7 @@ npm run preview:production
 
 | 메뉴 | 실제 지원 명령 |
 |---|---|
-| File | New shot, Open project..., Save project, Restore recovery, Export video... |
+| File | New shot, Open project..., Import..., Import Options..., Save project, Restore recovery, Export video... |
 | Edit | Undo, Redo, Select, Move, Rotate, Scale |
 | Modeling | Modeling Toolkit |
 | Rigging | Rig / Constraints / Layers, Show rig |

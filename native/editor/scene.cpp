@@ -37,7 +37,7 @@ SceneDrawing Editor::paint_scene(ImDrawList *list,const ViewCamera &camera,bool 
     if(textured){
       list->PrimReserve(3,3);
       for(auto id:{t.a,t.b,t.c}){auto q=projected[id];auto uv=asset.uv[id];list->PrimVtx({q[0],q[1]},{uv[0],uv[1]},color);}
-    }else list->AddTriangleFilled({a[0],a[1]},{b[0],b[1]},{c[0],c[1]},IM_COL32(int(145*shade[0]),int(178*shade[1]),int(195*shade[2]),255));
+    }else {auto base=asset.colors[t.a];list->AddTriangleFilled({a[0],a[1]},{b[0],b[1]},{c[0],c[1]},IM_COL32(int(255*base[0]*shade[0]),int(255*base[1]*shade[1]),int(255*base[2]*shade[2]),255));}
   }
   if(textured)list->PopTexture();
   if(telemetry)render_ms=std::chrono::duration<float,std::milli>(std::chrono::steady_clock::now()-render_start).count();
@@ -55,11 +55,13 @@ void Editor::render_scene(ImDrawList &list,ImDrawData &data,int width,int height
   if(engine.document.rendering.value("engine",std::string("Preview"))=="RayTracing"){
     float floor=1e9f;for(size_t i=1;i<asset.rest.size();i+=3)floor=std::min(floor,asset.rest[i]);floor-=.025f;
     RayOptions options{width,height,4,4,true};
+    auto settings=engine.document.rendering;
+    if(!asset.import_ranges.empty()){auto ranges=settings.value("surfaceRanges",Json::array());for(auto &r:asset.import_ranges)ranges.push_back(r);settings["surfaceRanges"]=ranges;}
     RayImage image;
     if(engine.document.rendering.value("rayBackend",std::string("CPU"))=="GPU"){
       if(!gpu_raytrace)throw std::runtime_error("GPU ray tracing unavailable; select CPU explicitly");
-      image=gpu_raytrace(ray_packet(camera,asset.positions,asset.posed_normals,asset.indices,engine.document.rendering,engine.document.lights,floor,options,asset.uv),options);
-    }else image=raytrace(camera,asset.positions,asset.posed_normals,asset.indices,engine.document.rendering,engine.document.lights,floor,options,asset.uv);ray_ms=image.milliseconds;
+      image=gpu_raytrace(ray_packet(camera,asset.positions,asset.posed_normals,asset.indices,settings,engine.document.lights,floor,options,asset.uv),options);
+    }else image=raytrace(camera,asset.positions,asset.posed_normals,asset.indices,settings,engine.document.lights,floor,options,asset.uv);ray_ms=image.milliseconds;
     if(!ray_texture||ray_texture->Width!=width||ray_texture->Height!=height){
       if(ray_texture){ray_texture->WantDestroyNextFrame=true;material_textures.push_back(std::move(ray_texture));}
       ray_texture=std::make_unique<ImTextureData>();ray_texture->Create(ImTextureFormat_RGBA32,width,height);ray_texture->UseColors=true;ImGui::RegisterUserTexture(ray_texture.get());ImGui::GetPlatformIO().Textures.push_back(ray_texture.get());

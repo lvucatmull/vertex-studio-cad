@@ -1,5 +1,6 @@
 #include "document.hpp"
 #include "rendering.hpp"
+#include "imports.hpp"
 #include <algorithm>
 namespace studio {
 Json Document::save() const {
@@ -37,12 +38,16 @@ Json Document::save() const {
           {"camera", camera},
           {"joints", ns}};
   if(!cameras.empty()){result["cameras"]=save_cameras(cameras);result["renderCamera"]=render_camera;}
+  if(!imports.empty())result["imports"]=imports;
   return result;
 }
 void Document::load(const Json &data) {
   if (data.at("format") != "animation-studio" || (data.at("version") != 1 && data.at("version") != 2) ||
       data.at("model") != model)
     throw std::runtime_error("Unsupported project format or model");
+  auto nextImports=data.value("imports",Json::array());
+  int baseVertices=base_vertex_count>=0?base_vertex_count:vertex_count;
+  int nextVertices=baseVertices+validate_imports(nextImports,base_joints);
   int newEnd = data.at("end"), newFps = data.at("fps");
   float newFrame = data.at("frame");
   if (newEnd < 2 || newEnd > 2400 || newFps < 1 || newFps > 60 || !std::isfinite(newFrame) ||
@@ -52,13 +57,14 @@ void Document::load(const Json &data) {
   validate_rendering(nextRendering,nextLights);
   std::map<int,std::array<float,3>> offsets;
   const auto edits=data.value("vertexOffsets",Json::array());
-  if(!edits.is_array() || edits.size()>size_t(vertex_count))throw std::runtime_error("Invalid vertex edits");
+  if(!edits.is_array() || edits.size()>size_t(nextVertices))throw std::runtime_error("Invalid vertex edits");
   for(auto &edit:edits){int id=edit.at("vertex");auto delta=edit.at("offset").get<std::array<float,3>>();
-    if(id<0||id>=vertex_count||offsets.count(id))throw std::runtime_error("Invalid vertex index");
+    if(id<0||id>=nextVertices||offsets.count(id))throw std::runtime_error("Invalid vertex index");
     for(float v:delta)if(!std::isfinite(v)||std::abs(v)>100)throw std::runtime_error("Invalid vertex offset");
     offsets[id]=delta;
   }
-  auto copy = joints;
+  auto copy = base_joints;
+  for(auto &m:nextImports)copy.push_back(imported_joint(m));
   const auto &ns = data.at("joints");
   if (ns.size() != copy.size())
     throw std::runtime_error("Joint count mismatch");
@@ -114,7 +120,7 @@ void Document::load(const Json &data) {
       newCamera[2] > 30)
     throw std::runtime_error("Camera out of range");
   Document controls=*this;controls.ik=data.value("ik",Json::array());controls.constraints=data.value("constraints",Json::array());controls.layers=data.value("layers",Json::array());controls.active_layer=data.value("activeLayer",-1);controls.layer_channels.clear();
-  controls.end=newEnd;controls.validate_controls();
+  controls.joints=copy;controls.end=newEnd;controls.validate_controls();
   for(auto &l:controls.layers){if(l.at("channels").size()!=copy.size())throw std::runtime_error("Layer joint count");std::vector<std::array<Channel,9>> channels(copy.size());for(size_t j=0;j<copy.size();j++){if(l["channels"][j].size()!=9)throw std::runtime_error("Layer channels");for(int c=0;c<9;c++){auto &dst=channels[j][c];auto &src=l["channels"][j][c];dst.value=src.at("value");dst.authored=src.value("authored",true);if(!std::isfinite(dst.value)||std::abs(dst.value)>10000)throw std::runtime_error("Layer value");for(auto &k:src.at("keys")){Key key{k.at("frame"),k.at("value"),k.at("mode")};key.inSlope=k.value("inSlope",0.f);key.outSlope=k.value("outSlope",0.f);if(key.frame<1||key.frame>newEnd||!valid_mode(key.mode)||!std::isfinite(key.value)||!std::isfinite(key.inSlope)||!std::isfinite(key.outSlope)||std::abs(key.value)>10000)throw std::runtime_error("Invalid layer key");dst.keys.push_back(key);}sort(dst);for(size_t n=1;n<dst.keys.size();n++)if(dst.keys[n-1].frame==dst.keys[n].frame)throw std::runtime_error("Duplicate layer key");}}controls.layer_channels.push_back(channels);l.erase("channels");}
   controls.joints=copy;controls.draft.clear();controls.frame=newFrame;controls.evaluate_scene();
   ik=controls.ik;constraints=controls.constraints;layers=controls.layers;active_layer=controls.active_layer;layer_channels=std::move(controls.layer_channels);
@@ -122,6 +128,7 @@ void Document::load(const Json &data) {
   vertex_offsets=std::move(offsets);
   draft.clear();
   joints = std::move(copy);
+  imports=std::move(nextImports);base_vertex_count=baseVertices;vertex_count=nextVertices;
   name = newName;
   end = newEnd;
   fps = newFps;

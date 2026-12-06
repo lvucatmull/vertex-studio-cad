@@ -8,6 +8,7 @@
 #import <AVFoundation/AVFoundation.h>
 #import <Cocoa/Cocoa.h>
 #import <MetalKit/MetalKit.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include <filesystem>
 #include <cstdlib>
 #include <fstream>
@@ -226,7 +227,35 @@ static void start_export() {
         simulated_position = p;
         simulated_down = down;
       };
-      if(std::getenv("STUDIO_EDITOR_UI_TEST")){
+      if(std::getenv("STUDIO_IMPORT_TEST")){
+        static int step=0;static studio::Json proof=studio::Json::object(),before,imported,moved;
+        static size_t vertices=0;static int imported_joint_index=0;static ImVec2 start{},axis{};
+        if(step%2==1)simulated_down=false;
+        if(step==0)before=engine.document.save();
+        if(step==0){vertices=editor->asset.owners.size();proof["originalRange"]=engine.playback_range;capture_path=output_directory+"/before-import.png";mouse(rect("Menu File"),true);}
+        if(step==2)mouse(rect("Menu Import Options..."),true);
+        if(step==4)mouse(rect("Choose GLB"),true);
+        if(step==6){
+          imported=engine.document.save();imported_joint_index=int(engine.document.joints.size())-1;
+          proof["embeddedGeometry"]=engine.document.imports.size()==1&&editor->asset.owners.size()==vertices+36;
+          bool keys=true;for(size_t j=0;j<before["joints"].size();j++)keys&=before["joints"][j]==imported["joints"][j];proof["keysPreserved"]=keys;
+          proof["timingCameraPreserved"]=before["end"]==imported["end"]&&before["fps"]==imported["fps"]&&before["frame"]==imported["frame"]&&before["cameras"]==imported["cameras"]&&proof["originalRange"]==studio::Json(engine.playback_range);
+          editor->import_options_open=false;mouse(rect(engine.document.joints.back().name.c_str()),true);
+        }
+        if(step==8){proof["outlinerSelected"]=engine.selected==imported_joint_index;mouse(rect("Move"),true);}
+        if(step==10){moved=editor->asset.probes();auto base=editor->points[imported_joint_index],tip=editor->axes[imported_joint_index][0];start={base.x+(tip.x-base.x)*.7f,base.y+(tip.y-base.y)*.7f};float length=std::hypot(tip.x-base.x,tip.y-base.y);axis={(tip.x-base.x)/length,(tip.y-base.y)/length};mouse(start,true);}
+        if(step==11)mouse({start.x+axis.x*40,start.y+axis.y*40},true);
+        if(step==12)mouse({start.x+axis.x*70,start.y+axis.y*70},true);
+        if(step==14){proof["viewportTransform"]=moved!=editor->asset.probes();editor->command({{"op","selectedKeys"},{"channels",studio::Json::array({{{"joint",imported_joint_index},{"channel",0}}})}});auto saved=engine.document.save();write_text(output_directory+"/imported.animation.json",saved.dump(2));write_text(output_directory+"/native-human.animation.json",saved.dump(2));std::string source=std::getenv("STUDIO_IMPORT_FILE"),moved_source=source+".relocated";std::filesystem::rename(source,moved_source);editor->open_file();proof["sourceRelocation"]=!std::filesystem::exists(source);proof["embeddedReopen"]=engine.document.save()==saved;std::filesystem::rename(moved_source,source);capture_path=output_directory+"/after-import.png";mouse(rect("Menu File"),true);}
+        if(step==16)mouse(rect("Menu Import..."),true);
+        if(step==18){proof["nameCollision"]=engine.document.imports.size()==2&&engine.document.imports[1]["name"]=="import-cube_2";auto saved=engine.document.save();editor->command({{"op","undo"}});proof["undo"]=engine.document.imports.size()==1;editor->command({{"op","redo"}});proof["redo"]=engine.document.save()==saved;
+          std::string original=std::getenv("STUDIO_IMPORT_FILE");for(auto name:{"broken.glb","unsupported-skin.glb"}){auto file=(std::filesystem::path(original).parent_path()/name).string();setenv("STUDIO_IMPORT_FILE",file.c_str(),1);editor->import_model_file();proof[name]=engine.document.save()==saved&&editor->status.find("Imported ")!=0;}setenv("STUDIO_IMPORT_FILE","__cancel__",1);editor->import_model_file();proof["cancelPreserved"]=engine.document.save()==saved;setenv("STUDIO_IMPORT_FILE",original.c_str(),1);
+        }
+        if(step==20){engine.document.end=2;engine.document.rendering["engine"]="Preview";engine.document.rendering["outputHeight"]=720;start_export();}
+        if(step==22){if(exporting){hold=0;}else{proof["exportCompleted"]=studio::Json::parse(read_text(output_directory+"/native-video-status.json")).value("completed",false);write_text(output_directory+"/import-native-proof.json",proof.dump(2));step++;}}
+        else step++;
+        if(step==24)[NSApp terminate:nil];hold=0;
+      }else if(std::getenv("STUDIO_EDITOR_UI_TEST")){
         static int step=0;static studio::Json proof=studio::Json::object(),saved;
         if(step%2==1)simulated_down=false;
         if(step==0){editor->command({{"op","seek"},{"frame",148}});mouse(rect("LowerArm_JNT"),true);}
@@ -960,6 +989,14 @@ int main(int argc, char **argv) {
         open_project(path,"File Open");
     };
     editor->save_recovery = [recovery](const std::string &data) { write_text(recovery, data); };
+    editor->import_model_file=[](){
+      NSURL *url=nil;
+      if(self_test&&std::getenv("STUDIO_IMPORT_FILE")){if(std::string(std::getenv("STUDIO_IMPORT_FILE"))=="__cancel__"){editor->status="Import canceled";return;}url=[NSURL fileURLWithPath:@(std::getenv("STUDIO_IMPORT_FILE"))];}
+      else{NSOpenPanel *panel=[NSOpenPanel openPanel];panel.allowedContentTypes=@[[UTType typeWithFilenameExtension:@"glb" conformingToType:UTTypeData]];panel.allowsMultipleSelection=NO;panel.canChooseDirectories=NO;if([panel runModal]!=NSModalResponseOK){editor->status="Import canceled";return;}url=panel.URL;}
+      NSData *bytes=[NSData dataWithContentsOfURL:url];
+      if(!bytes||bytes.length>8*1024*1024){editor->status="Choose a readable GLB file up to 8 MB";editor->import_notice=editor->status;return;}
+      const auto *data=static_cast<const unsigned char*>(bytes.bytes);editor->import_glb(std::vector<unsigned char>(data,data+bytes.length),url.lastPathComponent.UTF8String);
+    };
     editor->restore_recovery = [recovery]() {
       try {
         editor->load_project(studio::Json::parse(read_text(recovery)));

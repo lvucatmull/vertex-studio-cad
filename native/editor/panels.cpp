@@ -49,6 +49,22 @@ void Editor::draw(float dt) {
   }
   if(panel_visible[4])timeline_panel(w,h-bottom,bottom);
   view_panel(toolbox+left,top,w-toolbox-left-right,height);
+  if(import_options_open){
+    ImGui::SetNextWindowSize({430,0},ImGuiCond_FirstUseEver);
+    ImGui::Begin("Import Options",&import_options_open,ImGuiWindowFlags_AlwaysAutoResize);
+    ImGui::TextUnformatted("Add GLB to the current shot");
+    ImGui::InputText("Name prefix",import_namespace,sizeof(import_namespace));
+    ImGui::Checkbox("Select imported model",&select_imported);
+    ImGui::TextWrapped("Embedded static triangles and matte base colors (metallic 0, roughness 1). Node transforms are baked. Name conflicts get a numeric suffix. Current shot keys, range and cameras are preserved.");
+    ImGui::TextWrapped("Source rigs, animations, cameras/lights, morphs, vertex colors and texture maps are not supported yet.");
+    if(ImGui::Button("Choose GLB...")&&import_model_file)import_model_file();remember("Choose GLB");ImGui::End();
+  }
+  if(!import_notice.empty()){
+    ImGui::SetNextWindowSize({std::min(440.f,w-40),0});ImGui::SetNextWindowPos({w*.5f,h*.45f},ImGuiCond_Appearing,{.5f,.5f});bool open=true;
+    ImGui::Begin("Model import",&open,ImGuiWindowFlags_AlwaysAutoResize);ImGui::TextWrapped("%s",import_notice.c_str());ImGui::TextDisabled("The current shot has been kept.");
+    if(ImGui::Button("Dismiss")||ImGui::IsKeyPressed(ImGuiKey_Escape))open=false;
+    ImGui::End();if(!open)import_notice.clear();
+  }
   if(controls_open) character_panel();
   camera_panel();
   if(modeling_open) modeling_panel();

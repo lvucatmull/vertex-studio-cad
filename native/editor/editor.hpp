@@ -15,6 +15,11 @@ public:
   std::string assets, status = "Ready", recovery;
   std::function<void(const std::string &)> save_file, save_recovery;
   std::function<void()> open_file, restore_recovery, export_video;
+  std::function<void()> import_model_file;
+  bool import_options_open=false,select_imported=true;
+  char import_namespace[48]{};
+  std::string import_notice;
+  bool import_glb(const std::vector<unsigned char>&bytes,const std::string &name);
   bool &playing;
   float tween_weight=50;
   bool tween_dragging=false;

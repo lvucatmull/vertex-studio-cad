@@ -17,6 +17,7 @@ void Document::checkpoint() {
 }
 void Document::command(const Json &cmd) {
   std::string op = cmd.at("op");
+  if(op=="importModel"){import_command(cmd);return;}
   if (op == "seek") {
     draft.clear();
     frame = std::clamp(cmd.at("frame").get<float>(), 1.f, float(end));
