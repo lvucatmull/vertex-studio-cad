@@ -17,6 +17,9 @@ static std::unique_ptr<studio::Editor> editor;
 static std::string output_directory, project_path, recovery_path;
 static bool look_through_render_camera = false;
 static bool self_test = false, exporting = false, menu_test_save=false;
+static bool document_open_test=false;
+static std::string opened_project, open_backup, file_open_test_path;
+static studio::Json open_events=studio::Json::array();
 static bool export_only_test=false;
 static std::optional<studio::ExportSequence> export_sequence;
 static std::optional<studio::Document> export_original;
@@ -69,9 +72,51 @@ static std::string read_text(const std::string &path) {
   return {std::istreambuf_iterator<char>(f), {}};
 }
 static void write_text(const std::string &path, const std::string &text) {
-  std::ofstream(path) << text;
+  std::ofstream stream(path);
+  stream << text;
+  stream.close();
+  if(!stream)throw std::runtime_error("Cannot write " + path);
 }
+// Launch Services and File > Open share validation and preserve the current
+// document before replacing it. Never overwrite the ordinary recovery file.
+static bool open_project(const std::string &path, const char *source) {
+  bool accepted=false;
+  try {
+    if(!editor->edit_available() || exporting)throw std::runtime_error("Finish the current edit or export before opening a shot");
+    if(!engine.document.draft.empty())throw std::runtime_error("Record or revert unrecorded pose channels before opening a shot");
+    if(!path.ends_with(".animation.json"))throw std::runtime_error("Open an .animation.json shot here; play MOV video in QuickTime Player");
+    auto data=studio::Json::parse(read_text(path));
+    auto model=data.at("model").get<std::string>();
+    if(model!="portfolio-human-rigged"&&model!="industrial-robot-arm-rigged"&&model!="lamp-stage-rigged")throw std::runtime_error("Unsupported model");
+    // Validate against the incoming model before changing any editor state.
+    studio::AssetData next;next.load(editor->assets+"/"+model+".glb");
+    studio::Document candidate;candidate.model=model;candidate.initialize(next.joints);candidate.vertex_count=int(next.rest.size()/3);candidate.load(data);next.pose(candidate);
+    auto directory=std::filesystem::path(recovery_path).parent_path()/"before-open";
+    std::filesystem::create_directories(directory);
+    auto backup=(directory/(std::string(NSUUID.UUID.UUIDString.UTF8String)+".animation.json")).string();
+    write_text(backup,engine.document.save().dump(2));
+    editor->load_project(data);
+    opened_project=path;open_backup=backup;project_path=path;
+    if(look_through_render_camera&&!engine.document.cameras.empty())editor->view_camera=engine.document.render_camera;
+    editor->status="Opened "+path+" (previous shot backed up)";
+    accepted=true;
+  }catch(const std::exception &e){editor->status=e.what();}
+  if(document_open_test){open_events.push_back({{"path",path},{"source",source},{"accepted",accepted},{"status",editor->status},{"backup",open_backup},{"name",engine.document.name}});write_text(output_directory+"/document-open-events.json",open_events.dump(2));}
+  return accepted;
+}
+@interface StudioAppDelegate : NSObject <NSApplicationDelegate>
+@end
+@implementation StudioAppDelegate
+- (void)application:(NSApplication *)application openFiles:(NSArray<NSString *> *)paths {
+  bool ok=true;
+  // A single editor window cannot safely replace several requested documents.
+  if(paths.count!=1){editor->status="Open one animation shot at a time";ok=false;}
+  else ok=open_project(paths.firstObject.UTF8String,"Launch Services");
+  [application replyToOpenOrPrint:ok?NSApplicationDelegateReplySuccess:NSApplicationDelegateReplyFailure];
+}
+@end
 static std::string choose_path(bool save) {
+  if(document_open_test&&!save)return file_open_test_path;
   if (self_test)
     return output_directory + (menu_test_save?"/native-menu.animation.json":"/native-human.animation.json");
   if (save) {
@@ -181,7 +226,33 @@ static void start_export() {
         simulated_position = p;
         simulated_down = down;
       };
-      if(std::getenv("STUDIO_RIG_RULES_TEST")){
+      if(document_open_test){
+        static int stage=0;static studio::Json proof=studio::Json::object(),samples=studio::Json::array();
+        if(stage==0&& !opened_project.empty()){
+          file_open_test_path=opened_project;proof["coldOpen"]=open_events;proof["pid"]=int(getpid());
+          editor->command({{"op","seek"},{"frame",110}});mouse(rect("Play"),true);stage=1;
+        }else if(stage==1){simulated_down=false;stage=2;}
+        else if(stage==2){
+          auto state=editor->state();samples.push_back(state);
+          capture_path=output_directory+"/play-"+std::to_string(int(engine.document.frame))+".png";
+          if(engine.document.frame>=185){proof["playButtonAdvanced"]=editor->playing;io.AddKeyEvent(ImGuiKey_Space,true);release_key=ImGuiKey_Space;stage=3;}
+        }else if(stage==3){proof["spacePaused"]=!editor->playing;proof["samples"]=samples;editor->command({{"op","seek"},{"frame",engine.document.end}});io.AddKeyEvent(ImGuiKey_Space,true);release_key=ImGuiKey_Space;stage=4;}
+        else if(stage==4){proof["lastFrameLooped"]=editor->playing&&engine.document.frame<engine.document.end;proof["afterLastFrame"]=editor->state();io.AddKeyEvent(ImGuiKey_Space,true);release_key=ImGuiKey_Space;stage=5;}
+        else if(stage==5){proof["pausedAgain"]=!editor->playing;mouse(rect("Menu File"),true);stage=6;}
+        else if(stage==6){simulated_down=false;stage=7;}
+        else if(stage==7){mouse(rect("Menu Open project..."),true);stage=8;}
+        else if(stage==8){simulated_down=false;stage=9;}
+        else if(stage==9){
+          proof["fileMenuOpened"]=open_events.back()["source"]=="File Open"&&open_events.back()["accepted"]==true;
+          editor->command({{"op","poseValue"},{"joint",0},{"channel",0},{"value",.25}});
+          auto draft=engine.document.draft;auto before=engine.document.save();
+          proof["draftOpenRejected"]=!open_project(file_open_test_path,"Draft protection regression");
+          proof["draftPreserved"]=engine.document.draft==draft&&engine.document.save()==before;
+          editor->command({{"op","seek"},{"frame",1}});
+          proof["finalState"]=editor->state();write_text(output_directory+"/document-playback-proof.json",proof.dump(2));stage=10;
+        }
+        hold=0;
+      }else if(std::getenv("STUDIO_RIG_RULES_TEST")){
         if(test_step%2==1)simulated_down=false;
         if(test_step==0){editor->new_shot("lamp-stage-rigged");engine.selected=2;editor->controls_open=true;}
         if(test_step==2)mouse(rect("Local channel rules"),true);
@@ -743,7 +814,7 @@ static void start_export() {
     if(!capture_path.empty()&&(drawable||self_test)){[buffer waitUntilCompleted];save_png(self_test?regression_target:drawable.texture,capture_path);capture_path.clear();}
     static int telemetry = 0;
     if (++telemetry % 6 == 0)
-      write_text(self_test?output_directory+"/native-live-state.json":"/private/tmp/animation-native-state.json", editor->state().dump());
+      {auto state=editor->state();state["openedProject"]=opened_project;state["beforeOpenBackup"]=open_backup;state["recoveryPath"]=recovery_path;state["pid"]=int(getpid());state["bundle"]=std::string(NSBundle.mainBundle.bundlePath.UTF8String);write_text(self_test?output_directory+"/native-live-state.json":"/private/tmp/animation-native-state.json", state.dump());}
     if(exporting){
       [buffer waitUntilCompleted];
       try{
@@ -793,7 +864,9 @@ static void start_export() {
 int main(int argc, char **argv) {
   @autoreleasepool {
     for (int i = 1; i < argc; i++) {
-      if (std::string(argv[i]) == "--self-test")
+      if (std::string(argv[i]) == "--document-open-test")
+        document_open_test=self_test=true;
+      else if (std::string(argv[i]) == "--self-test")
         self_test = true;
       else if (std::string(argv[i]) == "--output" && i + 1 < argc)
         output_directory = argv[++i];
@@ -835,6 +908,7 @@ int main(int argc, char **argv) {
     std::string recovery = self_test?output_directory+"/recovery.json":std::string(NSHomeDirectory().UTF8String) +
                            "/Library/Application Support/Animation Studio/recovery.json";
     if (!recovery_path.empty()) recovery = recovery_path;
+    recovery_path=recovery;
     std::filesystem::create_directories(std::filesystem::path(recovery).parent_path());
     if (self_test) {
       write_text(output_directory + "/native-open-state.json", editor->state().dump(2));
@@ -852,11 +926,7 @@ int main(int argc, char **argv) {
     editor->open_file = []() {
       auto path = choose_path(false);
       if (!path.empty())
-        try {
-          editor->load_project(studio::Json::parse(read_text(path)));
-        } catch (const std::exception &e) {
-          editor->status = e.what();
-        }
+        open_project(path,"File Open");
     };
     editor->save_recovery = [recovery](const std::string &data) { write_text(recovery, data); };
     editor->restore_recovery = [recovery]() {
@@ -894,6 +964,8 @@ int main(int argc, char **argv) {
                 keyEquivalent:@"q"];
     item.submenu = appmenu;
     NSApp.mainMenu = menu;
+    StudioAppDelegate *app_delegate=[StudioAppDelegate new];
+    NSApp.delegate=app_delegate;
     NSWindow *window = [[NSWindow alloc]
         initWithContentRect:NSMakeRect(120, 100, 1440, 1000)
                   styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
