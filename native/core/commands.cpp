@@ -101,7 +101,7 @@ void Document::command(const Json &cmd) {
   if (next.save() == save()) return;
   checkpoint();
   load(next.save());
-  if(op=="retime" || op=="tweenKeys" || op=="localRule") { draft=next.draft; evaluate_scene(); }
+  if(op=="retime" || op=="tweenKeys" || op=="localRule" || op=="reviewMarker") { draft=next.draft; evaluate_scene(); }
 }
 void Document::mutate(const Json &cmd) {
   if(camera_command(cmd))return;

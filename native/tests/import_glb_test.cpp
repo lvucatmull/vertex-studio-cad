@@ -4,6 +4,7 @@
 #include <cassert>
 #include <iostream>
 #include <filesystem>
+#include <chrono>
 #include "../core/glb.hpp"
 using namespace studio;
 std::vector<unsigned char> bytes(const std::string &file){std::ifstream f(file,std::ios::binary);return {std::istreambuf_iterator<char>(f),{}};}
@@ -38,7 +39,11 @@ int main(){
  assert(std::abs(asset.positions[(first+2)*3]-2.25f)<1e-5);
  auto out=export_glb(d,{asset.rest,asset.normals,asset.indices,asset.owners,asset.weights,asset.colors});assert(out.size()>100);
  if(const char *dir=std::getenv("STUDIO_LAUNCH_PROOF")){std::filesystem::create_directories(dir);std::ofstream file(std::string(dir)+"/weighted-roundtrip.glb",std::ios::binary);file.write(reinterpret_cast<const char*>(out.data()),out.size());std::ofstream project(std::string(dir)+"/weighted.animation.json");project<<d.save().dump(2);
- Engine isolated;isolated.document.initialize({Joint{"Empty"}});AssetData meshAsset;meshAsset.joints=isolated.document.joints;meshAsset.base_joint_count=1;isolated.command({{"op","importModel"},{"mesh",character}});meshAsset.pose(isolated.document);auto pure=export_glb(isolated.document,{meshAsset.rest,meshAsset.normals,meshAsset.indices,meshAsset.owners,meshAsset.weights,meshAsset.colors});std::ofstream pureFile(std::string(dir)+"/weighted-isolated.glb",std::ios::binary);pureFile.write(reinterpret_cast<const char*>(pure.data()),pure.size());}
+ Engine isolated;isolated.document.initialize({Joint{"Empty"}});AssetData meshAsset;meshAsset.joints=isolated.document.joints;meshAsset.base_joint_count=1;isolated.command({{"op","importModel"},{"mesh",character}});meshAsset.pose(isolated.document);auto pure=export_glb(isolated.document,{meshAsset.rest,meshAsset.normals,meshAsset.indices,meshAsset.owners,meshAsset.weights,meshAsset.colors});std::ofstream pureFile(std::string(dir)+"/weighted-isolated.glb",std::ios::binary);pureFile.write(reinterpret_cast<const char*>(pure.data()),pure.size());
+ Engine humanEngine;humanEngine.document.initialize({Joint{"Empty"}});humanEngine.document.end=288;AssetData humanAsset;humanAsset.joints=humanEngine.document.joints;humanAsset.base_joint_count=1;humanEngine.command({{"op","importModel"},{"mesh",human}});humanAsset.pose(humanEngine.document);auto humanGlb=export_glb(humanEngine.document,{humanAsset.rest,humanAsset.normals,humanAsset.indices,humanAsset.owners,humanAsset.weights,humanAsset.colors});std::ofstream humanFile(std::string(dir)+"/human-isolated.glb",std::ios::binary);humanFile.write(reinterpret_cast<const char*>(humanGlb.data()),humanGlb.size());
+ auto elapsed=[](auto start){return std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();};std::vector<double> times;for(int i=0;i<100;i++){auto start=std::chrono::steady_clock::now();humanEngine.document.review_pose(48);humanEngine.document.review_pose(56);times.push_back(elapsed(start));}std::sort(times.begin(),times.end());std::ofstream perf(std::string(dir)+"/performance.json");perf<<Json({{"scope","Core unoptimized CMake, humanoid, two skeleton poses; no draw/GPU/import time"},{"iterations",100},{"joints",humanEngine.document.joints.size()},{"vertices",humanAsset.owners.size()},{"p50Milliseconds",times[50]},{"p95Milliseconds",times[95]}}).dump(2);
+
+}
  engine.command({{"op","undo"}});engine.command({{"op","undo"}});assert(d.imports.size()==stable.value("imports",Json::array()).size());engine.command({{"op","redo"}});asset.pose(d);assert(d.joints.size()==size_t(offset+5));
  auto beforeBad=d.save();auto bad=character;bad["weights"][0][0]=-1;try{engine.command({{"op","importModel"},{"mesh",bad}});assert(false);}catch(const std::exception&){}assert(d.save()==beforeBad);
  std::cout<<"PASS actual GLB parse, static node transform/material, embedded geometry, rigid selection transform and structural undo/redo\n";
