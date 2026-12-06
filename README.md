@@ -1,64 +1,71 @@
-# Animation Studio
+# Vertex Studio
 
-같은 C++ 코어와 Dear ImGui 편집기를 웹 WASM/WebGPU와 오프라인 macOS Cocoa/Metal에서 실행합니다. 작업 목적별 상단 메뉴, 정점 모델 편집, 스키닝·리깅, 키·타이밍·곡선·Tweener, PNG 텍스처, 장면 조명과 실제 hard shadow를 제공합니다.
+브라우저에서 파라메트릭 CAD 모델링, 리깅, 키프레임 애니메이션을 한 작업대로 연결하는 포트폴리오 프로젝트입니다. 실행 아키텍처는 C++ WebAssembly가 feature document, analytic solid, 메시, 모핑, 직접 WebGPU 렌더링, Dear ImGui UI를 함께 소유하며, 브라우저에는 캔버스와 Emscripten 부트스트랩만 남깁니다.
 
-**한국어 설명서:** [GitBook — 조직 로그인 필요](https://app.gitbook.com/o/P6X6h7LAPikAPRbwMbMe/s/8Wm60vjmM7vl7U3KGooE/readme) · [GitHub에서 읽는 문서](docs/gitbook/README.md). Git Sync용 목차와 설정은 `docs/gitbook/SUMMARY.md`, `.gitbook.yaml`에 있습니다.
+## 결과물
 
-**UI 없는 자동화:** [CLI 사용법과 로컬 stdio MCP 설정](docs/headless-ko.md) · [실제 CLI 1080p/288프레임 MOV](deliverables/headless/final/lamp-288-1080p.mov) · [전체 PTS 및 최종 프레임 검증](deliverables/headless/final/final-proof.json). 같은 C++ Core를 사용하며 기존 앱과 샷을 보존합니다.
+- `/` — 선택한 3안 기반 인터랙티브 CAD/DCC 와이어프레임
+- `/native-runtime/index.html` — Three.js 없이 실제 파라메트릭 형상을 재생성하는 C++ WASM + Dear ImGui 런타임
+- `/portfolio-vault/` — 제품 기획부터 프런트엔드, C++ WASM, 백엔드, 데이터, 배포, 테스트까지 다루는 교육용 HTML 문서
+- `public/assets/meshes/` — 1안 로봇 암과 2안 사족보행 로봇의 rigged GLB 자산
+- `public/assets/reference-quad-view.png` — 선택한 시각 방향 원본
+- `design-qa.md` — 동일 해상도 비교와 브라우저 검증 기록
 
-## 작업 흐름
+## 설계 핵심
 
-- `File > Import...`: 현재 샷을 유지하며 자체 포함된 정적 GLB를 추가합니다. 이름 충돌, Outliner·변환, Undo/Redo와 임베드 저장을 지원합니다. 첫 지원 범위와 제한은 [GLB Import Spec](docs/IMPORT-GLB-SPEC.ko.md)을 참고하세요.
+1. C++ WASM 문서가 파라메트릭 feature, analytic solid, 리그, 애니메이션, 모핑, revision의 원본이다.
+2. Dear ImGui와 WGSL 기반 직접 WebGPU 렌더러도 C++ 안에서 실행해 별도 JS 애플리케이션 계층을 제거한다.
+3. 테셀레이션, 모핑, GPU 업로드가 같은 C++ vertex arena를 사용해 WASM → JS mesh 복사를 만들지 않는다.
+4. CPU → GPU 업로드는 남는다. 현재 proof는 position buffer 전체를 WebGPU `queue.writeBuffer`로 갱신하고, production 단계에서는 알고리즘별 dirty range로 좁힌다.
+5. 백엔드는 버전, 공유, 협업, 대형 import/export 작업을 담당하며 실시간 편집의 동기 경로에서는 빠진다.
 
-- `Modeling > Modeling Toolkit`: 정점을 선택하고 모델 공간 XYZ를 드래그합니다. 실시간 형상·법선 갱신, 한 번의 Undo, 저장/재열기와 기존 스킨 웨이트를 유지합니다.
-- `Animation`: 포즈 키, 재생, Graph Editor를 제공하며, `Examples > Wave example`은 사람형 예제를 제공합니다. 기존 Dope Sheet, 탄젠트, Tweener, IK·제약·레이어도 같은 명령/히스토리를 사용합니다.
-- `Rendering > Texture Assets`: 자체 제작 checker/fabric 또는 사용자 PNG를 적용합니다. PNG 픽셀을 샷에 포함해 오프라인에서 다시 엽니다.
-- `Rendering > Lights`: 방향광/점광원을 추가·선택하고 위치/방향·색·강도·활성을 편집합니다. 최신 변형 삼각형 BVH로 바닥과 메시의 실제 광원 가시성을 다시 계산합니다.
-- `Window > Restore workspace`: 기본 패널을 복구합니다. `File` 메뉴는 열기·저장·복구·영상 출력을 제공합니다.
+## 메시 자산
 
-[조작·수용 조건 Spec](docs/MODELING-RENDERING-SPEC.ko.md) · [검증 및 실제 한계](deliverables/modeling-rendering/VALIDATION.ko.md) · [전후 비교 HTML](deliverables/modeling-rendering/comparison.html).
+- `industrial-robot-arm-rigged.glb` — 8개 rig point, 51개 skin, 63,024개 weighted vertex와 `RobotArm_Demo` clip
+- `quadruped-robot-rigged.glb` — 14개 rig point, 91개 skin, 117,080개 weighted vertex와 `Quadruped_Walk` clip
+- `manifest.json` — 좌표계, 단위, root node, joint 이름, animation clip, skinning 방식과 weighted mesh 수
 
-## 빌드
+두 GLB는 원본 레퍼런스를 바탕으로 새로 만든 프로젝트 고유 메시이며, 제조용 정밀 B-Rep가 아닌 리깅·모핑·렌더링 검증용 polygon asset입니다. 모든 primitive에 glTF `JOINTS_0`와 `WEIGHTS_0`가 있고, 기계 부품이 고무처럼 휘지 않도록 각 정점은 소유 joint 하나에 weight 1.0으로 결속합니다. `npm run test:meshes`는 모든 정점의 weight 합이 1인지 바이너리 accessor까지 읽어 검증합니다.
 
-```sh
-npm ci
-npm run build:all
-open "release/Animation Studio Native.app"
-npm run preview:production
+## 네이티브 WASM 런타임
+
+`native/`에는 C++ runtime source가 있습니다.
+
+- `native/include/cad_kernel.hpp`, `native/src/cad_kernel.cpp` — rectangle sketch → extrusion → cylindrical through-hole cut, topology summary, tessellation
+- `native/include/morph_library.hpp`, `native/src/morph_library.cpp` — linear blend shape, RBF, lattice FFD
+- `native/src/main.cpp` — Dear ImGui, cgltf skin·GLB loader, C++ mesh arena, WebGPU surface/frame lifecycle
+- `native/include/webgpu_renderer.hpp` — WGSL mesh·rig·viewport pipeline, uniform/bind group, depth texture
+- `native/shell.html` — canvas와 Emscripten bootstrap만 제공하는 최소 HTML shell
+- `public/native-runtime/` — 생성된 `index.wasm`, loader `index.js`, preload asset pack `index.data`, 실행 HTML
+
+현재 CAD 기능은 실제 C++ 파라미터와 topology를 다시 계산하는 lightweight analytic-solid kernel입니다. 제조용 전체 B-Rep/OCCT, 범용 Boolean, fillet, STEP/IGES는 후속 범위이며 아직 구현됐다고 주장하지 않습니다.
+
+## WASM 빌드 흐름
+
+`npm run build:native`는 `scripts/build-wasm-runtime.sh`를 실행합니다. Emscripten `em++`가 CAD kernel, morph library, runtime, Dear ImGui core와 공식 GLFW/WebGPU backend를 C++20/O3로 하나의 WASM 모듈로 컴파일합니다. Emscripten 6.0.8의 `--use-port=emdawnwebgpu`와 WGSL shader를 사용하고, `public/assets/meshes`는 가상 파일시스템 `/assets/meshes`에 preload합니다. Three.js는 GLB를 미리 만드는 개발 스크립트에서만 사용하며 브라우저 runtime에는 포함되지 않습니다.
+
+런타임은 WebGPU 지원 브라우저를 요구합니다. WebGL fallback은 포함하지 않으며, WebGPU를 사용할 수 없으면 shell에서 지원 필요 상태를 명확하게 표시합니다.
+
+## 로컬 실행
+
+```bash
+npm install
+npm run dev
 ```
 
-웹 산출물은 `dist/client/`, macOS 산출물은 `release/Animation Studio Native.app`입니다. 빌드된 앱은 개발 서버·인터넷·Electron/Chromium/WebView 없이 실행됩니다. 이 Mac의 arm64/macOS 26에서 검증했습니다. 로컬 서버 주소는 실행 명령의 출력을 확인하세요.
+검증 빌드:
 
-C++20, CMake, Xcode CLI 도구와 Emscripten/Dawn, Dear ImGui 1.92 계열, cgltf가 필요합니다. 빌드 스크립트 기본 경로는 `/private/tmp/animation-emsdk`, `/private/tmp/animation-imgui`, `/private/tmp/animation-cgltf`이며 `CAD_EMSDK_DIR`, `CAD_IMGUI_DIR`, `CAD_CGLTF_DIR`로 바꿀 수 있습니다. 설치 도구·빌드 캐시·앱·WASM 생성물은 Git에 넣지 않으며 소스에서 생성합니다.
-
-## 구조와 검증
-
-`native/core`는 문서·명령·애니메이션·스키닝·광원·차폐 계산, `native/assets`는 GLB 로드·변형, `native/editor`는 공용 ImGui UI입니다. `platform/web`와 `platform/macos`는 파일·PNG·입력·GPU·영상 경계를 담당합니다. GPU 텍스처는 ImGui의 공용 요청을 각 백엔드가 처리하며 런타임 메시를 JS로 복사하지 않습니다.
-
-```sh
-cmake -S native -B /private/tmp/studio-tests
-cmake --build /private/tmp/studio-tests -j4
-ctest --test-dir /private/tmp/studio-tests --output-on-failure
-npm run test:architecture
+```bash
+npm run build
+npm run test:cad
+npm run test:morph
+npm run test:meshes
 npm run test:sites
 ```
 
-서버를 실행한 상태에서 공용 편집기 회귀 검사를 실행합니다:
+Emscripten과 공식 Dear ImGui/cgltf checkout이 준비된 환경에서는 다음 명령으로 네이티브 결과물을 다시 생성합니다.
 
-```sh
-npm run test:e2e -- runtime-startup.spec.mjs character-roundtrip.spec.mjs character.spec.mjs imgui.spec.mjs panels.spec.mjs timing.spec.mjs tweener.spec.mjs modeling-rendering.spec.mjs
-node scripts/verify-menu-native.mjs
-STUDIO_TEST_DPI=1 npm run test:desktop
+```bash
+npm run generate:meshes
+npm run build:native
 ```
-
-고정 네이티브/WASM 비교 샷은 `tests/fixtures/`에 있습니다. 새 메뉴 네이티브 검사는 웹 모델링 검사가 저장한 샷을 입력으로 사용합니다. 최초부터 검증하려면 위 순서를 따릅니다. 별도 DOM wireframe/영상 디코딩 검사는 추가 환경과 FFmpeg가 필요할 수 있습니다.
-
-원본 CAD 커널과 CAD 테스트 및 원격 `main` 이력은 보존했습니다. 이 브랜치는 `animation-studio`이며 원래 CAD 진입점도 별도 소스로 남깁니다. 커널은 lightweight parametric analytic-solid kernel이며 OCCT급 B-Rep 엔진이 아닙니다.
-
-[288프레임 출력·재열기 수정 보고서](docs/EXPORT-REGRESSION.ko.md) · [고정 프레임 Spec](docs/EXPORT-SPEC.ko.md).
-
-## 자산과 한계
-
-`public/assets/textures`의 checker/fabric은 직접 제작한 CC0 이미지입니다. 사람형은 동봉 CC0 라이선스, 폰트는 동봉 OFL, 원래 로봇 자산은 프로젝트의 기존 사용 조건을 따릅니다. 사용자 파일·외부 사진·비밀·빌드 캐시는 새 게시 범위에 넣지 않았습니다.
-
-모델 편집은 정점 이동까지이며 토폴로지/UV 편집, 범용 파일 import, PBR·전역 조명은 지원하지 않습니다. 빠른 편집 Preview는 기존 격자/hard shadow 경로를 유지합니다. Render Settings에서 CPU RayTracing을 선택하면 공용 Core가 실제 BVH 최근접 교차, 보간 법선, 면광원 그림자, 단일 바닥 반사와 4× 서브픽셀 샘플링으로 출력합니다. UI 없는 카메라 장면을 1280×720 또는 1920×1080으로 출력합니다. [지원 범위와 수용 Spec](docs/RAYTRACE-SPEC.ko.md). macOS는 MOV, 웹은 WebCodecs VP9/WebM이며 느린 렌더는 누락 대신 처리 시간만 늘어납니다. 전체 기능과 제한은 [설명서](docs/gitbook/architecture-and-limits.md)에 있습니다.

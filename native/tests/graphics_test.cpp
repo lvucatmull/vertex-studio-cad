@@ -1,5 +1,0 @@
-#include "graphics.hpp"
-#include <cassert>
-#include <iostream>
-using namespace studio;
-int main(){ViewCamera camera({0,0,5},{0,0,0},100,50,800,600);auto center=camera.project({0,0,0});assert(std::abs(center[0]-500)<.001f&&std::abs(center[1]-350)<.001f);assert(camera.project({1,0,0})[0]>center[0]);assert(camera.project({0,1,0})[1]<center[1]);auto scene=scene_drawing(camera,{0,0,0,1,0,0,0,1,0,0,0,-1},{0,1,0,0,1,0,0,1,0,0,1,0},{0,1,2,3,1,2});assert(scene.vertices.size()==4&&scene.triangles.size()==2);assert(scene.triangles[0].a==3);for(auto &t:scene.triangles)assert(t.shade>=.45f&&t.shade<=.95f);Document d;Joint a,b;b.parent=0;b.bind[13]=1;d.initialize({a,b});d.camera={0,0,5};auto rig=rig_drawing(d,camera,1,1);assert(rig.points.size()==2);assert(rig.rings[2].size()==129);auto q=rig.rings[2][0],p=rig.points[1];assert(std::abs(std::hypot(q[0]-p[0],q[1]-p[1])-48)<.001f);assert(std::abs(rotation_pointer_angle(rig.planes[2],q[0],q[1]))<.001f);assert(local_axis_tip(d,1,0)[0]==1);std::cout<<"PASS graphics Spec: independent orbit/projection coordinates, triangle snapshot/depth sorting/shading without UI or GPU\n";}

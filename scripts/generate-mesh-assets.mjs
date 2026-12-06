@@ -2,10 +2,8 @@
 
 import * as THREE from "three";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
-import { FontLoader } from "three/addons/loaders/FontLoader.js";
-import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { readFile, mkdir, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -362,53 +360,6 @@ function createQuadruped() {
   };
 }
 
-function createHumanoid() {
-  const scene=new THREE.Scene(), root=jointGroup("Hips_JNT","y",[-180,180]);root.position.y=1.05;scene.add(root);
-  const bone=(parent,name,p)=>{const b=jointGroup(name+"_JNT","z",[-160,160]);b.position.set(...p);parent.add(b);return b;};
-  const cloth=new THREE.MeshStandardMaterial({color:0x558fa9,roughness:.8}),skin=new THREE.MeshStandardMaterial({color:0xe4b797,roughness:.85});
-  const part=(b,name,size,p,mat=cloth)=>b.add(roundedBox(name,size,.055,mat,{position:p}));
-  part(root,"Pelvis",[.42,.25,.26],[0,0,0]);
-  const spine=bone(root,"Spine",[0,.18,0]);part(spine,"Shirt",[.5,.52,.28],[0,.23,0]);
-  const head=bone(spine,"Head",[0,.59,0]);part(head,"Head",[.3,.36,.29],[0,.13,0],skin);
-  for(const side of [-1,1]){
-    const n=side<0?"Left":"Right", arm=bone(spine,n+"Shoulder",[side*.3,.43,0]);
-    part(arm,n+"UpperArm",[.2,.4,.2],[0,-.18,0]);
-    const elbow=bone(arm,n+"Elbow",[0,-.4,0]);part(elbow,n+"Forearm",[.16,.34,.17],[0,-.15,0],skin);
-    const hand=bone(elbow,n+"Wrist",[0,-.34,0]);part(hand,n+"Hand",[.16,.2,.1],[0,-.08,0],skin);
-    const hip=bone(root,n+"Hip",[side*.15,-.12,0]);part(hip,n+"Thigh",[.23,.43,.24],[0,-.2,0],materials.frame);
-    const knee=bone(hip,n+"Knee",[0,-.43,0]);part(knee,n+"Shin",[.19,.4,.2],[0,-.18,0],materials.frame);
-    const foot=bone(knee,n+"Ankle",[0,-.4,0]);part(foot,n+"Shoe",[.23,.14,.38],[0,-.03,.09],materials.rubber);
-  }
-  return {scene,animations:[],rigging:addRigidSkinning(scene,root)};
-}
-
-
-async function createLampStage(){
-  const scene=new THREE.Scene(),root=jointGroup("Stage_JNT","y",[-180,180]);scene.add(root);
-  const bone=(p,n,pos)=>{const b=jointGroup(n,"z",[-160,160]);b.position.set(...pos);p.add(b);return b;};
-  const lamp=bone(root,"LampRoot_JNT",[-6,0,0]);
-  lamp.add(cylinder("Weighted circular foot",.46,.14,materials.shellLight,{position:[0,.07,0]}));
-  const lower=bone(lamp,"LowerArm_JNT",[0,.18,0]);
-  const bar=(p,a,b,r=.055)=>{const d=new THREE.Vector3(...b).sub(new THREE.Vector3(...a)),m=mesh("Parallel arm",new THREE.CylinderGeometry(r,r,d.length(),12),materials.shellLight);m.position.copy(new THREE.Vector3(...a).add(new THREE.Vector3(...b)).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());p.add(m);};
-  for(const z of [-.14,.14])bar(lower,[0,0,z],[-.55,.92,z]);
-  const elbow=bone(lower,"Elbow_JNT",[-.55,.92,0]);
-  elbow.add(cylinder("Elbow bearing",.13,.4,materials.bearing,{axis:"z"}));
-  lower.add(cylinder("Foot hinge",.13,.4,materials.bearing,{axis:"z"}));
-  for(const z of [-.14,.14])bar(elbow,[0,0,z],[.75,.83,z]);
-  const shade=bone(elbow,"Shade_JNT",[.75,.83,0]);
-  shade.add(cylinder("Head hinge",.12,.4,materials.bearing,{axis:"z"}));
-  const hood=mesh("Open bell shade",new THREE.CylinderGeometry(.17,.48,.56,96,4,true),materials.shellLight,{position:[.18,-.15,0],rotation:[0,0,.65]});shade.add(hood);
-  shade.add(mesh("Bulb",new THREE.SphereGeometry(.16,32,24),materials.shellLight,{position:[.31,-.36,0]}));
-  const font=new FontLoader().parse(JSON.parse(await readFile(path.join(rootDirectoryForFont(),"public/assets/fonts/optimer_bold.typeface.json"),"utf8")));
-  for(const [i,ch] of [..."PIXAR"].entries()){
-    const b=bone(root,"Letter_"+ch+"_JNT",[-3+i*1.8,0,-.35]);
-    const g=new TextGeometry(ch,{font,size:1.65,depth:.24,curveSegments:16,bevelEnabled:true,bevelThickness:.015,bevelSize:.012,bevelSegments:3});g.computeBoundingBox();const sy=1.72/(g.boundingBox.max.y-g.boundingBox.min.y);g.scale(1,sy,1);g.translate(0,-g.boundingBox.min.y*sy,0);g.computeBoundingBox();g.translate(-(g.boundingBox.max.x+g.boundingBox.min.x)/2,0,0);
-    b.add(mesh("Extruded "+ch,g,materials.frame));
-  }
-  return {scene,animations:[],rigging:addRigidSkinning(scene,root)};
-}
-function rootDirectoryForFont(){return root;}
-
 async function exportGlb(fileName, source) {
   source.scene.updateMatrixWorld(true);
   const exporter = new GLTFExporter();
@@ -423,14 +374,10 @@ async function exportGlb(fileName, source) {
 
 await mkdir(outputDirectory, { recursive: true });
 
-const lampStage=await createLampStage();
-await exportGlb("lamp-stage-rigged.glb",lampStage);
-const humanoid = createHumanoid();
 const robotArm = createRobotArm();
 const quadruped = createQuadruped();
 
 await Promise.all([
-  exportGlb("portfolio-human-rigged.glb", humanoid),
   exportGlb("industrial-robot-arm-rigged.glb", robotArm),
   exportGlb("quadruped-robot-rigged.glb", quadruped),
 ]);
@@ -440,8 +387,6 @@ const manifest = {
   license: "Original portfolio assets; reusable within this project",
   coordinateSystem: { upAxis: "Y", units: "meter" },
   assets: [
-    {id:"lamp-stage-v1",label:"Articulated lamp and PIXAR stage",file:"/assets/meshes/lamp-stage-rigged.glb",license:"Original mechanical geometry; Optimer font license embedded in source JSON",animationClips:[],rootNode:"Stage_JNT",joints:["Stage_JNT","LampRoot_JNT","LowerArm_JNT","Elbow_JNT","Shade_JNT",... [..."PIXAR"].map(c=>"Letter_"+c+"_JNT")],rigging:{method:"rigid-mechanical",allVerticesWeighted:true,...lampStage.rigging}},
-    {id:"human-v1",label:"Portfolio Human",file:"/assets/meshes/portfolio-human-rigged.glb",license:"CC0-1.0",animationClips:[],joints:["Hips_JNT","Spine_JNT","Head_JNT",...["Left","Right"].flatMap(s=>["Shoulder","Elbow","Wrist","Hip","Knee","Ankle"].map(j=>s+j+"_JNT"))],rootNode:"Hips_JNT",rigging:{method:"rigid-mechanical",allVerticesWeighted:true,...humanoid.rigging}},
     {
       id: "robot-arm-v1",
       label: "Industrial Robot Arm",
@@ -471,4 +416,4 @@ const manifest = {
 };
 
 await writeFile(path.join(outputDirectory, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-console.log(`Generated 4 GLB assets in ${outputDirectory}`);
+console.log(`Generated 2 GLB assets in ${outputDirectory}`);

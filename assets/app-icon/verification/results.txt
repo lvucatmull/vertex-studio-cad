@@ -1,9 +1,0 @@
-ICO 16x16: decoded RGBA32, transparent=66, opaque=140
-ICO 24x24: decoded RGBA32, transparent=126, opaque=376
-ICO 32x32: decoded RGBA32, transparent=268, opaque=652
-ICO 48x48: decoded RGBA32, transparent=614, opaque=1532
-ICO 64x64: decoded RGBA32, transparent=1108, opaque=2780
-ICO 128x128: decoded RGBA32, transparent=4778, opaque=11428
-ICO 256x256: decoded RGBA32, transparent=19232, opaque=45972
-NSWorkspace display changed pixels: 65536 / 65536
-NSWorkspace center matches warm Keyflow diamond
