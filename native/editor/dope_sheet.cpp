@@ -1,10 +1,10 @@
 #include "editor.hpp"
 #include <algorithm>
 namespace studio {
-void Editor::dope_sheet(float width) {
+void Editor::dope_sheet(float width,float height) {
   auto &d=engine.document;
   auto &io=ImGui::GetIO();
-  ImGui::TextDisabled("DOPE SHEET | Shift: add/remove keys | drag: retime | Esc: cancel");
+  ImGui::TextDisabled("Shift: select keys | Drag: retime | Esc: cancel");
   if(dope_dragging) {
     if(ImGui::IsKeyPressed(ImGuiKey_Escape) || io.AppFocusLost) {
       command({{"op","cancelDrag"}}); dope_dragging=false;
@@ -26,7 +26,7 @@ void Editor::dope_sheet(float width) {
       }
     }
   }
-  ImGui::BeginChild("Dope rows",{width,108},true);
+  ImGui::BeginChild("Dope rows",{width,height},true);
   const char *labels[]={"TX","TY","TZ","RX","RY","RZ","SX","SY","SZ"};
   for(int j=0;j<int(d.joints.size());++j) for(int c=0;c<9;++c) {
     auto &keys=d.curve(j,c).keys;

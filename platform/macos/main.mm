@@ -226,7 +226,24 @@ static void start_export() {
         simulated_position = p;
         simulated_down = down;
       };
-      if(std::getenv("STUDIO_FILE_EXAMPLES_TEST")){
+      if(std::getenv("STUDIO_EDITOR_UI_TEST")){
+        static int step=0;static studio::Json proof=studio::Json::object(),saved;
+        if(step%2==1)simulated_down=false;
+        if(step==0){editor->command({{"op","seek"},{"frame",148}});mouse(rect("LowerArm_JNT"),true);}
+        if(step==2){proof["jointSelected"]=engine.selected==2;saved=engine.document.save();capture_path=output_directory+"/ui-lamp.png";mouse(rect("Rotate Z"),true);}
+        if(step==4){io.AddKeyEvent(ImGuiMod_Ctrl,true);io.AddKeyEvent(ImGuiKey_A,true);}
+        if(step==5){io.AddKeyEvent(ImGuiKey_A,false);io.AddKeyEvent(ImGuiMod_Ctrl,false);}
+        if(step==6)io.AddInputCharactersUTF8("35");
+        if(step==7){io.AddKeyEvent(ImGuiKey_Enter,true);release_key=ImGuiKey_Enter;}
+        if(step==8){proof["numericPoseEdited"]=std::abs(engine.document.posed(2,5)-35)<.001f;mouse(rect("Record pose key"),true);}
+        if(step==10){proof["keyRecorded"]=!engine.document.draft.size()&&engine.document.save()!=saved;capture_path=output_directory+"/ui-key-edit.png";mouse(rect("Undo"),true);}
+        if(step==12){proof["keyUndo"]=engine.document.save()==saved;mouse(rect("Play"),true);}
+        if(step==14){simulated_down=false;}
+        if(step==16){proof["playAdvanced"]=editor->playing&&engine.document.frame>150;capture_path=output_directory+"/ui-playing.png";io.AddKeyEvent(ImGuiKey_Space,true);release_key=ImGuiKey_Space;}
+        if(step==18){proof["spacePaused"]=!editor->playing;write_text(output_directory+"/editor-ui-proof.json",proof.dump(2));}
+        if(step==20)[NSApp terminate:nil];
+        step++;hold=0;
+      }else if(std::getenv("STUDIO_FILE_EXAMPLES_TEST")){
         static int step=0;static studio::Json proof=studio::Json::object(),wave_state;
         if(step%2==1)simulated_down=false;
         if(step==0){proof["toolbarButtonsRemoved"]=!editor->widgets.contains("New shot")&&!editor->widgets.contains("Wave example");editor->model_choice=2;mouse(rect("Menu File"),true);}

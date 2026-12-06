@@ -1,7 +1,8 @@
 #include "theme.hpp"
+#include <algorithm>
 namespace studio::ui {
 bool tool_button(const char *label, int icon, bool selected) {
-  bool hit = ImGui::InvisibleButton(label, {78, 28});
+  bool hit = ImGui::InvisibleButton(label, {std::max(48.f,ImGui::GetContentRegionAvail().x), 32});
   auto a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
   auto *draw = ImGui::GetWindowDrawList();
   ImU32 color = selected ? IM_COL32(231, 204, 151, 255) : IM_COL32(154, 171, 192, 255);
@@ -35,13 +36,13 @@ static ImVec4 color(unsigned hex, float alpha = 1) {
 void apply_theme(const std::string &font_path) {
   auto &io = ImGui::GetIO();
   ImFontConfig config;
-  config.SizePixels = 12;
-  io.Fonts->AddFontFromFileTTF(font_path.c_str(), 12, &config);
+  config.SizePixels = 13;
+  io.Fonts->AddFontFromFileTTF(font_path.c_str(), 13, &config);
   auto &s = ImGui::GetStyle();
-  s.FontSizeBase = 12;
+  s.FontSizeBase = 13;
   s.WindowPadding = {12, 12};
   s.FramePadding = {8, 5};
-  s.ItemSpacing = {7, 5};
+  s.ItemSpacing = {8, 6};
   s.ItemInnerSpacing = {7, 4};
   s.WindowRounding = 0;
   s.FrameRounding = 3;
@@ -51,11 +52,11 @@ void apply_theme(const std::string &font_path) {
   s.FrameBorderSize = 1;
   s.ScrollbarSize = 10;
   s.GrabMinSize = 16;
-  s.DisabledAlpha = .35f;
+  s.DisabledAlpha = .5f;
   auto *c = s.Colors;
-  c[ImGuiCol_Text] = color(0xcbd1da);
-  c[ImGuiCol_TextDisabled] = color(0x7f8b9c);
-  c[ImGuiCol_WindowBg] = color(0x23282f);
+  c[ImGuiCol_Text] = color(0xe0e5ed);
+  c[ImGuiCol_TextDisabled] = color(0x9ba8b9);
+  c[ImGuiCol_WindowBg] = color(0x222831);
   c[ImGuiCol_ChildBg] = color(0x20252c);
   c[ImGuiCol_PopupBg] = color(0x252c36);
   c[ImGuiCol_Border] = color(0x373e48);
@@ -69,6 +70,10 @@ void apply_theme(const std::string &font_path) {
   c[ImGuiCol_Header] = color(0x494437);
   c[ImGuiCol_HeaderHovered] = color(0x353b45);
   c[ImGuiCol_HeaderActive] = color(0x5b5039);
+  c[ImGuiCol_Tab] = color(0x2a3039);
+  c[ImGuiCol_TabHovered] = color(0x494437);
+  c[ImGuiCol_TabSelected] = color(0x5b5039);
+  c[ImGuiCol_TabSelectedOverline] = color(0xd9bc83);
   c[ImGuiCol_CheckMark] = color(0xd9bc83);
   c[ImGuiCol_SliderGrab] = color(0xd9bc83);
   c[ImGuiCol_SliderGrabActive] = color(0xeed4a4);
@@ -83,11 +88,14 @@ void panel_header(const char *title, const char *detail) {
   draw->AddRectFilled({p.x - 12, p.y - 12}, {p.x + width + 12, p.y + 22},
                       IM_COL32(40, 45, 52, 255));
   draw->AddLine({p.x - 12, p.y + 22}, {p.x + width + 12, p.y + 22}, IM_COL32(55, 62, 72, 255));
-  ImGui::PushFont(nullptr, 10);
+  ImGui::PushFont(nullptr, 12);
   ImGui::TextColored({.8f, .84f, .9f, 1}, "%s", title);
   if (detail[0]) {
-    ImGui::SameLine();
-    ImGui::TextDisabled("%s", detail);
+    float text_width=ImGui::CalcTextSize(detail).x;
+    if(width>ImGui::CalcTextSize(title).x+text_width+24){
+      ImGui::SameLine();ImGui::SetCursorPosX(ImGui::GetWindowWidth()-text_width-12);
+      ImGui::TextDisabled("%s", detail);
+    }
   }
   ImGui::PopFont();
   ImGui::Dummy({0, 12});

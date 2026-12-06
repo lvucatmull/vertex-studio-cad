@@ -68,7 +68,7 @@ public:
   bool dope_dragging = false;
   ImVec2 dope_start{};
   int dope_delta = 0;
-  void dope_sheet(float width);
+  void dope_sheet(float width,float height=108);
   bool key_dragging = false;
   int key_origin = 0;
   float key_value = 0, key_range = 1;
@@ -98,8 +98,8 @@ private:
   void toolbar_panel(float w, float top);
   void toolbox_panel(float top, float height);
   void outliner_panel(float x, float top, float width, float height);
-  void channels_panel(float x, float top, float width, float height);
-  void settings_panel(float x, float y, float width, float height);
+  void channels_panel(float x, float top, float width, float height, bool embedded=false);
+  void settings_panel(float x, float y, float width, float height, bool embedded=false);
   void timeline_panel(float w, float y, float height);
   void view_panel(float x, float y, float width, float height);
   void viewport(ImVec2 size);

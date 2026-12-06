@@ -25,15 +25,28 @@ void Editor::draw(float dt) {
     if (ImGui::IsKeyPressed(ImGuiKey_E)) set_tool(1);
     if (ImGui::IsKeyPressed(ImGuiKey_R)) set_tool(2);
   }
-  float w = io.DisplaySize.x, h = io.DisplaySize.y, bottom = std::clamp(h-670.f,180.f,291.f), top = 88;
-  float toolbox = 102, left = 225, right = 268, height = h-top-bottom;
+  float w = io.DisplaySize.x, h = io.DisplaySize.y, bottom = std::clamp(h*.27f,230.f,290.f), top = 108;
+  bool compact=w<1100||h<800;
+  float toolbox = w<1100?84:96, left = w<1100?180:208, right = w<1100?250:276;
+  if(!panel_visible[0])toolbox=0;if(!panel_visible[1])left=0;if(!panel_visible[2]&&!panel_visible[3])right=0;
+  float height=std::max(160.f,h-top-bottom);
+  if(!panel_visible[4]){bottom=0;height=h-top;}
   ImGui::BeginDisabled(input_locked);
   menu_bar();
   toolbar_panel(w,top);
   if(panel_visible[0])toolbox_panel(top,height);
   if(panel_visible[1])outliner_panel(toolbox,top,left,height);
-  if(panel_visible[2])channels_panel(w-right,top,right,height-236);
-  if(panel_visible[3])settings_panel(w-right,top+height-236,right,236);
+  if(compact&&right){
+    panel("Inspector",w-right,top,right,height);
+    if(ImGui::BeginTabBar("Inspector tabs")){
+      if(panel_visible[2]&&ImGui::BeginTabItem("Channels")){channels_panel(0,0,right,height-45,true);ImGui::EndTabItem();}remember("Inspector Channels");
+      if(panel_visible[3]&&ImGui::BeginTabItem("Tool Settings")){settings_panel(0,0,right,height-45,true);ImGui::EndTabItem();}remember("Inspector Tools");
+      ImGui::EndTabBar();
+    }ImGui::End();
+  }else{
+    if(panel_visible[2])channels_panel(w-right,top,right,panel_visible[3]?height-190:height);
+    if(panel_visible[3])settings_panel(w-right,top+(panel_visible[2]?height-190:0),right,panel_visible[2]?190:height);
+  }
   if(panel_visible[4])timeline_panel(w,h-bottom,bottom);
   view_panel(toolbox+left,top,w-toolbox-left-right,height);
   if(controls_open) character_panel();
@@ -49,7 +62,7 @@ void Editor::set_tool(int mode) {
   if (mode >= 0) tool = mode;
 }
 void Editor::toolbox_panel(float top, float height) {
-  panel("Tool Box",0,top,102,height);
+  panel("Tool Box",0,top,ImGui::GetIO().DisplaySize.x<1100?84:96,height);
   ui::panel_header("TOOL BOX","");
   if (ImGui::Selectable("Select  Q",select_only)) set_tool(-1);
   remember("Select");
@@ -62,13 +75,12 @@ void Editor::toolbox_panel(float top, float height) {
   if(ImGui::Button("Rig / Layers"))controls_open=!controls_open;
   remember("Rig / Layers");
   if(ImGui::Button("Modeling\nToolkit"))modeling_open=!modeling_open;remember("Modeling Toolkit");
-  ImGui::TextDisabled("Q W E R");
-  ImGui::TextWrapped("Select a joint, then transform.");
+  if(ImGui::GetIO().DisplaySize.x>=1100){ImGui::TextDisabled("Q W E R");ImGui::TextWrapped("Select a joint, then transform.");}
   ImGui::End();
 }
 void Editor::toolbar_panel(float w,float top) {
   auto &d = engine.document;
-  panel("Toolbar", 0, 24, w, top-24);
+  panel("Toolbar", 0, 26, w, top-26);
   ImGui::BeginDisabled(!edit_available());
   ImGui::TextColored({.85f, .73f, .5f, 1}, "ANIMATION STUDIO");
   ImGui::SameLine();
@@ -84,14 +96,11 @@ void Editor::toolbar_panel(float w,float top) {
     save_file(d.save().dump(2));
   remember("Save project");
   ImGui::SameLine();
-  if (ImGui::Button("Restore recovery") && restore_recovery)
-    restore_recovery();
-  remember("Restore recovery");
-  ImGui::SameLine();
-  if (ui::primary_button("Export video") && export_video)
+  if(w>=1050){if (ImGui::Button("Restore recovery") && restore_recovery)restore_recovery();remember("Restore recovery");ImGui::SameLine();}
+  if (ImGui::Button("Export video") && export_video)
     export_video();
   remember("Export video");
-  ImGui::SetNextItemWidth(170);
+  ImGui::SetNextItemWidth(std::min(420.f,w*.4f));
   char name[201];
   std::snprintf(name, sizeof(name), "%s", d.name.c_str());
   if (ImGui::InputText("Shot", name, sizeof(name), ImGuiInputTextFlags_EnterReturnsTrue))
@@ -149,14 +158,14 @@ void Editor::outliner_panel(float x,float top,float width,float height) {
                      "drag a local RGB axis.");
   ImGui::End();
 }
-void Editor::channels_panel(float x,float top,float width,float height) {
+void Editor::channels_panel(float x,float top,float width,float height,bool embedded) {
   auto &d = engine.document;
-  panel("Channel Box",x,top,width,height);
+  if(!embedded)panel("Channel Box",x,top,width,height);
   ui::panel_header("CHANNEL BOX", "LOCAL");
   int joint = std::clamp(engine.selected, 0, int(d.joints.size()) - 1);
   engine.selected = joint;
-  ImGui::TextUnformatted(d.joints[joint].name.c_str());
-  bool compact_channels=height<420;
+  ImGui::TextColored(ImVec4(.91f,.79f,.55f,1),"%s",d.joints[joint].name.c_str());
+  bool compact_channels=height<460;
   if(compact_channels){ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,ImVec2(ImGui::GetStyle().FramePadding.x,2));ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,ImVec2(ImGui::GetStyle().ItemSpacing.x,3));}
   ImGui::PushItemFlag(ImGuiItemFlags_LiveEditOnInputScalar,true);
   for (int c = 0; c < 9; c++) {
@@ -169,8 +178,8 @@ void Editor::channels_panel(float x,float top,float width,float height) {
       selected_channels[c]=toggle?!was:true;channel=c;
     }
     remember((std::string("Select ")+channels[c]).c_str());
-    ImGui::SameLine(138);
-    ImGui::SetNextItemWidth(90);
+    ImGui::SameLine(width*.49f);
+    ImGui::SetNextItemWidth(width*.39f);
     bool locked=c<6&&d.joints[joint].localRules[c].locked;
     ImGui::BeginDisabled(locked);
     if (ImGui::InputFloat("##Value", &v, 0, 0, "%.3f")) {
@@ -197,7 +206,7 @@ void Editor::channels_panel(float x,float top,float width,float height) {
   Json tween_selection=Json::array({{{"joint",joint},{"channel",channel}}});
   bool tween_available=engine.can_tween(tween_selection);
   ImGui::BeginDisabled(!tween_available && !tween_dragging);
-  ImGui::SetNextItemWidth(190);
+  ImGui::SetNextItemWidth(std::max(90.f,width-110));
   bool tween_changed=ImGui::SliderFloat("Tweener",&tween_weight,0,100,"%.0f%%",ImGuiSliderFlags_AlwaysClamp);
   remember("Tweener");
   if(ImGui::IsItemActivated()) { command({{"op","beginTween"},{"channels",tween_selection}});tween_dragging=engine.tween.has_value(); }
@@ -222,34 +231,37 @@ void Editor::channels_panel(float x,float top,float width,float height) {
   remember("Redo");
   ImGui::EndDisabled();
   if(compact_channels)ImGui::PopStyleVar(2);
-  ImGui::End();
+  if(!embedded)ImGui::End();
 }
 void Editor::timeline_panel(float w,float top,float height) {
   auto &d = engine.document;
   auto &io = ImGui::GetIO();
   int joint = engine.selected;
   panel("Timeline / Range / Graph Editor",0,top,w,height);
-  ui::panel_header("TIMELINE / RANGE",graph ? "GRAPH EDITOR" : "KEYS");
+  ui::panel_header("TIMELINE",graph ? "GRAPH EDITOR" : "DOPE SHEET");
+  bool was_playing=playing;
+  if(was_playing)ImGui::PushStyleColor(ImGuiCol_Button,ImVec4(.18f,.40f,.35f,1));
   if (ImGui::Button(playing ? "Pause" : "Play"))
     playing = !playing;
   remember("Play");
+  if(was_playing)ImGui::PopStyleColor();
   ImGui::SameLine();
   int frame = std::round(d.frame);
-  ImGui::SetNextItemWidth(110);
+  ImGui::SetNextItemWidth(94);
   if (ImGui::InputInt("Current frame", &frame, 1, 24, ImGuiInputTextFlags_EnterReturnsTrue)) {
     playing = false;
     command({{"op", "seek"}, {"frame", frame}});
   }
   remember("Current frame");
   ImGui::SameLine();
-  ImGui::SetNextItemWidth(260);
+  ImGui::SetNextItemWidth(std::clamp(w*.26f,145.f,360.f));
   int scrub = std::round(d.frame);
   if (ImGui::SliderInt("Scrub", &scrub, 1, d.end)) {
     playing = false;
     command({{"op", "seek"}, {"frame", scrub}});
   }
   remember("Scrub");
-  ImGui::SameLine();
+  if(w>=1100)ImGui::SameLine();
   ImGui::Checkbox("Graph editor", &graph);
   remember("Graph editor");
   ImGui::SameLine();
@@ -257,10 +269,10 @@ void Editor::timeline_panel(float w,float top,float height) {
   ImGui::Combo("Channel", &channel, "TX\0TY\0TZ\0RX\0RY\0RZ\0SX\0SY\0SZ\0");
   remember("Channel");
   if(graph) { ImGui::SameLine(); ImGui::Checkbox("Compare channels",&compare_curves); remember("Compare channels"); }
-  if (!graph) dope_sheet(w - 32);
+  if (!graph) dope_sheet(w - 32,std::max(44.f,height-(w>=1100?135:166)));
   else {
   auto start = ImGui::GetCursorScreenPos();
-  float tw = w - 32, th = 125;
+  float tw = w - 32, th = std::max(70.f,height-(w>=1100?130:160));
   auto draw = ImGui::GetWindowDrawList();
   draw->AddRectFilled(start, {start.x + tw, start.y + th}, IM_COL32(27, 33, 43, 255));
   auto x = [&](float f) { return start.x + 12 + (f - 1) / (d.end - 1) * (tw - 24); };
@@ -426,11 +438,12 @@ void Editor::view_panel(float x,float y,float width,float height) {
   panel("Viewport",x,y,width,height);
   ImGui::Checkbox("Live rig", &show_rig);
   ImGui::SameLine();
-  ImGui::TextDisabled("%s / %s XYZ  |  RMB orbit / wheel zoom", select_only ? "Select" : tools[tool],axis_space==1 && tool!=2?"WORLD":"LOCAL");
+  ImGui::TextDisabled("%s / %s", select_only ? "Select" : tools[tool],axis_space==1 && tool!=2?"WORLD":"LOCAL");
+  ImGui::SameLine();ImGui::TextColored(playing?ImVec4(.49f,.85f,.73f,1):ImVec4(.91f,.79f,.55f,1),"%s  %03d / %d",playing?"PLAYING":"FRAME",int(std::round(engine.document.frame)),engine.document.end);
   viewport(ImGui::GetContentRegionAvail());
   ImGui::End();}
-void Editor::settings_panel(float x,float y,float width,float height) {
-  panel("Tool Settings",x,y,width,height);
+void Editor::settings_panel(float x,float y,float width,float height,bool embedded) {
+  if(!embedded)panel("Tool Settings",x,y,width,height);
   ui::panel_header("TOOL SETTINGS",select_only ? "SELECT" : tools[tool]);
 
   ImGui::SetNextItemWidth(100);
@@ -455,6 +468,6 @@ void Editor::settings_panel(float x,float y,float width,float height) {
   remember("Show rig");
   ImGui::TextDisabled("Esc: cancel | one drag = one Undo");
   ImGui::TextWrapped("%s",status.c_str());
-  ImGui::End();
+  if(!embedded)ImGui::End();
 }
 } // namespace studio
