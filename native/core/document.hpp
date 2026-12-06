@@ -13,6 +13,8 @@ public:
   std::vector<Joint> joints;
   std::vector<Joint> base_joints;
   Json imports=Json::array();
+  Json review_markers=Json::array();
+  std::vector<Matrix> review_pose(int at) const;
   int base_vertex_count=-1;
   bool import_command(const Json &cmd);
   std::vector<Matrix> world, skin;

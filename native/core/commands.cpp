@@ -106,6 +106,15 @@ void Document::command(const Json &cmd) {
 void Document::mutate(const Json &cmd) {
   if(camera_command(cmd))return;
   std::string op = cmd.at("op");
+  if(op=="reviewMarker"){
+    int at=cmd.value("frame",int(std::round(frame)));std::string label=cmd.value("name",std::string("Review"));
+    if(at<1||at>end||label.empty()||label.size()>120)throw std::runtime_error("Invalid review marker");
+    auto it=std::find_if(review_markers.begin(),review_markers.end(),[&](const Json&m){return m.at("frame")==at;});
+    if(cmd.value("remove",false)){if(it!=review_markers.end())review_markers.erase(it);}
+    else if(it!=review_markers.end())(*it)["name"]=label;
+    else {if(review_markers.size()>=128)throw std::runtime_error("Review marker limit: 128");review_markers.push_back({{"frame",at},{"name",label}});}
+    std::sort(review_markers.begin(),review_markers.end(),[](const Json&a,const Json&b){return a.at("frame").get<int>()<b.at("frame").get<int>();});return;
+  }
   if(op=="localRule"){
     int j=cmd.at("joint"),c=cmd.at("channel");
     if(j<0||j>=int(joints.size())||c<0||c>=6)throw std::runtime_error("Local rule requires translation or rotation channel");

@@ -137,6 +137,7 @@ Json Editor::state() const {
   s["modelingOpen"]=modeling_open;s["vertexCount"]=engine.document.vertex_count;s["vertexSelected"]=vertex_selected;
   if(vertex_selected>=0 && vertex_selected<engine.document.vertex_count){int i=vertex_selected*3;s["vertexPosition"]={asset.positions[i],asset.positions[i+1],asset.positions[i+2]};}
   s["panelVisibility"]=panel_visible;
+  s["poseGhosts"]=pose_ghosts;
   s["dragging"] = dragging;
   s["tool"] = select_only ? "Select" : tools[tool];
   s["panels"] = {"Tool Box","Outliner","Viewport","Channel Box","Tool Settings","Timeline / Range / Graph Editor"};

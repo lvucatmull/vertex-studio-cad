@@ -54,6 +54,7 @@ void Editor::menu_bar(){
   if(menu("Animation")){
     item(playing?"Pause":"Play","Space",idle,[&]{playing=!playing;});
     item("Set pose key",nullptr,idle,[&]{command({{"op","poseKey"}});});
+    item("Shot Review",nullptr,true,[&]{review_open=true;});
     item("Graph Editor",nullptr,true,[&]{panel_visible[4]=true;graph=true;});
     ImGui::EndMenu();
   }

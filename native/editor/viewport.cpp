@@ -175,6 +175,11 @@ void Editor::viewport(ImVec2 size) {
     if(vertex_selected>=0&&vertex_selected<int(projected.size())){auto q=projected[vertex_selected];list->AddCircleFilled({q[0],q[1]},5,IM_COL32(100,240,225,255));list->AddText({q[0]+8,q[1]},IM_COL32_WHITE,("v"+std::to_string(vertex_selected)).c_str());}
   }
   list->Flags = previous_flags;
+  if(pose_ghosts&&!playing&&!dragging){
+    for(int direction:{-1,1}){int f=int(std::round(d.frame))+direction*ghost_spacing;if(f<1||f>d.end)continue;auto pose=d.review_pose(f);auto color=direction<0?IM_COL32(100,170,255,110):IM_COL32(130,235,160,110);
+      for(size_t j=0;j<pose.size();j++){auto a=project({pose[j][12],pose[j][13],pose[j][14]});if(a[2]<=0)continue;list->AddCircle({a[0],a[1]},3,color);int parent=d.joints[j].parent;if(parent>=0){auto b=project({pose[parent][12],pose[parent][13],pose[parent][14]});if(b[2]>0)list->AddLine({a[0],a[1]},{b[0],b[1]},color,1);}}
+    }
+  }
   if (show_rig) {
     for (size_t j = 0; j < points.size(); j++) {
       int parent = d.joints[j].parent;

@@ -25,6 +25,9 @@ public:
   bool tween_dragging=false;
   bool input_locked=false;
   bool controls_open=false;
+  bool review_open=false,pose_ghosts=false;
+  int ghost_spacing=4;
+  char marker_name[121]="Review";
   bool modeling_open=false,vertex_editing=false;
   bool render_open=false,textures_open=false,lights_open=false;
   int light_selected=0;
@@ -41,7 +44,7 @@ public:
   void rendering_panels();
   ImTextureRef texture_ref();
   int vertex_selected=0;
-  std::array<bool,5> panel_visible{true,true,true,true,true};
+  std::array<bool,5> panel_visible{true,true,true,false,true};
   void menu_bar();
   void modeling_panel();
   bool edit_available() const { return !input_locked && !engine.drag_base && !engine.tween && !dragging && !key_dragging; }

@@ -242,6 +242,20 @@ static void start_export() {
         if(step==16)mouse(rect("Menu GLB..."),true);
         if(step==18){proof["saveError"]=editor->status.find("GLB export failed:")==0&&before==engine.document.save();write_text(output_directory+"/glb-native-proof.json",proof.dump(2));[NSApp terminate:nil];}
         step++;hold=0;
+      }else if(std::getenv("STUDIO_RIG_IMPORT_TEST")){
+        static int step=0;static studio::Json proof=studio::Json::object(),before,saved;static size_t count=0;static int root=0;
+        if(step%2==1)simulated_down=false;
+        if(step==0){before=engine.document.save();count=editor->asset.owners.size();root=engine.document.joints.size();capture_path=output_directory+"/rig-before.png";mouse(rect("Menu File"),true);}
+        if(step==2)mouse(rect("Menu Import..."),true);
+        if(step==4){proof["embeddedSkin"]=engine.document.imports.size()==1&&editor->asset.owners.size()==count+3&&engine.document.joints.size()==size_t(root+5);proof["rootSelected"]=engine.selected==root;bool keys=true;auto after=engine.document.save();for(size_t j=0;j<before["joints"].size();j++)keys&=before["joints"][j]==after["joints"][j];proof["existingKeys"]=keys;proof["timingCamera"]=before["end"]==after["end"]&&before["fps"]==after["fps"]&&before["frame"]==after["frame"]&&before["cameras"]==after["cameras"];editor->command({{"op","seek"},{"frame",25}});proof["sourceAnimation"]=std::abs(editor->asset.positions[(count+2)*3+1]-2)<1e-5;mouse(rect("Menu Animation"),true);}
+        if(step==6)mouse(rect("Menu Shot Review"),true);
+        if(step==8)mouse(rect("Mark current frame"),true);
+        if(step==10)mouse(rect("Pose ghosts"),true);
+        if(step==12){proof["marker"]=engine.document.review_markers.size()==1;proof["ghostToggle"]=editor->pose_ghosts;editor->command({{"op","value"},{"joint",root+3},{"channel",0},{"frame",25},{"value",.25}});proof["editedSkin"]=std::abs(editor->asset.positions[(count+2)*3]-2.25f)<1e-5;saved=engine.document.save();write_text(output_directory+"/native-human.animation.json",saved.dump(2));std::string source=std::getenv("STUDIO_IMPORT_FILE");std::filesystem::rename(source,source+".relocated");editor->open_file();proof["embeddedReopen"]=engine.document.save()==saved;std::filesystem::rename(source+".relocated",source);capture_path=output_directory+"/rig-review.png";setenv("STUDIO_GLB_PATH",(output_directory+"/native-rig.glb").c_str(),1);mouse(rect("Menu File"),true);}
+        if(step==14)mouse(rect("Menu Export Scene"),true);
+        if(step==16)mouse(rect("Menu GLB..."),true);
+        if(step==18){proof["menuReexport"]=std::filesystem::exists(output_directory+"/native-rig.glb");proof["exportUnchanged"]=engine.document.save()==saved;write_text(output_directory+"/rig-native-proof.json",proof.dump(2));}
+        if(step==20)[NSApp terminate:nil];step++;hold=0;
       }else if(std::getenv("STUDIO_IMPORT_TEST")){
         static int step=0;static studio::Json proof=studio::Json::object(),before,imported,moved;
         static size_t vertices=0;static int imported_joint_index=0;static ImVec2 start{},axis{};

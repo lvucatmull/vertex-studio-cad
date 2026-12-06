@@ -49,6 +49,15 @@ void Editor::draw(float dt) {
   }
   if(panel_visible[4])timeline_panel(w,h-bottom,bottom);
   view_panel(toolbox+left,top,w-toolbox-left-right,height);
+  if(review_open){
+    auto &d=engine.document;ImGui::SetNextWindowSize({360,330},ImGuiCond_FirstUseEver);ImGui::Begin("Shot Review",&review_open);
+    ImGui::InputText("Marker name",marker_name,sizeof(marker_name));remember("Review marker name");
+    if(ImGui::Button("Mark current frame"))command({{"op","reviewMarker"},{"name",std::string(marker_name)}});remember("Mark current frame");
+    ImGui::Checkbox("Skeleton pose ghosts",&pose_ghosts);remember("Pose ghosts");ImGui::SliderInt("Frame spacing",&ghost_spacing,1,24);
+    ImGui::TextWrapped("Past / future authored skeleton poses. Editor only; excluded from renders and GLB. Unrecorded draft is excluded.");
+    auto markers=d.review_markers;for(auto &m:markers){int f=m.at("frame");ImGui::PushID(f);std::string label=std::to_string(f)+"  "+m.at("name").get<std::string>();if(ImGui::Button(label.c_str())){playing=false;command({{"op","seek"},{"frame",f}});}remember(("Review "+std::to_string(f)).c_str());ImGui::SameLine();if(ImGui::SmallButton("Remove"))command({{"op","reviewMarker"},{"frame",f},{"remove",true}});ImGui::PopID();}
+    ImGui::End();
+  }
   if(import_options_open){
     ImGui::SetNextWindowSize({430,0},ImGuiCond_FirstUseEver);
     ImGui::Begin("Import Options",&import_options_open,ImGuiWindowFlags_AlwaysAutoResize);

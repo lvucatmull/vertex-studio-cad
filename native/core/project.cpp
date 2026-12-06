@@ -39,6 +39,7 @@ Json Document::save() const {
           {"joints", ns}};
   if(!cameras.empty()){result["cameras"]=save_cameras(cameras);result["renderCamera"]=render_camera;}
   if(!imports.empty())result["imports"]=imports;
+  if(!review_markers.empty())result["reviewMarkers"]=review_markers;
   return result;
 }
 void Document::load(const Json &data) {
@@ -53,6 +54,7 @@ void Document::load(const Json &data) {
   if (newEnd < 2 || newEnd > 2400 || newFps < 1 || newFps > 60 || !std::isfinite(newFrame) ||
       newFrame < 1 || newFrame > newEnd)
     throw std::runtime_error("Invalid shot range");
+  auto nextMarkers=data.value("reviewMarkers",Json::array());if(!nextMarkers.is_array()||nextMarkers.size()>128)throw std::runtime_error("Review marker limit: 128");for(auto &m:nextMarkers){int f=m.at("frame");auto label=m.at("name").get<std::string>();if(f<1||f>newEnd||label.empty()||label.size()>120)throw std::runtime_error("Invalid review marker");}
   Json nextRendering=data.value("rendering",default_rendering()),nextLights=data.value("lights",default_lights());
   validate_rendering(nextRendering,nextLights);
   std::map<int,std::array<float,3>> offsets;
@@ -128,6 +130,7 @@ void Document::load(const Json &data) {
   vertex_offsets=std::move(offsets);
   draft.clear();
   joints = std::move(copy);
+  review_markers=std::move(nextMarkers);
   imports=std::move(nextImports);base_vertex_count=baseVertices;vertex_count=nextVertices;
   name = newName;
   end = newEnd;
