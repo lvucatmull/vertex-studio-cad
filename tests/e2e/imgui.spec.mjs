@@ -79,7 +79,7 @@ test("shared C++ ImGui: actual local XYZ mesh dragging before release, undo, key
       { timeout: 30000 },
     )
     .toBe(true);
-  await click(page, "Wave example");
+  await click(page, "Menu Examples"); await click(page, "Menu Wave example");
   let s = await read(page);
   expect(s.model).toBe("portfolio-human-rigged");
   expect(s.evaluated[1][4]).toBe(35);
@@ -184,7 +184,7 @@ test("shared C++ ImGui: actual local XYZ mesh dragging before release, undo, key
     await fs.readFile("deliverables/web-imgui.animation.json", "utf8"),
   );
   expect(saved.joints).toEqual(changed.joints);
-  await click(page, "New shot");
+  await click(page, "Menu File"); await click(page, "Menu New shot");
   await page
     .frameLocator("iframe")
     .locator("#project-file")
@@ -253,7 +253,7 @@ test("shared ImGui graph pointer retime, value edit, interpolation and undo", as
       { timeout: 30000 },
     )
     .toBe(true);
-  await click(page, "Wave example");
+  await click(page, "Menu Examples"); await click(page, "Menu Wave example");
   await click(page, "Graph editor");
   let s = await read(page);
   const before = s.joints[6].channels[5],
@@ -393,7 +393,7 @@ test("same shot mode comparison and obsolete handle exclusion", async ({page}) =
 test("purpose panels: find, select, QWER, settings and bounded playback", async ({page}) => {
   await page.goto("/");
   await expect.poll(async()=>{try{return (await read(page)).ready}catch{return false}}, {timeout:30000}).toBe(true);
-  await click(page,"Wave example");
+  await click(page, "Menu Examples"); await click(page, "Menu Wave example");
   const box = await page.locator("iframe").boundingBox();
   let s = await read(page), r = s.widgets["Find joint"];
   await page.mouse.click(box.x+r[0]+15,box.y+r[1]+r[3]/2);

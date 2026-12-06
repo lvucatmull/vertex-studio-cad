@@ -226,7 +226,21 @@ static void start_export() {
         simulated_position = p;
         simulated_down = down;
       };
-      if(document_open_test){
+      if(std::getenv("STUDIO_FILE_EXAMPLES_TEST")){
+        static int step=0;static studio::Json proof=studio::Json::object(),wave_state;
+        if(step%2==1)simulated_down=false;
+        if(step==0){proof["toolbarButtonsRemoved"]=!editor->widgets.contains("New shot")&&!editor->widgets.contains("Wave example");editor->model_choice=2;mouse(rect("Menu File"),true);}
+        if(step==2)mouse(rect("Menu New shot"),true);
+        if(step==4){proof["fileNewUsesSelectedModel"]=engine.document.model=="lamp-stage-rigged"&&engine.document.name=="Untitled shot"&&engine.document.joints[1].channels[0].keys.empty();mouse(rect("Menu Examples"),true);}
+        if(step==6)mouse(rect("Menu Wave example"),true);
+        if(step==8){proof["examplesWave"]=engine.document.model=="portfolio-human-rigged"&&engine.document.name=="Human wave"&&!engine.document.joints[0].channels[0].keys.empty();wave_state=engine.document.save();editor->command({{"op","beginEdit"}});mouse(rect("Menu File"),true);}
+        if(step==10)mouse(rect("Menu New shot"),true);
+        if(step==12){proof["newDisabledDuringEdit"]=engine.document.save()==wave_state&&bool(engine.drag_base);mouse(rect("Menu Examples"),true);}
+        if(step==14)mouse(rect("Menu Wave example"),true);
+        if(step==16){proof["waveDisabledDuringEdit"]=engine.document.save()==wave_state&&bool(engine.drag_base);editor->command({{"op","cancelDrag"}});io.AddKeyEvent(ImGuiKey_Escape,true);release_key=ImGuiKey_Escape;capture_path=output_directory+"/file-examples-native.png";write_text(output_directory+"/file-examples-proof.json",proof.dump(2));}
+        if(step==18)[NSApp terminate:nil];
+        step++;hold=0;
+      }else if(document_open_test){
         static int stage=0;static studio::Json proof=studio::Json::object(),samples=studio::Json::array();
         if(stage==0&& !opened_project.empty()){
           file_open_test_path=opened_project;proof["coldOpen"]=open_events;proof["pid"]=int(getpid());

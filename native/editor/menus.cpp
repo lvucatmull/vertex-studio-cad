@@ -52,6 +52,9 @@ void Editor::menu_bar(){
     item(playing?"Pause":"Play","Space",idle,[&]{playing=!playing;});
     item("Set pose key",nullptr,idle,[&]{command({{"op","poseKey"}});});
     item("Graph Editor",nullptr,true,[&]{panel_visible[4]=true;graph=true;});
+    ImGui::EndMenu();
+  }
+  if(menu("Examples")){
     item("Wave example",nullptr,idle,[&]{wave();});
     ImGui::EndMenu();
   }

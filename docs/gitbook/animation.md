@@ -1,6 +1,6 @@
 # 포즈 키·타이밍·Tweener
 
-`Animation > Wave example`은 사람형의 포즈 키가 있는 예제를 엽니다. 새 샷의 로봇과 사람형 선택은 상단 모델 선택과 `New shot`을 사용합니다.
+`Examples > Wave example`은 사람형의 포즈 키가 있는 예제를 엽니다. 새 샷의 로봇과 사람형 선택은 상단 모델 선택과 `File > New shot`을 사용합니다.
 
 Outliner 또는 뷰포트에서 관절을 고르고 Move/Rotate/Scale 도구로 축을 드래그합니다. 부모가 회전해도 Local 축이 실제 관절 좌표를 따릅니다. Tool Settings에서 Local/World 이동·회전과 상대 간격 스냅을 선택할 수 있습니다. Scale은 Local입니다. 비균일·전단 부모에서 표현할 수 없는 World 회전은 오류로 거절합니다.
 

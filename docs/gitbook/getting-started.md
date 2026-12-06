@@ -18,7 +18,8 @@ npm run preview:production
 | Edit | Undo, Redo, Select, Move, Rotate, Scale |
 | Modeling | Modeling Toolkit |
 | Rigging | Rig / Constraints / Layers, Show rig |
-| Animation | Play/Pause, Set pose key, Graph Editor, Wave example |
+| Animation | Play/Pause, Set pose key, Graph Editor |
+| Examples | Wave example |
 | Rendering | Render Settings, Texture Assets, Lights |
 | Window | 패널 표시 전환, Restore workspace |
 

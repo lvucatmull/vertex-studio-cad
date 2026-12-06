@@ -6,7 +6,7 @@ const cmd=(p,c)=>p.locator('iframe').evaluate((el,c)=>JSON.parse(el.contentWindo
 async function click(p,name){const s=await state(p),r=s.widgets[name],b=await p.locator('iframe').boundingBox();expect(r,name).toBeTruthy();await p.mouse.click(b.x+r[0]+Math.min(35,r[2]/2),b.y+r[1]+r[3]/2);await p.waitForTimeout(120);}
 test('Panel Spec: world axis, relative move/rotate snap, selected-channel keys and undo',async({page})=>{
  await fs.mkdir(dir,{recursive:true});await page.goto('/');await expect.poll(async()=>{try{return (await state(page)).ready}catch{return false}},{timeout:30000}).toBe(true);
- await click(page,'Wave example');await cmd(page,{op:'select',joint:6});await cmd(page,{op:'seek',frame:12});await page.waitForTimeout(150);
+ await click(page, "Menu Examples"); await click(page, "Menu Wave example");await cmd(page,{op:'select',joint:6});await cmd(page,{op:'seek',frame:12});await page.waitForTimeout(150);
  await click(page,'Select Translate X');await page.keyboard.down('Control');await click(page,'Select Rotate Z');await page.keyboard.up('Control');
  expect((await state(page)).selectedChannels).toEqual([true,false,false,false,false,true,false,false,false]);
  await cmd(page,{op:'poseValue',joint:6,channel:0,value:.42});await cmd(page,{op:'poseValue',joint:6,channel:1,value:.23});

@@ -6,7 +6,7 @@ const cmd=(p,c)=>p.locator('iframe').evaluate((el,c)=>JSON.parse(el.contentWindo
 async function click(p,name){const s=await state(p),r=s.widgets[name],b=await p.locator('iframe').boundingBox();expect(r,name).toBeTruthy();await p.mouse.click(b.x+r[0]+Math.min(40,r[2]/2),b.y+r[1]+r[3]/2);await p.waitForTimeout(100);}
 test('Tweener Spec: fixed frame, live 25/75 skin, continuous release, cancel/undo/reopen',async({page})=>{
  await fs.mkdir(dir,{recursive:true});await page.goto('/');await expect.poll(async()=>{try{return (await state(page)).ready}catch{return false}},{timeout:30000}).toBe(true);
- await click(page,'Wave example');await cmd(page,{op:'select',joint:6});await cmd(page,{op:'seek',frame:12});await page.waitForTimeout(150);
+ await click(page, "Menu Examples"); await click(page, "Menu Wave example");await cmd(page,{op:'select',joint:6});await cmd(page,{op:'seek',frame:12});await page.waitForTimeout(150);
  const before=await state(page),r=before.widgets.Tweener,b=await page.locator('iframe').boundingBox();
  // ImGui item rect includes label; the frame itself has a fixed width of 190.
  const at=w=>({x:b.x+r[0]+8+(190-16)*w,y:b.y+r[1]+r[3]/2});

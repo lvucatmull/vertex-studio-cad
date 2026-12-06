@@ -76,14 +76,6 @@ void Editor::toolbar_panel(float w,float top) {
   ImGui::Combo("##Character", &model_choice, "Robot arm\0Portfolio Human\0Lamp stage\0");
   remember("Character");
   ImGui::SameLine();
-  if (ImGui::Button("New shot"))
-    new_shot(model_choice==2 ? "lamp-stage-rigged" : model_choice ? "portfolio-human-rigged" : "industrial-robot-arm-rigged");
-  remember("New shot");
-  ImGui::SameLine();
-  if (ImGui::Button("Wave example"))
-    wave();
-  remember("Wave example");
-  ImGui::SameLine();
   if (ImGui::Button("Open") && open_file)
     open_file();
   remember("Open");

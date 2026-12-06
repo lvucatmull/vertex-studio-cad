@@ -12,7 +12,7 @@ for (const dpi of [1,2]) {
  const click=async name=>{const s=await state(),r=s.widgets[name],b=await page.locator('iframe').boundingBox();assert(r,name);await page.mouse.click(b.x+r[0]+Math.min(r[2]/2,45),b.y+r[1]+r[3]/2);await settle();};
  await page.goto('http://127.0.0.1:5184');
  await page.waitForFunction(()=>{try{return !!document.querySelector('iframe')?.contentWindow.Module?.ccall('studio_state','string',[],[])}catch{return false}},{},{timeout:45000});
- await click('Wave example'); await click('RightWrist_JNT'); await click('Rotate');
+ await click('Menu Examples'); await click('Menu Wave example'); await click('RightWrist_JNT'); await click('Rotate');
  await page.mouse.move(350,710);await settle();
  const baseline=await state();
  await page.screenshot({path:`deliverables/rotation-rings/${phase}-${dpi}x.png`});

@@ -10,7 +10,7 @@ async function revealDope(page,name,top){
 }
 test('Dope Sheet Spec: human cross-channel selection, group retime, cancel and one undo',async({page})=>{
  await page.goto('/');await expect.poll(async()=>{try{return (await state(page)).ready}catch{return false}},{timeout:30000}).toBe(true);
- await click(page,'Wave example');
+ await click(page, "Menu Examples"); await click(page, "Menu Wave example");
  await page.screenshot({path:'deliverables/timing-curves/dope-before.png'});
  const before=await state(page);await click(page,'Dope 0 0 1');await click(page,'Dope 0 1 1',true);
  const s=await state(page),r=s.widgets['Dope 0 0 1'],b=await page.locator('iframe').boundingBox();
@@ -41,7 +41,7 @@ test('native v2 human cubic roundtrip reopens in WASM with identical evaluated p
 });
 test('Graph Spec: compare curves, actual in/out handle edit, undo/redo, play and v2 save/reopen',async({page})=>{
  await page.goto('/');await expect.poll(async()=>{try{return (await state(page)).ready}catch{return false}},{timeout:30000}).toBe(true);
- await click(page,'Wave example');
+ await click(page, "Menu Examples"); await click(page, "Menu Wave example");
  const top=(await state(page)).widgets['Dope 0 0 1'][1];
  await revealDope(page,'Dope 6 5 24',top);await click(page,'Dope 6 5 24');
  await revealDope(page,'Dope 7 5 24',top);await click(page,'Dope 7 5 24',true);
