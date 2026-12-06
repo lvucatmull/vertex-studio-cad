@@ -58,6 +58,7 @@ std::vector<unsigned char> export_glb(Document d,const GlbMesh &m){
  j["meshes"]=Json::array({{{"name",d.name},{"primitives",primitives}}});Json jointIds=Json::array();for(size_t i=0;i<d.joints.size();i++)jointIds.push_back(i);
  j["skins"]=Json::array({{{"joints",jointIds},{"inverseBindMatrices",w.floats(ibm,16,"MAT4")}}});int meshNode=j["nodes"].size();roots.push_back(meshNode);j["nodes"].push_back({{"name","Skinned scene geometry"},{"mesh",0},{"skin",0}});
  int cameraStart=j["nodes"].size();j["cameras"]=Json::array();for(auto &c:d.cameras){auto p=camera_pose(c,1);float yfov=2*std::atan(36.f/(16.f/9)/(2*p[6]));int id=j["cameras"].size();j["cameras"].push_back({{"name",c.name},{"type","perspective"},{"perspective",{{"aspectRatio",16.f/9},{"yfov",yfov},{"znear",.01},{"zfar",1000}}}});roots.push_back(j["nodes"].size());j["nodes"].push_back({{"name",c.name},{"camera",id}});}
+ if(d.cameras.empty())j.erase("cameras");
  Json skeletonRoots=Json::array();for(auto node:roots)if(node!=meshNode)skeletonRoots.push_back(node);int sceneRoot=j["nodes"].size();j["nodes"].push_back({{"name","Scene Root"},{"children",skeletonRoots}});roots=Json::array({sceneRoot,meshNode});j["skins"][0]["skeleton"]=sceneRoot;
  j["scenes"].push_back({{"name",d.name},{"nodes",roots},{"extras",{{"fps",d.fps},{"sourceFrameStart",1},{"sourceFrameEnd",d.end},{"durationSeconds",double(d.end)/d.fps},{"renderCamera",d.render_camera}}}});
  std::vector<float>times;for(int f=1;f<=d.end+1;f++)times.push_back(float(f-1)/d.fps);int time=w.floats(times,1,"SCALAR",true);
