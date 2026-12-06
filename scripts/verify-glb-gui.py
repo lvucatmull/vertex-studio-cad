@@ -29,7 +29,7 @@ def changed(s,*args):
  global stopped
  if not started:return
  f=s.frame_current;events.append({'frame':f,'elapsed':time.monotonic()-started,'playing':bool(bpy.context.screen and bpy.context.screen.is_animation_playing)})
- if f in (126,142,166,288):pending.append(f)
+ if f in (126,142,166,205,288):pending.append(f)
  if f==288:
   bpy.ops.screen.animation_cancel(restore_frame=False);stopped=True
  save()

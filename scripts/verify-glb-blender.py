@@ -67,7 +67,7 @@ for name in ['lamp','lamp-prop']:
  bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,-.025));floor=bpy.context.object;floor.name='Validation floor (not exported)';mat=bpy.data.materials.new('Validation ground');mat.diffuse_color=(.62,.67,.8,1);floor.data.materials.append(mat)
  scene.render.engine='CYCLES';scene.cycles.samples=16;scene.render.resolution_x=960;scene.render.resolution_y=540;scene.render.resolution_percentage=100
  scene.view_settings.view_transform='AgX'
- for f,label in [(142,'jump'),(166,'landing'),(288,'gaze')]:
+ for f,label in [(142,'jump'),(205,'landing'),(288,'gaze')]:
   scene.frame_set(f);scene.render.filepath=os.path.join(root,name+'-'+label+'.png');bpy.ops.render.render(write_still=True)
  scene.frame_set(1)
  for screen in bpy.data.screens:

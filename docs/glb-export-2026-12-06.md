@@ -33,16 +33,18 @@ Core/glTF는 right-handed Y-up. Blender의 기본 importer 결과는 `C(x,y,z)=(
 | `lamp.glb`, `lamp-prop.glb` | 자체 포함 램프 샷과 소품·이동 카메라 샷 |
 | `lamp-verified.blend`, `lamp-prop-verified.blend` | 카메라·24fps·1…288을 맞춘 검증 장면 |
 | `lamp-gui-played.blend` | 실제 GUI Play를 끝낸 frame 288 상태 |
-| `lamp-{jump,landing,gaze}.png`, `lamp-prop-{jump,landing,gaze}.png` | Blender에서 렌더한 142/166/288 스틸 |
-| `gui-start.png`, `gui-playback-near-{126,142,166,288}.png` | 보이는 GUI 전체 화면 |
+| `lamp-{jump,landing,gaze}.png`, `lamp-prop-{jump,landing,gaze}.png` | Blender에서 렌더한 142/205/288 스틸 |
+| `gui-start.png`, `gui-playback-near-{126,142,166,205,288}.png` | 보이는 GUI 전체 화면 |
 | `gui-playback-events.json` | 실제 정상 GUI 재생 frame-change 이벤트·시간·정지 상태 |
 | `*-expected.json`, `*-blender-proof.json`, `blender-summary.json` | 원본 Core 평가와 Blender 수치 비교 |
 | `*-validator.json` | Khronos glTF Validator 검사 결과 |
 | `native-lamp/`, `native-lamp-prop/`, `web/` | 실제 File 메뉴로 저장/다운로드한 파일과 E2E 증거 |
 
-전체 source 1…288에서 관절 위치·관절 전체 skin matrix·카메라 전체 matrix·관절별 mesh probe를 비교한다. source 1/126/142/147/166/288에서는 모든 **참조된 삼각형 정점**을 양방향 최근접 거리로 비교한다. Blender가 생성하는 숨겨진 bone-display Icosphere는 제품 메시가 아니므로 제외한다. GLB primitive별 분리/정점 재배열을 허용하기 위해 vertex index 동일성을 가정하지 않는다. 단위 허용 오차는 `2e-4`이다. 세부 최대 오차와 파일 SHA는 proof JSON에 기록한다.
+전체 source 1…288에서 관절 위치·관절 전체 skin matrix·카메라 전체 matrix·관절별 mesh probe를 비교한다. source 1/126/142/147/166/205/288에서는 모든 **참조된 삼각형 정점**을 양방향 최근접 거리로 비교한다. Blender가 생성하는 숨겨진 bone-display Icosphere는 제품 메시가 아니므로 제외한다. GLB primitive별 분리/정점 재배열을 허용하기 위해 vertex index 동일성을 가정하지 않는다. 단위 허용 오차는 `2e-4`이다. 세부 최대 오차와 파일 SHA는 proof JSON에 기록한다.
 
 초기 검증은 실제로 1프레임 어긋남을 검출했고, Blender의 0 시작 규칙을 확인해 수정했다. 숨겨진 bone-display 메시를 전체 메시로 잘못 포함하던 검증도 제거했다. 이 두 오류를 감춘 채 통과시키지 않고 원인과 올바른 비교 대상을 명시했다.
+
+166프레임은 중간 재도약 구간이다. 실제 지면 착지 스틸은 source 205를 사용했다.
 
 스틸의 조명·유한 floor는 검증 스크립트가 추가한 presentation이다. GLB 자체에 원본 ray tracer 환경이 포함된 것으로 해석하면 안 된다. source와 Blender의 이미지를 pixel-identical이라고 주장하지 않는다. 위치·변형·타이밍을 수치로 검증하고 렌더의 시각 차이는 지원 범위대로 남긴다.
 
@@ -66,7 +68,7 @@ Core/glTF는 right-handed Y-up. Blender의 기본 importer 결과는 `C(x,y,z)=(
 | 전체 관절 skin matrix | 4.292e-6 | 4.292e-6 |
 | 카메라 world matrix | 1.491e-8 | 2.832e-7 |
 | 매 프레임 스킨 probe | 3.828e-6 | 3.828e-6 |
-| 대표 6프레임 전체 메시 양방향 Hausdorff | 2.151e-6 | 2.151e-6 |
+| 대표 7프레임 전체 메시 양방향 Hausdorff | 2.151e-6 | 2.151e-6 |
 
 Lamp GLB SHA-256 `bbd59b9a82898cd5adc6012ef84fab4bd9280f72f445ae4803172d4c198648b4`.
 소품 GLB SHA-256 `15d51b79ef9e062a4d1125c5ee7f05a938850d8bc37154cc2b12f681a5895e11`.
@@ -74,7 +76,7 @@ Lamp GLB SHA-256 `bbd59b9a82898cd5adc6012ef84fab4bd9280f72f445ae4803172d4c198648
 Blender GUI 검증은 별도 실제 창에서 24fps를 설정하고, source 1…288의 실제 frame-change 이벤트 288개를 모두 기록했다. 288에서 루프 전에 정지한 뒤 `animationPlaying=false`와 frame 288을 다시 저장했다. 동시 빌드/검증 부하와 화면 캡처로 실제 wall time은 달라질 수 있으며, frame-skip 없는 검증을 고정 24fps 실시간 성능 벤치마크로 주장하지 않는다. 정확한 마지막 실행 wall time은 `gui-playback-events.json`의 마지막 elapsed 값이다. source 재생 시간은 두 샷 모두 12초다.
 
 ![Blender 도약 142](gitbook/images/glb-jump.png)
-![Blender 착지 166](gitbook/images/glb-landing.png)
+![Blender 착지 205](gitbook/images/glb-landing.png)
 ![Blender 응시 288](gitbook/images/glb-gaze.png)
 
 ## 재현
