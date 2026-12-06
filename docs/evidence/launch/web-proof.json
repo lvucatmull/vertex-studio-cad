@@ -1,0 +1,18 @@
+{
+  "importedJoints": 5,
+  "sourceFrames": 25,
+  "reviewMarker": [
+    {
+      "frame": 25,
+      "name": "Review"
+    }
+  ],
+  "editedTranslation": {
+    "frame": 25,
+    "mode": "linear",
+    "value": 0.25
+  },
+  "existingShotPreserved": true,
+  "embeddedReopen": true,
+  "menuGLB": true
+}

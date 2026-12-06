@@ -1,0 +1,9 @@
+{
+  "blender": "4.5.1 LTS",
+  "frames": 25,
+  "allVertices": true,
+  "maximumDistance": 1.1920928955078146e-07,
+  "tolerance": 0.0002,
+  "source": "weighted-character.glb",
+  "roundtrip": "weighted-isolated.glb"
+}

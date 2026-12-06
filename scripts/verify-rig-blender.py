@@ -34,3 +34,10 @@ for a,b in zip(humanSource,humanTarget):
 assert maximum<2e-4,maximum
 with open(os.path.join(proof,"blender-human-proof.json"),"w") as file:json.dump({"blender":bpy.app.version_string,"frames":97,"sourceVertices":len(humanSource[0]),"roundtripVertices":len(humanTarget[0]),"allVerticesBidirectional":True,"maximumDistance":maximum,"tolerance":2e-4,"materialLoss":"Explicit PBR factor to matte conversion"},file,indent=2)
 print("PASS real humanoid GLB roundtrip",maximum)
+
+# Presentation of the actual reimported humanoid; camera is added for evidence only.
+bpy.context.scene.frame_set(48);scene=bpy.context.scene;scene.frame_start=0;scene.frame_end=96
+lo=Vector(tuple(min(v[a] for v in humanTarget[48]) for a in range(3)));hi=Vector(tuple(max(v[a] for v in humanTarget[48]) for a in range(3)));center=(lo+hi)*.5
+camera_data=bpy.data.cameras.new("Evidence Camera");camera=bpy.data.objects.new("Evidence Camera",camera_data);scene.collection.objects.link(camera);camera.location=center+Vector((4,-7,3));camera.rotation_euler=(center-camera.location).to_track_quat("-Z","Y").to_euler();camera_data.type="ORTHO";camera_data.ortho_scale=max(hi-lo)*1.5;scene.camera=camera
+scene.render.engine="BLENDER_WORKBENCH";scene.display.shading.light="STUDIO";scene.display.shading.color_type="MATERIAL";scene.display.shading.show_shadows=True;scene.render.resolution_x=600;scene.render.resolution_y=600;scene.render.resolution_percentage=100;scene.render.image_settings.file_format="PNG";scene.render.filepath=os.path.join(proof,"human-blender-source49.png");bpy.ops.render.render(write_still=True)
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(proof,"human-verified.blend"))

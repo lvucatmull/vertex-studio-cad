@@ -1,0 +1,44 @@
+Internal ctest changing into directory: /tmp/studio-launch-cmake
+Test project /tmp/studio-launch-cmake
+      Start  1: studio_import_glb
+ 1/19 Test  #1: studio_import_glb ................   Passed    4.68 sec
+      Start  2: studio_core
+ 2/19 Test  #2: studio_core ......................   Passed    0.07 sec
+      Start  3: studio_timing
+ 3/19 Test  #3: studio_timing ....................   Passed    0.05 sec
+      Start  4: studio_curves
+ 4/19 Test  #4: studio_curves ....................   Passed    0.06 sec
+      Start  5: studio_tweener
+ 5/19 Test  #5: studio_tweener ...................   Passed    0.07 sec
+      Start  6: studio_character
+ 6/19 Test  #6: studio_character .................   Passed    0.70 sec
+      Start  7: studio_graphics
+ 7/19 Test  #7: studio_graphics ..................   Passed    0.05 sec
+      Start  8: studio_panels
+ 8/19 Test  #8: studio_panels ....................   Passed    0.09 sec
+      Start  9: studio_modeling
+ 9/19 Test  #9: studio_modeling ..................   Passed    0.09 sec
+      Start 10: studio_rendering
+10/19 Test #10: studio_rendering .................   Passed    0.06 sec
+      Start 11: studio_export
+11/19 Test #11: studio_export ....................   Passed    0.02 sec
+      Start 12: studio_camera
+12/19 Test #12: studio_camera ....................   Passed    0.08 sec
+      Start 13: studio_lamp
+13/19 Test #13: studio_lamp ......................   Passed    0.10 sec
+      Start 14: studio_raytrace
+14/19 Test #14: studio_raytrace ..................   Passed    0.18 sec
+      Start 15: studio_gpu_contract
+15/19 Test #15: studio_gpu_contract ..............   Passed    0.96 sec
+      Start 16: studio_local_rules
+16/19 Test #16: studio_local_rules ...............   Passed    0.23 sec
+      Start 17: studio_imports
+17/19 Test #17: studio_imports ...................   Passed    0.10 sec
+      Start 18: studio_glb
+18/19 Test #18: studio_glb .......................   Passed    0.20 sec
+      Start 19: studio_review
+19/19 Test #19: studio_review ....................   Passed    0.58 sec
+
+100% tests passed, 0 tests failed out of 19
+
+Total Test time (real) =   8.40 sec

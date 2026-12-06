@@ -11,3 +11,6 @@ Timeline의 Dope Sheet에서 키를 선택하고 Shift로 추가 선택한 뒤 �
 Tweener는 선택 채널마다 현재 프레임 앞뒤 키가 있어야 활성화됩니다. 슬라이더가 이웃 포즈 사이 값을 미리 보여 주며, 손을 떼면 한 번의 Undo 거래가 됩니다. Esc나 포커스 상실은 취소합니다. 이웃 키가 부족하면 비활성 상태와 이유를 표시합니다.
 
 `Rigging > Rig / Constraints / Layers`는 두 본 IK, 제약 및 레이어 편집을 엽니다. 현재 구현은 FK/IK 대상·pole, point/orient/parent 제약, offset 및 레이어 가중치·mute·additive/override 조합을 지원합니다. 범용 DCC 리그 노드 그래프나 임의 파일 import를 뜻하지 않습니다.
+
+
+`Animation > Shot Review`에서 현재 프레임에 이름 마커를 넣고 목록으로 이동·삭제합니다. 마커는 프로젝트에 저장되고 Undo/Redo됩니다. Skeleton pose ghosts는 전후 간격의 관절·bone만 표시하며 정지 상태에서만 평가합니다. mesh silhouette가 아니며 미기록 draft와 영상/GLB에는 포함하지 않습니다. Tool Settings는 `Window > Tool Settings`로 엽니다.

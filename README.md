@@ -6,11 +6,14 @@
 
 **UI 없는 자동화:** [CLI 사용법과 로컬 stdio MCP 설정](docs/headless-ko.md) · [실제 CLI 1080p/288프레임 MOV](deliverables/headless/final/lamp-288-1080p.mov) · [전체 PTS 및 최종 프레임 검증](deliverables/headless/final/final-proof.json). 같은 C++ Core를 사용하며 기존 앱과 샷을 보존합니다.
 
+**출시 판단:** [공식 자료·공개 사용자 문제와 기능 우선순위](docs/LAUNCH-RESEARCH.ko.md) · [구현·실제 Blender/E2E 증거와 출시 차단 조건](docs/LAUNCH-VALIDATION.ko.md). 현재 정식 배포 서명/공증과 사용자 검증은 완료하지 않았습니다.
+
 ## 작업 흐름
 
-- `File > Import...`: 현재 샷을 유지하며 자체 포함된 정적 GLB를 추가합니다. 이름 충돌, Outliner·변환, Undo/Redo와 임베드 저장을 지원합니다. 첫 지원 범위와 제한은 [GLB Import Spec](docs/IMPORT-GLB-SPEC.ko.md)을 참고하세요.
+- `File > Import...`: 현재 샷을 유지하며 자체 포함 GLB의 정적 메시 또는 skin·조인트·inverse bind·weight와 단일 TRS 애니메이션 clip을 추가합니다. 이름 충돌, Outliner·변환, Undo/Redo와 임베드 저장을 지원합니다. 첫 지원 범위와 제한은 [GLB Import Spec](docs/IMPORT-GLB-SPEC.ko.md)을 참고하세요.
 
 - `Modeling > Modeling Toolkit`: 정점을 선택하고 모델 공간 XYZ를 드래그합니다. 실시간 형상·법선 갱신, 한 번의 Undo, 저장/재열기와 기존 스킨 웨이트를 유지합니다.
+- `Animation > Shot Review`: 이름 프레임 마커와 전후 skeleton pose ghosts를 사용합니다. 마커는 저장·Undo/Redo되며 고스트는 editor-only입니다. Tool Settings는 기본 숨김이고 `Window > Tool Settings`에서 엽니다.
 - `Animation`: 포즈 키, 재생, Graph Editor를 제공하며, `Examples > Wave example`은 사람형 예제를 제공합니다. 기존 Dope Sheet, 탄젠트, Tweener, IK·제약·레이어도 같은 명령/히스토리를 사용합니다.
 - `Rendering > Texture Assets`: 자체 제작 checker/fabric 또는 사용자 PNG를 적용합니다. PNG 픽셀을 샷에 포함해 오프라인에서 다시 엽니다.
 - `Rendering > Lights`: 방향광/점광원을 추가·선택하고 위치/방향·색·강도·활성을 편집합니다. 최신 변형 삼각형 BVH로 바닥과 메시의 실제 광원 가시성을 다시 계산합니다.

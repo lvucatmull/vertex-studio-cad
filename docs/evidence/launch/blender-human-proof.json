@@ -1,0 +1,10 @@
+{
+  "blender": "4.5.1 LTS",
+  "frames": 97,
+  "sourceVertices": 43740,
+  "roundtripVertices": 43740,
+  "allVerticesBidirectional": true,
+  "maximumDistance": 2.384185791015625e-07,
+  "tolerance": 0.0002,
+  "materialLoss": "Explicit PBR factor to matte conversion"
+}

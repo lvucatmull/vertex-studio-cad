@@ -1,0 +1,8 @@
+{
+  "iterations": 100,
+  "joints": 33,
+  "p50Milliseconds": 0.334458,
+  "p95Milliseconds": 0.962,
+  "scope": "Core unoptimized CMake, humanoid, two skeleton poses; no draw/GPU/import time",
+  "vertices": 43740
+}

@@ -1,0 +1,28 @@
+--prepared:/Users/seongjoo/Desktop/portfolio/animation-studio-lamp/release/Animation Studio Native.app/Contents/MacOS/StudioGpuContract
+--validated:/Users/seongjoo/Desktop/portfolio/animation-studio-lamp/release/Animation Studio Native.app/Contents/MacOS/StudioGpuContract
+release/Animation Studio Native.app: valid on disk
+release/Animation Studio Native.app: satisfies its Designated Requirement
+Executable=/Users/seongjoo/Desktop/portfolio/animation-studio-lamp/release/Animation Studio Native.app/Contents/MacOS/AnimationStudioNative
+Identifier=studio.animation.native
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=4944 flags=0x2(adhoc) hashes=148+3 location=embedded
+VersionPlatform=1
+VersionMin=1703936
+VersionSDK=1769984
+Hash type=sha256 size=32
+CandidateCDHash sha256=a75f025bcc75deb6ad8930f0c3190c93d33a802a
+CandidateCDHashFull sha256=a75f025bcc75deb6ad8930f0c3190c93d33a802af888dd20b6fd348a9c03001b
+Hash choices=sha256
+CMSDigest=a75f025bcc75deb6ad8930f0c3190c93d33a802af888dd20b6fd348a9c03001b
+CMSDigestType=2
+Executable Segment base=0
+Executable Segment limit=1753088
+Executable Segment flags=0x1
+Page size=16384
+CDHash=a75f025bcc75deb6ad8930f0c3190c93d33a802a
+Signature=adhoc
+Info.plist entries=11
+TeamIdentifier=not set
+Sealed Resources version=2 rules=13 files=15
+Internal requirements count=0 size=12
+release/Animation Studio Native.app: rejected
