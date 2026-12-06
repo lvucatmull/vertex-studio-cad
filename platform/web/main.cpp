@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "../../native/core/engine.hpp"
+#include "../../native/core/glb.hpp"
 #include "../../native/core/skinning.hpp"
 #include "../../native/editor/editor.hpp"
 #include "../../native/editor/theme.hpp"
@@ -687,6 +688,14 @@ int main() {
     shared_editor->import_texture = []() { EM_ASM({ window.studioImportTexture(); }); };
     shared_editor->import_model_file = []() { EM_ASM({ window.studioImportModel(); }); };
     shared_editor->export_video = []() { EM_ASM({ window.studioExport(); }); };
+    shared_editor->export_scene_glb = []() {
+      try {
+        auto &a=shared_editor->asset;a.pose(engine.document);
+        auto bytes=studio::export_glb(engine.document,{a.rest,a.normals,a.indices,a.owners,a.weights,a.colors});
+        int ok=EM_ASM_INT({return window.studioDownloadGlb($0,$1);},bytes.data(),bytes.size());
+        shared_editor->status=ok?"Exported scene GLB":"GLB download failed";
+      }catch(const std::exception &e){shared_editor->status=std::string("GLB export failed: ")+e.what();}
+    };
   }
   studio_ready = true;
   EM_ASM({

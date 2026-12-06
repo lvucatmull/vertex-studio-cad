@@ -14,7 +14,7 @@ public:
   AssetData asset;
   std::string assets, status = "Ready", recovery;
   std::function<void(const std::string &)> save_file, save_recovery;
-  std::function<void()> open_file, restore_recovery, export_video;
+  std::function<void()> open_file, restore_recovery, export_video, export_scene_glb;
   std::function<void()> import_model_file;
   bool import_options_open=false,select_imported=true;
   char import_namespace[48]{};

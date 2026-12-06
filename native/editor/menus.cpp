@@ -16,6 +16,7 @@ void Editor::menu_bar(){
     item("Import Options...",nullptr,idle,[&]{import_options_open=true;});
     item("Save project",nullptr,idle&&bool(save_file),[&]{save_file(d.save().dump(2));});
     item("Restore recovery",nullptr,idle&&bool(restore_recovery),[&]{restore_recovery();});
+    if(ImGui::BeginMenu("Export Scene",idle)){item("GLB...",nullptr,idle&&bool(export_scene_glb),[&]{export_scene_glb();});ImGui::EndMenu();}remember("Menu Export Scene");
     item("Export video...",nullptr,idle&&bool(export_video),[&]{export_video();});
     ImGui::EndMenu();
   }

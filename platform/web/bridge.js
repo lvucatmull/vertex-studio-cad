@@ -50,3 +50,5 @@ window.studioImportModel=()=>{
  }catch(e){error(e.message);}finally{if(pointer)Module._free(pointer);input.value="";}};
  input.click();
 };
+
+window.studioDownloadGlb=(pointer,size)=>{try{studioDownload(new Blob([Module.HEAPU8.slice(pointer,pointer+size)],{type:"model/gltf-binary"}),"shot.glb");window.studioGlbResult={completed:true,bytes:size};return 1;}catch(e){window.studioGlbResult={completed:false,error:e.message};return 0;}};

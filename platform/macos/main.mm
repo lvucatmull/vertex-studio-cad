@@ -1,6 +1,7 @@
 #include "../../native/editor/editor.hpp"
 #include "../../native/editor/theme.hpp"
 #include "../../native/core/export.hpp"
+#include "../../native/core/glb.hpp"
 #include "imgui_internal.h"
 #include "imgui.h"
 #include "imgui_impl_metal.h"
@@ -227,7 +228,21 @@ static void start_export() {
         simulated_position = p;
         simulated_down = down;
       };
-      if(std::getenv("STUDIO_IMPORT_TEST")){
+      if(std::getenv("STUDIO_GLB_TEST")){
+        static int step=0;static studio::Json proof=studio::Json::object(),before;static std::string target;
+        if(step%2==1)simulated_down=false;
+        if(step==0){before=engine.document.save();target=output_directory+"/lamp.glb";setenv("STUDIO_GLB_PATH",target.c_str(),1);mouse(rect("Menu File"),true);}
+        if(step==2)mouse(rect("Menu Export Scene"),true);
+        if(step==4)mouse(rect("Menu GLB..."),true);
+        if(step==6){proof["menuExport"]=std::filesystem::exists(target);proof["unchanged"]=before==engine.document.save();setenv("STUDIO_GLB_PATH","__cancel__",1);mouse(rect("Menu File"),true);}
+        if(step==8)mouse(rect("Menu Export Scene"),true);
+        if(step==10)mouse(rect("Menu GLB..."),true);
+        if(step==12){proof["cancel"]=editor->status=="GLB export canceled"&&before==engine.document.save();setenv("STUDIO_GLB_PATH","/nonexistent-studio-glb-dir/file.glb",1);mouse(rect("Menu File"),true);}
+        if(step==14)mouse(rect("Menu Export Scene"),true);
+        if(step==16)mouse(rect("Menu GLB..."),true);
+        if(step==18){proof["saveError"]=editor->status.find("GLB export failed:")==0&&before==engine.document.save();write_text(output_directory+"/glb-native-proof.json",proof.dump(2));[NSApp terminate:nil];}
+        step++;hold=0;
+      }else if(std::getenv("STUDIO_IMPORT_TEST")){
         static int step=0;static studio::Json proof=studio::Json::object(),before,imported,moved;
         static size_t vertices=0;static int imported_joint_index=0;static ImVec2 start{},axis{};
         if(step%2==1)simulated_down=false;
@@ -1023,6 +1038,18 @@ int main(int argc, char **argv) {
       }catch(const std::exception &e){editor->status=e.what();}
     };
     editor->export_video = []() { dispatch_async(dispatch_get_main_queue(),^{start_export();}); };
+    editor->export_scene_glb=[](){dispatch_async(dispatch_get_main_queue(),^{
+      std::string temporary;
+      try{
+        std::string path;
+        if(self_test&&std::getenv("STUDIO_GLB_PATH")){path=std::getenv("STUDIO_GLB_PATH");if(path=="__cancel__"){editor->status="GLB export canceled";return;}}
+        else{NSSavePanel *panel=[NSSavePanel savePanel];panel.nameFieldStringValue=@"shot.glb";panel.allowedContentTypes=@[[UTType typeWithFilenameExtension:@"glb"]];if([panel runModal]!=NSModalResponseOK){editor->status="GLB export canceled";return;}path=panel.URL.path.UTF8String;}
+        auto &a=editor->asset;a.pose(engine.document);auto bytes=studio::export_glb(engine.document,{a.rest,a.normals,a.indices,a.owners,a.weights,a.colors});
+        temporary=path+".partial-"+std::string(NSUUID.UUID.UUIDString.UTF8String);
+        std::ofstream file(temporary,std::ios::binary);file.exceptions(std::ios::failbit|std::ios::badbit);file.write(reinterpret_cast<const char*>(bytes.data()),bytes.size());file.close();std::filesystem::rename(temporary,path);
+        editor->status="Exported scene GLB: "+path;
+      }catch(const std::exception&e){if(!temporary.empty()){std::error_code ignored;std::filesystem::remove(temporary,ignored);}editor->status=std::string("GLB export failed: ")+e.what();}
+    });};
     NSMenu *menu = [NSMenu new];
     NSMenuItem *item = [NSMenuItem new];
     [menu addItem:item];
