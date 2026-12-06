@@ -25,6 +25,8 @@ struct Joint {
     float lockValue=0, minimum=-180, maximum=180;
   };
   std::array<LocalRule,6> localRules{};
+  bool custom_inverse_bind=false;
+  Matrix inverse_bind=identity();
 };
 inline float evaluate(const Channel &ch, float frame) {
   const auto &k = ch.keys;

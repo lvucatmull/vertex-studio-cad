@@ -27,11 +27,12 @@ bool Editor::command(const Json &c) {
 bool Editor::import_glb(const std::vector<unsigned char>&bytes,const std::string &name){
  try{
   if(!edit_available())throw std::runtime_error("Finish the current edit or export before importing");
-  auto mesh=parse_static_glb(bytes,name);
+  auto mesh=parse_static_glb(bytes,name,engine.document.fps,matte_conversion);
   if(import_namespace[0])mesh["name"]=std::string(import_namespace)+":"+mesh.at("name").get<std::string>();
+  int imported_root=int(engine.document.joints.size());
   if(!command({{"op","importModel"},{"mesh",mesh}})){import_notice=status;return false;}
-  if(select_imported){engine.selected=int(engine.document.joints.size())-1;selected_camera=-1;outliner_filter[0]=0;}
-  import_notice.clear();status="Imported "+engine.document.joints.back().name+" (embedded static GLB)";return true;
+  if(select_imported){engine.selected=imported_root;selected_camera=-1;outliner_filter[0]=0;}
+  import_notice=mesh.value("materialConversion",std::string());status="Imported "+engine.document.joints[imported_root].name+(mesh.contains("rig")?" (embedded rig/clip GLB)":" (embedded static GLB)");return true;
  }catch(const std::exception&e){status=e.what();import_notice=status;return false;}
 }
 void Editor::new_shot(const std::string &model) {

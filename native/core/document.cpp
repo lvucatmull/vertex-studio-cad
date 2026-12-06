@@ -58,10 +58,10 @@ void Document::evaluate_scene() {
     Matrix local = multiply(j.bind, trs(values));
     world[i] = j.parent < 0 ? local : multiply(world.at(j.parent), local);
     rest[i] = j.parent < 0 ? j.bind : multiply(rest.at(j.parent), j.bind);
-    skin[i] = multiply(world[i], inverse(rest[i]));
+    skin[i] = multiply(world[i], j.custom_inverse_bind ? j.inverse_bind : inverse(rest[i]));
   }
   evaluate_controls();
-  for(size_t i=0;i<joints.size();++i) skin[i]=multiply(world[i],inverse(rest[i]));
+  for(size_t i=0;i<joints.size();++i) skin[i]=multiply(world[i],joints[i].custom_inverse_bind ? joints[i].inverse_bind : inverse(rest[i]));
 }
 bool Document::valid_mode(const std::string &m) {
   return m == "linear" || m == "smooth" || m == "step" || m == "cubic";

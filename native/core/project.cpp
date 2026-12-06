@@ -64,7 +64,7 @@ void Document::load(const Json &data) {
     offsets[id]=delta;
   }
   auto copy = base_joints;
-  for(auto &m:nextImports)copy.push_back(imported_joint(m));
+  for(auto &m:nextImports){auto js=imported_joints(m,int(copy.size()));copy.insert(copy.end(),js.begin(),js.end());}
   const auto &ns = data.at("joints");
   if (ns.size() != copy.size())
     throw std::runtime_error("Joint count mismatch");

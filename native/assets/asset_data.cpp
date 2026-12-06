@@ -109,9 +109,9 @@ void AssetData::pose(const Document &d) {
   if(applied_imports!=d.imports){
     rest.resize(base_vertices*3);normals.resize(base_vertices*3);owners.resize(base_vertices);weights.resize(base_vertices);uv.resize(base_vertices);indices.resize(base_indices);joints.resize(base_joint_count);colors.resize(base_vertices);import_ranges=Json::array();
     for(auto &m:d.imports){
-      int owner=int(joints.size());joints.push_back(imported_joint(m));unsigned base=rest.size()/3;size_t first=indices.size()/3;
+      int owner=int(joints.size());auto js=imported_joints(m,owner);joints.insert(joints.end(),js.begin(),js.end());unsigned base=rest.size()/3;size_t first=indices.size()/3;
       auto p=m.at("positions").get<std::vector<float>>(),n=m.at("normals").get<std::vector<float>>();rest.insert(rest.end(),p.begin(),p.end());normals.insert(normals.end(),n.begin(),n.end());
-      for(size_t i=0;i<p.size()/3;i++){owners.push_back({owner,-1,-1,-1});weights.push_back({1,0,0,0});uv.push_back({0,0});colors.push_back({1,1,1});}
+      for(size_t i=0;i<p.size()/3;i++){if(m.contains("rig")){auto ids=m.at("owners")[i].get<std::array<int,4>>();for(auto &id:ids)if(id>=0)id+=owner;owners.push_back(ids);weights.push_back(m.at("weights")[i].get<std::array<float,4>>());}else{owners.push_back({owner,-1,-1,-1});weights.push_back({1,0,0,0});}uv.push_back({0,0});colors.push_back({1,1,1});}
       auto ix=m.at("indices").get<std::vector<unsigned>>();auto cs=m.at("colors").get<std::vector<float>>();
       for(size_t i=0;i<ix.size();i+=3){std::array<float,3> color{cs[i],cs[i+1],cs[i+2]};for(size_t k=0;k<3;k++){indices.push_back(base+ix[i+k]);colors[base+ix[i+k]]=color;}if(!import_ranges.empty()&&import_ranges.back()["color"]==Json(color)&&import_ranges.back()["lastTriangle"].get<size_t>()+1==first+i/3)import_ranges.back()["lastTriangle"]=first+i/3;else import_ranges.push_back({{"firstTriangle",first+i/3},{"lastTriangle",first+i/3},{"color",color}});}
     }

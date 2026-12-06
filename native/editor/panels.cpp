@@ -55,13 +55,14 @@ void Editor::draw(float dt) {
     ImGui::TextUnformatted("Add GLB to the current shot");
     ImGui::InputText("Name prefix",import_namespace,sizeof(import_namespace));
     ImGui::Checkbox("Select imported model",&select_imported);
-    ImGui::TextWrapped("Embedded static triangles and matte base colors (metallic 0, roughness 1). Node transforms are baked. Name conflicts get a numeric suffix. Current shot keys, range and cameras are preserved.");
-    ImGui::TextWrapped("Source rigs, animations, cameras/lights, morphs, vertex colors and texture maps are not supported yet.");
+    ImGui::Checkbox("Convert PBR factors to matte",&matte_conversion);
+    ImGui::TextWrapped("Embedded triangles, skin joints/weights/inverse binds and one source TRS clip. Clips are sampled at shot FPS from frame 1; extend the shot first if needed. Existing keys, range and cameras stay intact.");
+    ImGui::TextWrapped("Matte base colors only. Cameras/lights, morphs, vertex colors, textures, retargeting and multiple clips are not supported. Maximum 256 nodes and four influences per vertex.");
     if(ImGui::Button("Choose GLB...")&&import_model_file)import_model_file();remember("Choose GLB");ImGui::End();
   }
   if(!import_notice.empty()){
     ImGui::SetNextWindowSize({std::min(440.f,w-40),0});ImGui::SetNextWindowPos({w*.5f,h*.45f},ImGuiCond_Appearing,{.5f,.5f});bool open=true;
-    ImGui::Begin("Model import",&open,ImGuiWindowFlags_AlwaysAutoResize);ImGui::TextWrapped("%s",import_notice.c_str());ImGui::TextDisabled("The current shot has been kept.");
+    ImGui::Begin("Model import",&open,ImGuiWindowFlags_AlwaysAutoResize);ImGui::TextWrapped("%s",import_notice.c_str());ImGui::TextDisabled("Import failures preserve the current shot.");
     if(ImGui::Button("Dismiss")||ImGui::IsKeyPressed(ImGuiKey_Escape))open=false;
     ImGui::End();if(!open)import_notice.clear();
   }

@@ -3,6 +3,8 @@
 #include <fstream>
 #include <cassert>
 #include <iostream>
+#include <filesystem>
+#include "../core/glb.hpp"
 using namespace studio;
 std::vector<unsigned char> bytes(const std::string &file){std::ifstream f(file,std::ios::binary);return {std::istreambuf_iterator<char>(f),{}};}
 int main(){
@@ -17,5 +19,27 @@ int main(){
  ViewCamera camera({0,0,3},{0,2.95f,1},0,0,64,64);RayOptions options{64,64,1,1,false};
  auto packet=ray_packet(camera,asset.positions,asset.posed_normals,asset.indices,settings,d.lights,0,options,asset.uv);assert(packet.faces.size()==asset.indices.size()/3*32);
  auto image=raytrace(camera,asset.positions,asset.posed_normals,asset.indices,settings,d.lights,0,options,asset.uv);int red=0;for(size_t i=0;i<image.rgba.size();i+=4)if(image.rgba[i]>50&&image.rgba[i]>image.rgba[i+1]*2&&image.rgba[i]>image.rgba[i+2]*2)red++;assert(red>100);
+
+ // External rig import: preserve existing shot, all transforms, weights and IBM.
+ auto human=parse_static_glb(bytes(std::string(STUDIO_IMPORT_ASSETS)+"/portfolio-human-rigged.glb"),"human.glb",24,true);assert(human.contains("rig"));
+ auto character=parse_static_glb(bytes(fixtures+"/weighted-character.glb"),"weighted-character.glb",24);
+ for(auto variant:{"step","cubic","rotation"}){
+  std::string kind=variant;auto source=parse_static_glb(bytes(fixtures+"/weighted-"+kind+".glb"),kind+".glb",24);Engine e;e.document.initialize({Joint{"Empty"}});AssetData a;a.joints=e.document.joints;a.base_joint_count=1;e.command({{"op","importModel"},{"mesh",source}});
+  for(int f=1;f<=25;f++){e.command({{"op","seek"},{"frame",f}});a.pose(e.document);float u=float(f-1)/24;if(kind=="rotation"){assert(std::abs(a.positions[6]-(1+std::cos(u*1.5707963268f)))<2e-5);assert(std::abs(a.positions[7]-(1+std::sin(u*1.5707963268f)))<2e-5);}else {float v=kind=="step"?(f==25?1:0):u*u*(3-2*u);assert(std::abs(a.positions[7]-1-v)<1e-5);}}
+ }
+ auto stable=d.save();int offset=d.joints.size();engine.command({{"op","importModel"},{"mesh",character}});asset.pose(d);
+ assert(d.joints.size()==size_t(offset+5));assert(d.end==stable["end"]&&d.fps==stable["fps"]);size_t first=asset.owners.size()-3;
+ for(int f=1;f<=25;f++){engine.command({{"op","seek"},{"frame",f}});asset.pose(d);float u=float(f-1)/24;
+  for(int v=0;v<3;v++){assert(std::abs(asset.positions[(first+v)*3]-(v==1?3:2))<1e-5);float expected=(v==2?1:0)+u*(v==0?0:v==1?.5f:1);assert(std::abs(asset.positions[(first+v)*3+1]-expected)<1e-5);}
+ }
+ auto saved=d.save();assert(saved["imports"].back()["sourceClip"]=="Reach");d.load(saved);asset.pose(d);assert(std::abs(asset.positions[(first+2)*3+1]-2)<1e-5);
+ // Editing imported channels survives save/reopen and re-export.
+ engine.command({{"op","value"},{"joint",offset+3},{"channel",0},{"frame",25},{"value",.25}});d.load(d.save());asset.pose(d);
+ assert(std::abs(asset.positions[(first+2)*3]-2.25f)<1e-5);
+ auto out=export_glb(d,{asset.rest,asset.normals,asset.indices,asset.owners,asset.weights,asset.colors});assert(out.size()>100);
+ if(const char *dir=std::getenv("STUDIO_LAUNCH_PROOF")){std::filesystem::create_directories(dir);std::ofstream file(std::string(dir)+"/weighted-roundtrip.glb",std::ios::binary);file.write(reinterpret_cast<const char*>(out.data()),out.size());std::ofstream project(std::string(dir)+"/weighted.animation.json");project<<d.save().dump(2);
+ Engine isolated;isolated.document.initialize({Joint{"Empty"}});AssetData meshAsset;meshAsset.joints=isolated.document.joints;meshAsset.base_joint_count=1;isolated.command({{"op","importModel"},{"mesh",character}});meshAsset.pose(isolated.document);auto pure=export_glb(isolated.document,{meshAsset.rest,meshAsset.normals,meshAsset.indices,meshAsset.owners,meshAsset.weights,meshAsset.colors});std::ofstream pureFile(std::string(dir)+"/weighted-isolated.glb",std::ios::binary);pureFile.write(reinterpret_cast<const char*>(pure.data()),pure.size());}
+ engine.command({{"op","undo"}});engine.command({{"op","undo"}});assert(d.imports.size()==stable.value("imports",Json::array()).size());engine.command({{"op","redo"}});asset.pose(d);assert(d.joints.size()==size_t(offset+5));
+ auto beforeBad=d.save();auto bad=character;bad["weights"][0][0]=-1;try{engine.command({{"op","importModel"},{"mesh",bad}});assert(false);}catch(const std::exception&){}assert(d.save()==beforeBad);
  std::cout<<"PASS actual GLB parse, static node transform/material, embedded geometry, rigid selection transform and structural undo/redo\n";
 }
