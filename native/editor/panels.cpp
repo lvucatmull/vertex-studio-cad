@@ -65,9 +65,25 @@ void Editor::draw(float dt) {
     ImGui::InputText("Name prefix",import_namespace,sizeof(import_namespace));
     ImGui::Checkbox("Select imported model",&select_imported);
     ImGui::Checkbox("Convert PBR factors to matte",&matte_conversion);
-    ImGui::TextWrapped("Embedded triangles, skin joints/weights/inverse binds and one source TRS clip. Clips are sampled at shot FPS from frame 1; extend the shot first if needed. Existing keys, range and cameras stay intact.");
-    ImGui::TextWrapped("Matte base colors only. Cameras/lights, morphs, vertex colors, textures, retargeting and multiple clips are not supported. Maximum 256 nodes and four influences per vertex.");
+    ImGui::TextWrapped("Embedded triangles, skin joints/weights/inverse binds and a selected source TRS clip. Clips are sampled at shot FPS from frame 1; extend the shot first if needed. Existing keys, range and cameras stay intact.");
+    ImGui::TextWrapped("Matte base colors only. Cameras/lights, morphs, vertex colors, textures, retargeting are not supported. Maximum 256 nodes and four influences per vertex.");
     if(ImGui::Button("Choose GLB...")&&import_model_file)import_model_file();remember("Choose GLB");ImGui::End();
+  }
+  if(!import_clips.empty()){
+    ImGui::OpenPopup("Choose source clip");
+    ImGui::SetNextWindowSize({460,0},ImGuiCond_Appearing);
+    if(ImGui::BeginPopupModal("Choose source clip",nullptr,ImGuiWindowFlags_AlwaysAutoResize)){
+      ImGui::TextWrapped("Select one animation. Only its channels are added to the current shot, sampled at shot FPS from frame 1.");
+      ImGui::BeginChild("Source clips",{440,std::min(8.f,float(import_clips.size()))*(ImGui::GetTextLineHeight()+ImGui::GetStyle().ItemSpacing.y)+8},ImGuiChildFlags_Borders);
+      for(const auto &clip:import_clips){int index=clip.at("index");auto name=clip.at("name").get<std::string>();char duration[64];std::snprintf(duration,sizeof(duration),"  (%.3f s)",clip.at("duration").get<float>());
+        ImGui::PushID(index);auto label=std::to_string(index+1)+". "+(name.empty()?"(unnamed)":name)+duration;
+        if(ImGui::Selectable("##clip",import_clip_index==index,0,{430,ImGui::GetTextLineHeight()}))import_clip_index=index;remember(("Import clip "+std::to_string(index)).c_str());ImGui::SameLine(8);ImGui::TextUnformatted(label.c_str());ImGui::PopID();
+      }
+      ImGui::EndChild();
+      if(ImGui::Button("Import selected clip")){if(commit_import_clip(import_clip_index))ImGui::CloseCurrentPopup();}remember("Import selected clip");ImGui::SameLine();
+      if(ImGui::Button("Cancel")||ImGui::IsKeyPressed(ImGuiKey_Escape)){cancel_import_clip();ImGui::CloseCurrentPopup();}remember("Cancel clip import");
+      ImGui::EndPopup();
+    }
   }
   if(!import_notice.empty()){
     ImGui::SetNextWindowSize({std::min(440.f,w-40),0});ImGui::SetNextWindowPos({w*.5f,h*.45f},ImGuiCond_Appearing,{.5f,.5f});bool open=true;

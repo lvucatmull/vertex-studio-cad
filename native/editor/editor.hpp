@@ -19,6 +19,12 @@ public:
   bool import_options_open=false,select_imported=true,matte_conversion=false;
   char import_namespace[48]{};
   std::string import_notice;
+  std::vector<unsigned char> pending_import;
+  std::string pending_import_name;
+  Json import_clips=Json::array();
+  int import_clip_index=0;
+  bool commit_import_clip(int index);
+  void cancel_import_clip();
   bool import_glb(const std::vector<unsigned char>&bytes,const std::string &name);
   bool &playing;
   float tween_weight=50;

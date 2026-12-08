@@ -27,16 +27,28 @@ bool Editor::command(const Json &c) {
 bool Editor::import_glb(const std::vector<unsigned char>&bytes,const std::string &name){
  try{
   if(!edit_available())throw std::runtime_error("Finish the current edit or export before importing");
-  auto mesh=parse_static_glb(bytes,name,engine.document.fps,matte_conversion);
+  if(!engine.document.draft.empty())throw std::runtime_error("Record or revert unrecorded channels before importing");
+  auto clips=inspect_glb_clips(bytes);
+  if(clips.size()>1){pending_import=bytes;pending_import_name=name;import_clips=clips;import_clip_index=0;status="Choose source clip";return true;}
+  pending_import=bytes;pending_import_name=name;return commit_import_clip(-1);
+ }catch(const std::exception&e){status=e.what();import_notice=status;return false;}
+}
+void Editor::cancel_import_clip(){pending_import.clear();pending_import_name.clear();import_clips=Json::array();status="Import canceled";}
+bool Editor::commit_import_clip(int index){
+ try{
+  if(!edit_available())throw std::runtime_error("Finish the current edit or export before importing");
+  if(!engine.document.draft.empty())throw std::runtime_error("Record or revert unrecorded channels before importing");
+  auto mesh=parse_static_glb(pending_import,pending_import_name,engine.document.fps,matte_conversion,index);
   if(import_namespace[0])mesh["name"]=std::string(import_namespace)+":"+mesh.at("name").get<std::string>();
   int imported_root=int(engine.document.joints.size());
   if(!command({{"op","importModel"},{"mesh",mesh}})){import_notice=status;return false;}
   if(select_imported){engine.selected=imported_root;selected_camera=-1;outliner_filter[0]=0;}
+  pending_import.clear();pending_import_name.clear();import_clips=Json::array();
   import_notice=mesh.value("materialConversion",std::string());status="Imported "+engine.document.joints[imported_root].name+(mesh.contains("rig")?" (embedded rig/clip GLB)":" (embedded static GLB)");return true;
  }catch(const std::exception&e){status=e.what();import_notice=status;return false;}
 }
 void Editor::new_shot(const std::string &model) {
-  import_notice.clear();
+  cancel_import_clip();import_notice.clear();
   selected_camera=view_camera=-1;camera_open=false;
   AssetData next;
   next.load(assets + "/" + model + ".glb");
@@ -75,7 +87,7 @@ void Editor::load_project(const Json &data) {
   doc.load(data);
   next.pose(doc);
   engine.document = std::move(doc);
-  import_notice.clear();
+  cancel_import_clip();import_notice.clear();
   vertex_selected=0;
   engine.selected = 0;
   engine.drag_base.reset();
@@ -118,7 +130,7 @@ Json Editor::state() const {
   s["viewportProjection"]=viewport_projection;
   s["framing"]=framing();s["rendering"]=engine.document.rendering;
   s["selectedCamera"]=selected_camera;s["viewCamera"]=view_camera;s["resolutionGate"]=resolution_gate;
-  s["widgets"] = widgets;
+  s["widgets"] = widgets;s["importClips"]=import_clips;s["importClipIndex"]=import_clip_index;
   s["axisSpace"]=axis_space; s["moveSnap"]=move_snap;s["rotateSnap"]=rotate_snap;s["selectedChannels"]=selected_channels;
   s["keySelection"] = dope_selection;
   s["compareCurves"] = compare_curves;

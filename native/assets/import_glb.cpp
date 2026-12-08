@@ -33,14 +33,28 @@ Matrix quaternion_trs(std::array<float,3> t,std::array<float,4> q,std::array<flo
  float x=q[0],y=q[1],z=q[2],w=q[3];Matrix m={1-2*(y*y+z*z),2*(x*y+z*w),2*(x*z-y*w),0,2*(x*y-z*w),1-2*(x*x+z*z),2*(y*z+x*w),0,2*(x*z+y*w),2*(y*z-x*w),1-2*(x*x+y*y),0,t[0],t[1],t[2],1};for(int c=0;c<3;c++)for(int r=0;r<3;r++)m[c*4+r]*=s[c];return m;
 }
 }
-Json parse_static_glb(const std::vector<unsigned char> &bytes,const std::string &name,int fps,bool matte_conversion){
+Json inspect_glb_clips(const std::vector<unsigned char>&bytes){
+ if(bytes.empty()||bytes.size()>8*1024*1024)throw std::runtime_error("Choose a GLB file up to 8 MB");
+ cgltf_options options{};cgltf_data *raw=nullptr;
+ if(cgltf_parse(&options,bytes.data(),bytes.size(),&raw)!=cgltf_result_success)throw std::runtime_error("Invalid GLB file");
+ struct Guard{cgltf_data *p;~Guard(){cgltf_free(p);}}guard{raw};
+ if(raw->file_type!=cgltf_file_type_glb||raw->buffers_count!=1||raw->buffers[0].uri||raw->extensions_used_count)throw std::runtime_error("Only self-contained GLB 2.0 buffers without extensions are supported");
+ if(cgltf_load_buffers(&options,raw,nullptr)!=cgltf_result_success||cgltf_validate(raw)!=cgltf_result_success)throw std::runtime_error("Invalid GLB buffers or accessors");
+ Json clips=Json::array();for(size_t i=0;i<raw->animations_count;i++){
+  auto &a=raw->animations[i];float duration=0;
+  for(size_t c=0;c<a.channels_count;c++){auto *input=a.channels[c].sampler->input;float prior=-1;for(size_t k=0;k<input->count;k++){float t;if(!cgltf_accessor_read_float(input,k,&t,1)||!std::isfinite(t)||t<0||t<=prior)throw std::runtime_error("Invalid animation times");prior=t;duration=std::max(duration,t);}}
+  clips.push_back({{"index",i},{"name",a.name?a.name:""},{"duration",duration}});
+ }return clips;
+}
+Json parse_static_glb(const std::vector<unsigned char> &bytes,const std::string &name,int fps,bool matte_conversion,int clip_index){
  if(bytes.empty()||bytes.size()>8*1024*1024)throw std::runtime_error("Choose a GLB file up to 8 MB");
  cgltf_options options{};cgltf_data *raw=nullptr;
  if(cgltf_parse(&options,bytes.data(),bytes.size(),&raw)!=cgltf_result_success)throw std::runtime_error("Invalid GLB file");
  struct Guard{cgltf_data *p;~Guard(){cgltf_free(p);}}guard{raw};
  if(raw->file_type!=cgltf_file_type_glb||raw->buffers_count!=1||raw->buffers[0].uri||raw->extensions_used_count)throw std::runtime_error("Only self-contained GLB 2.0 buffers without extensions are supported");
  if(fps<1||fps>60)throw std::runtime_error("Invalid import FPS");
- if(raw->animations_count>1)throw std::runtime_error("Export one animation clip per GLB before importing");
+ if(raw->animations_count>1&&clip_index<0)throw std::runtime_error("Choose a source animation clip");
+ if(clip_index>=int(raw->animations_count)||clip_index < -1)throw std::runtime_error("Invalid source clip index");
  if(raw->skins_count){bool used=false;for(size_t i=0;i<raw->nodes_count;i++)used|=raw->nodes[i].skin!=nullptr;if(!used)throw std::runtime_error("GLB skin is not attached to a mesh node");}
  if(raw->cameras_count||raw->lights_count)throw std::runtime_error("Import mesh-only GLB files; source cameras and lights are not supported");
  if(cgltf_load_buffers(&options,raw,nullptr)!=cgltf_result_success||cgltf_validate(raw)!=cgltf_result_success)throw std::runtime_error("Invalid GLB buffers or accessors");
@@ -88,7 +102,7 @@ Json parse_static_glb(const std::vector<unsigned char> &bytes,const std::string 
   }
  }
  if(raw->animations_count){
-  auto &animation=raw->animations[0];float duration=0;
+  auto &animation=raw->animations[clip_index<0?0:clip_index];float duration=0;
   for(size_t c=0;c<animation.channels_count;c++){auto &ch=animation.channels[c];node_index(ch.target_node);if(ch.target_path!=cgltf_animation_path_type_translation&&ch.target_path!=cgltf_animation_path_type_rotation&&ch.target_path!=cgltf_animation_path_type_scale)throw std::runtime_error("Only TRS animation is supported");if(ch.target_node->has_matrix)throw std::runtime_error("Animated matrix nodes must be exported as TRS");auto &sam=*ch.sampler;float prior=-1;for(size_t k=0;k<sam.input->count;k++){float t;if(!cgltf_accessor_read_float(sam.input,k,&t,1)||!std::isfinite(t)||t<0||t<=prior)throw std::runtime_error("Invalid animation times");prior=t;duration=std::max(duration,t);}}
   int frames=int(std::ceil(duration*fps))+1;if(frames>2400)throw std::runtime_error("Animation exceeds 2400 frames");
   Document stub;auto js=imported_joints(result,0);stub.initialize(js);auto saved=stub.save()["joints"];Json channels=Json::array();for(auto &j:saved)channels.push_back(j["channels"]);
@@ -102,7 +116,7 @@ Json parse_static_glb(const std::vector<unsigned char> &bytes,const std::string 
     for(int c=0;c<9;c++){if(f>1&&c>=3&&c<6){while(values[c]-previous[c]>180)values[c]-=360;while(values[c]-previous[c]<-180)values[c]+=360;}channels[ni+1][c]["keys"].push_back({{"frame",f},{"value",values[c]},{"mode","linear"}});}previous=values;
    }
   }
-  result["animationChannels"]=channels;result["animationEnd"]=frames;result["sourceClip"]=animation.name?animation.name:"Animation";result["sampleFps"]=fps;
+  result["animationChannels"]=channels;result["animationEnd"]=frames;result["sourceClip"]=animation.name?animation.name:"Animation";result["sampleFps"]=fps;result["sourceClipIndex"]=clip_index<0?0:clip_index;
  }
  std::array<float,3> lo{1e9,1e9,1e9},hi{-1e9,-1e9,-1e9};for(size_t i=0;i<result["positions"].size();i++){float v=result["positions"][i];lo[i%3]=std::min(lo[i%3],v);hi[i%3]=std::max(hi[i%3],v);}std::array<float,3> pivot;for(int a=0;a<3;a++)pivot[a]=(lo[a]+hi[a])*.5f;result["pivot"]=pivot;
  validate_imports(Json::array({result}),{});return result;

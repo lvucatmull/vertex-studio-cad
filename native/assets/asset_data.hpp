@@ -18,5 +18,6 @@ struct AssetData {
   void pose(const Document &d);
   Json probes() const;
 };
-Json parse_static_glb(const std::vector<unsigned char> &bytes,const std::string &name,int fps=24,bool matte_conversion=false);
+Json parse_static_glb(const std::vector<unsigned char> &bytes,const std::string &name,int fps=24,bool matte_conversion=false,int clip_index=-1);
+Json inspect_glb_clips(const std::vector<unsigned char>&bytes);
 } // namespace studio
