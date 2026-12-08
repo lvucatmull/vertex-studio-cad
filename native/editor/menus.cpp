@@ -1,85 +1,60 @@
 #include "editor.hpp"
 namespace studio {
+std::vector<Editor::MenuCommand> Editor::menu_commands(){
+  auto &d=engine.document; bool idle=edit_available();
+  std::vector<MenuCommand> result;
+  auto add=[&](const char*m,const char*l,const char*k,bool enabled,auto action,bool selected=false){result.push_back({m,l,k,enabled,selected,action});};
+  add("File","New shot","n",idle,[this]{new_shot(model_choice==2?"lamp-stage-rigged":model_choice?"portfolio-human-rigged":"industrial-robot-arm-rigged");});
+  add("File","Open project...","o",idle&&bool(open_file),[this]{open_file();});
+  add("File","Import...","i",idle&&bool(import_model_file),[this]{import_model_file();});
+  add("File","Import Options...","",idle,[this]{import_options_open=true;});
+  add("File","Save project","s",idle&&bool(save_file),[this]{save_file(engine.document.save().dump(2));});
+  add("File","Restore recovery","",idle&&bool(restore_recovery),[this]{restore_recovery();});
+  add("File/Export Scene","GLB...","",idle&&bool(export_scene_glb),[this]{export_scene_glb();});
+  add("File","Export video...","",idle&&bool(export_video),[this]{export_video();});
+  add("Create/Cameras","Camera","",idle,[this]{command({{"op","createCamera"}});selected_camera=int(engine.document.cameras.size())-1;camera_open=true;});
+  add("Create","Lamp stage shot","",idle,[this]{lamp();});
+  add("Panels","Look Through Selected","",selected_camera>=0&&selected_camera<int(d.cameras.size()),[this]{view_camera=selected_camera;});
+  add("Panels","Perspective editor","",true,[this]{view_camera=-1;},view_camera==-1);
+  add("Panels","Camera Attributes","",selected_camera>=0,[this]{camera_open=true;});
+  add("Panels","Resolution Gate 16:9","",true,[this]{resolution_gate=!resolution_gate;},resolution_gate);
+  add("Edit","Undo","z",idle&&!d.past.empty(),[this]{command({{"op","undo"}});});
+  add("Edit","Redo","Z",idle&&!d.future.empty(),[this]{command({{"op","redo"}});});
+  const char* names[]={"Select","Move","Rotate","Scale"};const char* keys[]={"q","w","e","r"};
+  for(int t=0;t<4;t++)add("Edit",names[t],keys[t],idle,[this,t]{set_tool(t-1);},t==0?select_only:!select_only&&tool==t-1);
+  add("Modeling","Modeling Toolkit","",true,[this]{modeling_open=true;});
+  add("Rigging","Rig / Constraints / Layers","",true,[this]{controls_open=true;});
+  add("Rigging","Show rig","",true,[this]{show_rig=!show_rig;},show_rig);
+  add("Animation",playing?"Pause":"Play"," ",idle,[this]{playing=!playing;},playing);
+  add("Animation","Set pose key","",idle,[this]{command({{"op","poseKey"}});});
+  add("Animation","Shot Review","",true,[this]{review_open=true;});
+  add("Animation","Graph Editor","",true,[this]{panel_visible[4]=true;graph=true;});
+  add("Examples","Wave example","",idle,[this]{wave();});
+  add("Rendering","Render Settings","",true,[this]{render_open=true;});
+  add("Rendering","Texture Assets","",true,[this]{textures_open=true;});
+  add("Rendering","Lights","",true,[this]{lights_open=true;});
+  const char* panels[]={"Tool Box","Outliner","Channel Box","Tool Settings","Timeline"};
+  for(int n=0;n<5;n++)add("Window",panels[n],"",true,[this,n]{panel_visible[n]=!panel_visible[n];},panel_visible[n]);
+  for(auto pair:std::vector<std::pair<const char*,bool*>>{{"Modeling Toolkit",&modeling_open},{"Rig / Layers",&controls_open},{"Render Settings",&render_open},{"Texture Assets",&textures_open},{"Lights",&lights_open}}){auto flag=pair.second;add("Window",pair.first,"",true,[flag]{*flag=!*flag;},*flag);}
+  add("Window","Restore workspace","",true,[this]{if(engine.drag_base)command({{"op","cancelDrag"}});vertex_editing=false;panel_visible.fill(true);modeling_open=controls_open=render_open=textures_open=lights_open=false;graph=false;});
+  for(auto &c:result)c.enabled=c.enabled&&!input_locked;
+  return result;
+}
 void Editor::menu_bar(){
-  auto &d=engine.document;
-  auto item=[&](const char* label,const char* shortcut,bool enabled,auto action){
-    if(ImGui::MenuItem(label,shortcut,false,enabled))action();
-    remember((std::string("Menu ")+label).c_str());
-  };
-  if(!ImGui::BeginMainMenuBar())return;
-  auto menu=[&](const char* name){bool open=ImGui::BeginMenu(name);remember((std::string("Menu ")+name).c_str());return open;};
-  bool idle=edit_available();
-  if(menu("File")){
-    item("New shot",nullptr,idle,[&]{new_shot(model_choice==2?"lamp-stage-rigged":model_choice?"portfolio-human-rigged":"industrial-robot-arm-rigged");});
-    item("Open project...",nullptr,idle&&bool(open_file),[&]{open_file();});
-    item("Import...",nullptr,idle&&bool(import_model_file),[&]{import_model_file();});
-    item("Import Options...",nullptr,idle,[&]{import_options_open=true;});
-    item("Save project",nullptr,idle&&bool(save_file),[&]{save_file(d.save().dump(2));});
-    item("Restore recovery",nullptr,idle&&bool(restore_recovery),[&]{restore_recovery();});
-    if(ImGui::BeginMenu("Export Scene",idle)){item("GLB...",nullptr,idle&&bool(export_scene_glb),[&]{export_scene_glb();});ImGui::EndMenu();}remember("Menu Export Scene");
-    item("Export video...",nullptr,idle&&bool(export_video),[&]{export_video();});
-    ImGui::EndMenu();
-  }
-  if(menu("Create")){
-    if(ImGui::BeginMenu("Cameras")){
-      item("Camera",nullptr,idle,[&]{command({{"op","createCamera"}});selected_camera=int(d.cameras.size())-1;camera_open=true;});ImGui::EndMenu();
-    }remember("Menu Cameras");
-    item("Lamp stage shot",nullptr,idle,[&]{lamp();});
-    ImGui::EndMenu();
-  }
-  if(menu("Panels")){
-    item("Look Through Selected",nullptr,selected_camera>=0&&selected_camera<int(d.cameras.size()),[&]{view_camera=selected_camera;});
-    item("Perspective editor",nullptr,true,[&]{view_camera=-1;});
-    item("Camera Attributes",nullptr,selected_camera>=0,[&]{camera_open=true;});
-    ImGui::MenuItem("Resolution Gate 16:9",nullptr,&resolution_gate);remember("Menu Resolution Gate 16:9");
-    ImGui::EndMenu();
-  }
-  if(menu("Edit")){
-    item("Undo","Cmd/Ctrl+Z",idle&&!d.past.empty(),[&]{command({{"op","undo"}});});
-    item("Redo","Cmd/Ctrl+Shift+Z",idle&&!d.future.empty(),[&]{command({{"op","redo"}});});
-    ImGui::Separator();
-    const char* names[]={"Select","Move","Rotate","Scale"};const char* keys[]={"Q","W","E","R"};
-    for(int t=0;t<4;t++)item(names[t],keys[t],idle,[&,t]{set_tool(t-1);});
-    ImGui::EndMenu();
-  }
-  if(menu("Modeling")){
-    item("Modeling Toolkit",nullptr,true,[&]{modeling_open=true;});
-    ImGui::EndMenu();
-  }
-  if(menu("Rigging")){
-    item("Rig / Constraints / Layers",nullptr,true,[&]{controls_open=true;});
-    if(ImGui::MenuItem("Show rig",nullptr,&show_rig)){}remember("Menu Show rig");
-    ImGui::EndMenu();
-  }
-  if(menu("Animation")){
-    item(playing?"Pause":"Play","Space",idle,[&]{playing=!playing;});
-    item("Set pose key",nullptr,idle,[&]{command({{"op","poseKey"}});});
-    item("Shot Review",nullptr,true,[&]{review_open=true;});
-    item("Graph Editor",nullptr,true,[&]{panel_visible[4]=true;graph=true;});
-    ImGui::EndMenu();
-  }
-  if(menu("Examples")){
-    item("Wave example",nullptr,idle,[&]{wave();});
-    ImGui::EndMenu();
-  }
-  if(menu("Rendering")){
-    item("Render Settings",nullptr,true,[&]{render_open=true;});
-    item("Texture Assets",nullptr,true,[&]{textures_open=true;});
-    item("Lights",nullptr,true,[&]{lights_open=true;});
-    ImGui::EndMenu();
-  }
-  if(menu("Window")){
-    const char* names[]={"Tool Box","Outliner","Channel Box","Tool Settings","Timeline"};
-    for(int n=0;n<5;n++){ImGui::MenuItem(names[n],nullptr,&panel_visible[n]);remember((std::string("Menu ")+names[n]).c_str());}
-    ImGui::MenuItem("Modeling Toolkit",nullptr,&modeling_open);remember("Menu Window Modeling Toolkit");
-    ImGui::MenuItem("Rig / Layers",nullptr,&controls_open);
-    ImGui::MenuItem("Render Settings",nullptr,&render_open);
-    ImGui::MenuItem("Texture Assets",nullptr,&textures_open);
-    ImGui::MenuItem("Lights",nullptr,&lights_open);
-    ImGui::Separator();item("Restore workspace",nullptr,true,[&]{if(engine.drag_base)command({{"op","cancelDrag"}});vertex_editing=false;panel_visible.fill(true);modeling_open=controls_open=render_open=textures_open=lights_open=false;graph=false;});
-    ImGui::EndMenu();
-  }
-  ImGui::EndMainMenuBar();
+  if(native_chrome||!ImGui::BeginMainMenuBar())return;
+  auto commands=menu_commands();
+  for(auto name:{"File","Create","Panels","Edit","Modeling","Rigging","Animation","Examples","Rendering","Window"}){
+    bool open=ImGui::BeginMenu(name);remember((std::string("Menu ")+name).c_str());
+    if(open){
+      for(auto &c:commands){
+        auto slash=c.menu.find('/');auto parent=c.menu.substr(0,slash);if(parent!=name)continue;
+        bool nested=slash!=std::string::npos;
+        if(nested&&!ImGui::BeginMenu(c.menu.substr(slash+1).c_str())){remember(("Menu "+c.menu.substr(slash+1)).c_str());continue;}
+        if(ImGui::MenuItem(c.label.c_str(),nullptr,c.selected,c.enabled))c.run();remember(("Menu "+c.label).c_str());
+        if(nested)ImGui::EndMenu();
+      }ImGui::EndMenu();
+    }
+  }ImGui::EndMainMenuBar();
 }
 void Editor::modeling_panel(){
   auto &d=engine.document;

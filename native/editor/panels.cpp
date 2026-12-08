@@ -16,7 +16,7 @@ void Editor::draw(float dt) {
   auto &io = ImGui::GetIO();
   widgets = Json::object();
   if (playing && !dragging) command({{"op", "tick"}, {"delta", dt}});
-  if (!io.WantTextInput && !input_locked) {
+  if (!native_chrome && !io.WantTextInput && !input_locked) {
     if (edit_available() && (io.KeyCtrl || io.KeySuper) && ImGui::IsKeyPressed(ImGuiKey_Z))
       command({{"op", io.KeyShift ? "redo" : "undo"}});
     if (ImGui::IsKeyPressed(ImGuiKey_Space)) playing = !playing;
@@ -25,7 +25,7 @@ void Editor::draw(float dt) {
     if (ImGui::IsKeyPressed(ImGuiKey_E)) set_tool(1);
     if (ImGui::IsKeyPressed(ImGuiKey_R)) set_tool(2);
   }
-  float w = io.DisplaySize.x, h = io.DisplaySize.y, bottom = std::clamp(h*.27f,230.f,290.f), top = 108;
+  float w = io.DisplaySize.x, h = io.DisplaySize.y, bottom = std::clamp(h*.27f,230.f,290.f), top = native_chrome?46:108;
   bool compact=w<1100||h<800;
   float toolbox = w<1100?84:96, left = w<1100?180:208, right = w<1100?250:276;
   if(!panel_visible[0])toolbox=0;if(!panel_visible[1])left=0;if(!panel_visible[2]&&!panel_visible[3])right=0;
@@ -123,8 +123,9 @@ void Editor::toolbox_panel(float top, float height) {
 }
 void Editor::toolbar_panel(float w,float top) {
   auto &d = engine.document;
-  panel("Toolbar", 0, 26, w, top-26);
+  panel("Toolbar", 0, native_chrome?0:26, w, top-(native_chrome?0:26));
   ImGui::BeginDisabled(!edit_available());
+  if(!native_chrome){
   ImGui::TextColored({.85f, .73f, .5f, 1}, "ANIMATION STUDIO");
   ImGui::SameLine();
   ImGui::SetNextItemWidth(145);
@@ -143,6 +144,7 @@ void Editor::toolbar_panel(float w,float top) {
   if (ImGui::Button("Export video") && export_video)
     export_video();
   remember("Export video");
+  }
   ImGui::SetNextItemWidth(std::min(420.f,w*.4f));
   char name[201];
   std::snprintf(name, sizeof(name), "%s", d.name.c_str());

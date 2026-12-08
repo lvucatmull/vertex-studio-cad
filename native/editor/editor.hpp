@@ -51,6 +51,9 @@ public:
   ImTextureRef texture_ref();
   int vertex_selected=0;
   std::array<bool,5> panel_visible{true,true,true,false,true};
+  struct MenuCommand { std::string menu, label, key; bool enabled=true, selected=false; std::function<void()> run; };
+  std::vector<MenuCommand> menu_commands();
+  bool native_chrome=false;
   void menu_bar();
   void modeling_panel();
   bool edit_available() const { return !input_locked && !engine.drag_base && !engine.tween && !dragging && !key_dragging; }

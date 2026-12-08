@@ -16,6 +16,7 @@
 #include <memory>
 static studio::Engine engine;
 static std::unique_ptr<studio::Editor> editor;
+#include "editor_chrome.mm"
 static std::string output_directory, project_path, recovery_path;
 static bool look_through_render_camera = false;
 static bool self_test = false, exporting = false, menu_test_save=false;
@@ -1079,15 +1080,6 @@ int main(int argc, char **argv) {
         editor->status="Exported scene GLB: "+path;
       }catch(const std::exception&e){if(!temporary.empty()){std::error_code ignored;std::filesystem::remove(temporary,ignored);}editor->status=std::string("GLB export failed: ")+e.what();}
     });};
-    NSMenu *menu = [NSMenu new];
-    NSMenuItem *item = [NSMenuItem new];
-    [menu addItem:item];
-    NSMenu *appmenu = [NSMenu new];
-    [appmenu addItemWithTitle:@"Quit Animation Studio"
-                       action:@selector(terminate:)
-                keyEquivalent:@"q"];
-    item.submenu = appmenu;
-    NSApp.mainMenu = menu;
     StudioAppDelegate *app_delegate=[StudioAppDelegate new];
     NSApp.delegate=app_delegate;
     NSWindow *window = [[NSWindow alloc]
@@ -1098,7 +1090,9 @@ int main(int argc, char **argv) {
                       defer:NO];
     window.title = @"Animation Studio Native — C++ / Metal / Dear ImGui";
     window.contentViewController = [StudioController new];
+    install_editor_chrome(window, !self_test);
     if(self_test)[window orderBack:nil];else{[window makeKeyAndOrderFront:nil];[NSApp activateIgnoringOtherApps:YES];}
+    if(const char *probe=std::getenv("STUDIO_CHROME_PROOF")){std::string path=probe;dispatch_after(dispatch_time(DISPATCH_TIME_NOW,2*NSEC_PER_SEC),dispatch_get_main_queue(),^{verify_editor_chrome(window,path.c_str());});}
     [NSApp run];
     return 0;
   }
