@@ -80,12 +80,13 @@ void Editor::draw(float dt) {
         if(ImGui::Selectable("##clip",import_clip_index==index,0,{430,ImGui::GetTextLineHeight()}))import_clip_index=index;remember(("Import clip "+std::to_string(index)).c_str());ImGui::SameLine(8);ImGui::TextUnformatted(label.c_str());ImGui::PopID();
       }
       ImGui::EndChild();
+      if(!import_notice.empty())ImGui::TextWrapped("%s",import_notice.c_str());
       if(ImGui::Button("Import selected clip")){if(commit_import_clip(import_clip_index))ImGui::CloseCurrentPopup();}remember("Import selected clip");ImGui::SameLine();
       if(ImGui::Button("Cancel")||ImGui::IsKeyPressed(ImGuiKey_Escape)){cancel_import_clip();ImGui::CloseCurrentPopup();}remember("Cancel clip import");
       ImGui::EndPopup();
     }
   }
-  if(!import_notice.empty()){
+  if(!import_notice.empty()&&import_clips.empty()){
     ImGui::SetNextWindowSize({std::min(440.f,w-40),0});ImGui::SetNextWindowPos({w*.5f,h*.45f},ImGuiCond_Appearing,{.5f,.5f});bool open=true;
     ImGui::Begin("Model import",&open,ImGuiWindowFlags_AlwaysAutoResize);ImGui::TextWrapped("%s",import_notice.c_str());ImGui::TextDisabled("Import failures preserve the current shot.");
     if(ImGui::Button("Dismiss")||ImGui::IsKeyPressed(ImGuiKey_Escape))open=false;

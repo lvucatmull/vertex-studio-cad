@@ -29,11 +29,11 @@ bool Editor::import_glb(const std::vector<unsigned char>&bytes,const std::string
   if(!edit_available())throw std::runtime_error("Finish the current edit or export before importing");
   if(!engine.document.draft.empty())throw std::runtime_error("Record or revert unrecorded channels before importing");
   auto clips=inspect_glb_clips(bytes);
-  if(clips.size()>1){pending_import=bytes;pending_import_name=name;import_clips=clips;import_clip_index=0;status="Choose source clip";return true;}
+  if(clips.size()>1){import_notice.clear();pending_import=bytes;pending_import_name=name;import_clips=clips;import_clip_index=0;status="Choose source clip";return true;}
   pending_import=bytes;pending_import_name=name;return commit_import_clip(-1);
  }catch(const std::exception&e){status=e.what();import_notice=status;return false;}
 }
-void Editor::cancel_import_clip(){pending_import.clear();pending_import_name.clear();import_clips=Json::array();status="Import canceled";}
+void Editor::cancel_import_clip(){import_notice.clear();pending_import.clear();pending_import_name.clear();import_clips=Json::array();status="Import canceled";}
 bool Editor::commit_import_clip(int index){
  try{
   if(!edit_available())throw std::runtime_error("Finish the current edit or export before importing");
