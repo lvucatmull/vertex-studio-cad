@@ -28,6 +28,18 @@ int main(){
   std::string kind=variant;auto source=parse_static_glb(bytes(fixtures+"/weighted-"+kind+".glb"),kind+".glb",24);Engine e;e.document.initialize({Joint{"Empty"}});AssetData a;a.joints=e.document.joints;a.base_joint_count=1;e.command({{"op","importModel"},{"mesh",source}});
   for(int f=1;f<=25;f++){e.command({{"op","seek"},{"frame",f}});a.pose(e.document);float u=float(f-1)/24;if(kind=="rotation"){assert(std::abs(a.positions[6]-(1+std::cos(u*1.5707963268f)))<2e-5);assert(std::abs(a.positions[7]-(1+std::sin(u*1.5707963268f)))<2e-5);}else {float v=kind=="step"?(f==25?1:0):u*u*(3-2*u);assert(std::abs(a.positions[7]-1-v)<1e-5);}}
  }
+ auto multi=bytes(fixtures+"/weighted-multiclip.glb");auto clips=inspect_glb_clips(multi);assert(clips.size()==2&&clips[0]["name"]=="Reach"&&clips[1]["name"]=="Turn"&&clips[0]["duration"]==1&&clips[1]["duration"]==2);
+ auto duplicates=inspect_glb_clips(bytes(fixtures+"/weighted-duplicate-clips.glb"));assert(duplicates.size()==3&&duplicates[0]["name"]==duplicates[1]["name"]&&duplicates[2]["name"]=="");
+ for(int badIndex:{-1,2}){try{parse_static_glb(multi,"multi.glb",24,false,badIndex);assert(false);}catch(const std::exception&){}}
+ for(int choice=0;choice<2;choice++){
+  auto selected=parse_static_glb(multi,"multi.glb",24,false,choice);assert(selected["sourceClipIndex"]==choice&&selected["animationEnd"]==(choice?49:25));
+  Engine e;e.document.initialize({Joint{"Empty"}});AssetData a;a.joints=e.document.joints;a.base_joint_count=1;auto original=e.document.save();
+  if(choice==1){e.document.end=25;auto shortShot=e.document.save();auto history=e.document.past.size();try{e.command({{"op","importModel"},{"mesh",selected}});assert(false);}catch(const std::exception&){}assert(e.document.save()==shortShot&&e.document.past.size()==history);e.document.end=96;}
+  e.command({{"op","poseValue"},{"joint",0},{"channel",0},{"value",.2}});auto draft=e.document.save();try{e.command({{"op","importModel"},{"mesh",selected}});assert(false);}catch(const std::exception&){}assert(e.document.save()==draft);e.command({{"op","seek"},{"frame",1}});
+  e.command({{"op","importModel"},{"mesh",selected}});e.document.load(e.document.save());e.command({{"op","seek"},{"frame",choice?49:25}});a.pose(e.document);
+  assert(std::abs(a.positions[7]-2)<2e-5);assert(std::abs(a.positions[6]-(choice?1:2))<2e-5);
+  if(const char *dir=std::getenv("STUDIO_LAUNCH_PROOF")){std::filesystem::create_directories(dir);auto out=export_glb(e.document,{a.rest,a.normals,a.indices,a.owners,a.weights,a.colors});std::ofstream f(std::string(dir)+"/multiclip-"+std::to_string(choice)+".glb",std::ios::binary);f.write(reinterpret_cast<const char*>(out.data()),out.size());std::ofstream project(std::string(dir)+"/multiclip-"+std::to_string(choice)+".animation.json");project<<e.document.save().dump(2);}
+ }
  auto stable=d.save();int offset=d.joints.size();engine.command({{"op","importModel"},{"mesh",character}});asset.pose(d);
  assert(d.joints.size()==size_t(offset+5));assert(d.end==stable["end"]&&d.fps==stable["fps"]);size_t first=asset.owners.size()-3;
  for(int f=1;f<=25;f++){engine.command({{"op","seek"},{"frame",f}});asset.pose(d);float u=float(f-1)/24;

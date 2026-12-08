@@ -1,0 +1,19 @@
+{
+  "blender": "4.5.1 LTS",
+  "clips": [
+    {
+      "clip": "Reach",
+      "frames": 25,
+      "maximumDistance": 1.1920928955078146e-07,
+      "tolerance": 0.0002,
+      "independentPlayback": true
+    },
+    {
+      "clip": "Turn",
+      "frames": 49,
+      "maximumDistance": 5.057621821307283e-07,
+      "tolerance": 0.0002,
+      "independentPlayback": true
+    }
+  ]
+}

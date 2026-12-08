@@ -1,0 +1,589 @@
+{
+  "blender": "4.5.1 LTS",
+  "method": "GUI Timeline Play operator bpy.ops.screen.animation_play; real frame_change_post; sync NONE; no frame_set iteration",
+  "fps": 24,
+  "start": 0,
+  "end": 48,
+  "clips": {
+    "Walk": {
+      "glbSha256": "5cb0183cf34b3711eb5acd22771c8c8b2b2a506f20db3777badb3a6a65870281",
+      "frames": [
+        {
+          "frame": 0,
+          "elapsed": 0,
+          "playing": false
+        },
+        {
+          "frame": 1,
+          "elapsed": 0.045515500009059906,
+          "playing": true
+        },
+        {
+          "frame": 2,
+          "elapsed": 0.08692516665905714,
+          "playing": true
+        },
+        {
+          "frame": 3,
+          "elapsed": 0.1387050417251885,
+          "playing": true
+        },
+        {
+          "frame": 4,
+          "elapsed": 0.1707337088882923,
+          "playing": true
+        },
+        {
+          "frame": 5,
+          "elapsed": 0.23157783364877105,
+          "playing": true
+        },
+        {
+          "frame": 6,
+          "elapsed": 0.2641632496379316,
+          "playing": true
+        },
+        {
+          "frame": 7,
+          "elapsed": 0.33881979202851653,
+          "playing": true
+        },
+        {
+          "frame": 8,
+          "elapsed": 0.4028493338264525,
+          "playing": true
+        },
+        {
+          "frame": 9,
+          "elapsed": 0.4202047917060554,
+          "playing": true
+        },
+        {
+          "frame": 10,
+          "elapsed": 0.4623488746583462,
+          "playing": true
+        },
+        {
+          "frame": 11,
+          "elapsed": 0.5037389169447124,
+          "playing": true
+        },
+        {
+          "frame": 12,
+          "elapsed": 0.5458610416390002,
+          "playing": true
+        },
+        {
+          "frame": 13,
+          "elapsed": 0.6072498336434364,
+          "playing": true
+        },
+        {
+          "frame": 14,
+          "elapsed": 0.6282155839726329,
+          "playing": true
+        },
+        {
+          "frame": 15,
+          "elapsed": 0.6708440836519003,
+          "playing": true
+        },
+        {
+          "frame": 16,
+          "elapsed": 0.7121194167993963,
+          "playing": true
+        },
+        {
+          "frame": 17,
+          "elapsed": 0.7535502496175468,
+          "playing": true
+        },
+        {
+          "frame": 18,
+          "elapsed": 0.8029857496730983,
+          "playing": true
+        },
+        {
+          "frame": 19,
+          "elapsed": 0.8618968748487532,
+          "playing": true
+        },
+        {
+          "frame": 20,
+          "elapsed": 0.8783524590544403,
+          "playing": true
+        },
+        {
+          "frame": 21,
+          "elapsed": 0.9202628340572119,
+          "playing": true
+        },
+        {
+          "frame": 22,
+          "elapsed": 0.96160929184407,
+          "playing": true
+        },
+        {
+          "frame": 23,
+          "elapsed": 1.01000254182145,
+          "playing": true
+        },
+        {
+          "frame": 24,
+          "elapsed": 1.0514182499609888,
+          "playing": true
+        },
+        {
+          "frame": 25,
+          "elapsed": 1.1144357919692993,
+          "playing": true
+        },
+        {
+          "frame": 26,
+          "elapsed": 1.1287366249598563,
+          "playing": true
+        },
+        {
+          "frame": 27,
+          "elapsed": 1.1703989589586854,
+          "playing": true
+        },
+        {
+          "frame": 28,
+          "elapsed": 1.2116617090068758,
+          "playing": true
+        },
+        {
+          "frame": 29,
+          "elapsed": 1.2613040418364108,
+          "playing": true
+        },
+        {
+          "frame": 30,
+          "elapsed": 1.305661833845079,
+          "playing": true
+        },
+        {
+          "frame": 31,
+          "elapsed": 1.3383566667325795,
+          "playing": true
+        },
+        {
+          "frame": 32,
+          "elapsed": 1.3847022918052971,
+          "playing": true
+        },
+        {
+          "frame": 33,
+          "elapsed": 1.4206930417567492,
+          "playing": true
+        },
+        {
+          "frame": 34,
+          "elapsed": 1.4637971250340343,
+          "playing": true
+        },
+        {
+          "frame": 35,
+          "elapsed": 1.5035602087154984,
+          "playing": true
+        },
+        {
+          "frame": 36,
+          "elapsed": 1.5580159588716924,
+          "playing": true
+        },
+        {
+          "frame": 37,
+          "elapsed": 1.615085874684155,
+          "playing": true
+        },
+        {
+          "frame": 38,
+          "elapsed": 1.6286839586682618,
+          "playing": true
+        },
+        {
+          "frame": 39,
+          "elapsed": 1.6710472088307142,
+          "playing": true
+        },
+        {
+          "frame": 40,
+          "elapsed": 1.7156765419058502,
+          "playing": true
+        },
+        {
+          "frame": 41,
+          "elapsed": 1.7539032497443259,
+          "playing": true
+        },
+        {
+          "frame": 42,
+          "elapsed": 1.7955434587784111,
+          "playing": true
+        },
+        {
+          "frame": 43,
+          "elapsed": 1.843612666707486,
+          "playing": true
+        },
+        {
+          "frame": 44,
+          "elapsed": 1.8880899590440094,
+          "playing": true
+        },
+        {
+          "frame": 45,
+          "elapsed": 1.9204499167390168,
+          "playing": true
+        },
+        {
+          "frame": 46,
+          "elapsed": 1.9682052917778492,
+          "playing": true
+        },
+        {
+          "frame": 47,
+          "elapsed": 2.012721458915621,
+          "playing": true
+        },
+        {
+          "frame": 48,
+          "elapsed": 2.055079208686948,
+          "playing": true
+        }
+      ],
+      "screenshots": [
+        {
+          "requestedFrame": 6,
+          "capturedFrame": 6,
+          "file": "/private/tmp/studio-gait-gui-proof/deliverables/multiclip/gait/walk-gui-near-6.png"
+        },
+        {
+          "requestedFrame": 7,
+          "capturedFrame": 7,
+          "file": "/private/tmp/studio-gait-gui-proof/deliverables/multiclip/gait/walk-gui-near-7.png"
+        },
+        {
+          "requestedFrame": 12,
+          "capturedFrame": 12,
+          "file": "/private/tmp/studio-gait-gui-proof/deliverables/multiclip/gait/walk-gui-near-12.png"
+        },
+        {
+          "requestedFrame": 18,
+          "capturedFrame": 18,
+          "file": "/private/tmp/studio-gait-gui-proof/deliverables/multiclip/gait/walk-gui-near-18.png"
+        },
+        {
+          "requestedFrame": 24,
+          "capturedFrame": 24,
+          "file": "/private/tmp/studio-gait-gui-proof/deliverables/multiclip/gait/walk-gui-near-24.png"
+        },
+        {
+          "requestedFrame": 36,
+          "capturedFrame": 36,
+          "file": "/private/tmp/studio-gait-gui-proof/deliverables/multiclip/gait/walk-gui-near-36.png"
+        },
+        {
+          "requestedFrame": 48,
+          "capturedFrame": 48,
+          "file": "/private/tmp/studio-gait-gui-proof/deliverables/multiclip/gait/walk-gui-near-48.png"
+        }
+      ],
+      "endReached": true,
+      "stoppedAt": 48
+    },
+    "Run": {
+      "glbSha256": "7f2dd5e45b5913109152b8a0d7a278e9a3c03d4e93ae0c3531ede6ee4528d1fd",
+      "frames": [
+        {
+          "frame": 0,
+          "elapsed": 0,
+          "playing": false
+        },
+        {
+          "frame": 1,
+          "elapsed": 0.04582333331927657,
+          "playing": true
+        },
+        {
+          "frame": 2,
+          "elapsed": 0.08730254229158163,
+          "playing": true
+        },
+        {
+          "frame": 3,
+          "elapsed": 0.1293100002221763,
+          "playing": true
+        },
+        {
+          "frame": 4,
+          "elapsed": 0.17864395817741752,
+          "playing": true
+        },
+        {
+          "frame": 5,
+          "elapsed": 0.21985612530261278,
+          "playing": true
+        },
+        {
+          "frame": 6,
+          "elapsed": 0.2586929169483483,
+          "playing": true
+        },
+        {
+          "frame": 7,
+          "elapsed": 0.3259759172797203,
+          "playing": true
+        },
+        {
+          "frame": 8,
+          "elapsed": 0.3824725830927491,
+          "playing": true
+        },
+        {
+          "frame": 9,
+          "elapsed": 0.4197956249117851,
+          "playing": true
+        },
+        {
+          "frame": 10,
+          "elapsed": 0.4626503330655396,
+          "playing": true
+        },
+        {
+          "frame": 11,
+          "elapsed": 0.5045830002054572,
+          "playing": true
+        },
+        {
+          "frame": 12,
+          "elapsed": 0.5452449172735214,
+          "playing": true
+        },
+        {
+          "frame": 13,
+          "elapsed": 0.6020889999344945,
+          "playing": true
+        },
+        {
+          "frame": 14,
+          "elapsed": 0.6290663331747055,
+          "playing": true
+        },
+        {
+          "frame": 15,
+          "elapsed": 0.6707846252247691,
+          "playing": true
+        },
+        {
+          "frame": 16,
+          "elapsed": 0.7121989582665265,
+          "playing": true
+        },
+        {
+          "frame": 17,
+          "elapsed": 0.7559903329238296,
+          "playing": true
+        },
+        {
+          "frame": 18,
+          "elapsed": 0.8067669998854399,
+          "playing": true
+        },
+        {
+          "frame": 19,
+          "elapsed": 0.8686176668852568,
+          "playing": true
+        },
+        {
+          "frame": 20,
+          "elapsed": 0.8791872919537127,
+          "playing": true
+        },
+        {
+          "frame": 21,
+          "elapsed": 0.9208114170469344,
+          "playing": true
+        },
+        {
+          "frame": 22,
+          "elapsed": 0.9624677081592381,
+          "playing": true
+        },
+        {
+          "frame": 23,
+          "elapsed": 1.0182355833239853,
+          "playing": true
+        },
+        {
+          "frame": 24,
+          "elapsed": 1.0454684579744935,
+          "playing": true
+        },
+        {
+          "frame": 25,
+          "elapsed": 1.1169362501241267,
+          "playing": true
+        },
+        {
+          "frame": 26,
+          "elapsed": 1.128750666975975,
+          "playing": true
+        },
+        {
+          "frame": 27,
+          "elapsed": 1.1708444580435753,
+          "playing": true
+        },
+        {
+          "frame": 28,
+          "elapsed": 1.2125461669638753,
+          "playing": true
+        },
+        {
+          "frame": 29,
+          "elapsed": 1.2547938749194145,
+          "playing": true
+        },
+        {
+          "frame": 30,
+          "elapsed": 1.3004560829140246,
+          "playing": true
+        },
+        {
+          "frame": 31,
+          "elapsed": 1.343484167009592,
+          "playing": true
+        },
+        {
+          "frame": 32,
+          "elapsed": 1.3784581669606268,
+          "playing": true
+        },
+        {
+          "frame": 33,
+          "elapsed": 1.427705958019942,
+          "playing": true
+        },
+        {
+          "frame": 34,
+          "elapsed": 1.462569042108953,
+          "playing": true
+        },
+        {
+          "frame": 35,
+          "elapsed": 1.5104495831765234,
+          "playing": true
+        },
+        {
+          "frame": 36,
+          "elapsed": 1.544806499965489,
+          "playing": true
+        },
+        {
+          "frame": 37,
+          "elapsed": 1.620784291997552,
+          "playing": true
+        },
+        {
+          "frame": 38,
+          "elapsed": 1.6287983749061823,
+          "playing": true
+        },
+        {
+          "frame": 39,
+          "elapsed": 1.670344542246312,
+          "playing": true
+        },
+        {
+          "frame": 40,
+          "elapsed": 1.7122547081671655,
+          "playing": true
+        },
+        {
+          "frame": 41,
+          "elapsed": 1.7754215830937028,
+          "playing": true
+        },
+        {
+          "frame": 42,
+          "elapsed": 1.7962267082184553,
+          "playing": true
+        },
+        {
+          "frame": 43,
+          "elapsed": 1.8371434579603374,
+          "playing": true
+        },
+        {
+          "frame": 44,
+          "elapsed": 1.8802923331968486,
+          "playing": true
+        },
+        {
+          "frame": 45,
+          "elapsed": 1.9273061673156917,
+          "playing": true
+        },
+        {
+          "frame": 46,
+          "elapsed": 1.9817457920871675,
+          "playing": true
+        },
+        {
+          "frame": 47,
+          "elapsed": 2.0036407499574125,
+          "playing": true
+        },
+        {
+          "frame": 48,
+          "elapsed": 2.0489622079767287,
+          "playing": true
+        }
+      ],
+      "screenshots": [
+        {
+          "requestedFrame": 6,
+          "capturedFrame": 6,
+          "file": "/private/tmp/studio-gait-gui-proof/deliverables/multiclip/gait/run-gui-near-6.png"
+        },
+        {
+          "requestedFrame": 7,
+          "capturedFrame": 7,
+          "file": "/private/tmp/studio-gait-gui-proof/deliverables/multiclip/gait/run-gui-near-7.png"
+        },
+        {
+          "requestedFrame": 12,
+          "capturedFrame": 12,
+          "file": "/private/tmp/studio-gait-gui-proof/deliverables/multiclip/gait/run-gui-near-12.png"
+        },
+        {
+          "requestedFrame": 18,
+          "capturedFrame": 18,
+          "file": "/private/tmp/studio-gait-gui-proof/deliverables/multiclip/gait/run-gui-near-18.png"
+        },
+        {
+          "requestedFrame": 24,
+          "capturedFrame": 24,
+          "file": "/private/tmp/studio-gait-gui-proof/deliverables/multiclip/gait/run-gui-near-24.png"
+        },
+        {
+          "requestedFrame": 36,
+          "capturedFrame": 36,
+          "file": "/private/tmp/studio-gait-gui-proof/deliverables/multiclip/gait/run-gui-near-36.png"
+        },
+        {
+          "requestedFrame": 48,
+          "capturedFrame": 48,
+          "file": "/private/tmp/studio-gait-gui-proof/deliverables/multiclip/gait/run-gui-near-48.png"
+        }
+      ],
+      "endReached": true,
+      "stoppedAt": 48
+    }
+  },
+  "finished": true,
+  "animationPlaying": false
+}

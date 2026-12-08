@@ -242,6 +242,21 @@ static void start_export() {
         if(step==16)mouse(rect("Menu GLB..."),true);
         if(step==18){proof["saveError"]=editor->status.find("GLB export failed:")==0&&before==engine.document.save();write_text(output_directory+"/glb-native-proof.json",proof.dump(2));[NSApp terminate:nil];}
         step++;hold=0;
+      }else if(std::getenv("STUDIO_MULTICLIP_TEST")){
+        static int step=0;static studio::Json proof=studio::Json::object(),before,saved;static int root=0;
+        if(step%2==1)simulated_down=false;
+        if(step==0){before=engine.document.save();root=engine.document.joints.size();mouse(rect("Menu File"),true);}
+        if(step==2)mouse(rect("Menu Import..."),true);
+        if(step==4){proof["stagedWithoutMutation"]=before==engine.document.save()&&editor->import_clips.size()==2;capture_path=output_directory+"/selection.png";mouse(rect("Cancel clip import"),true);}
+        if(step==6){proof["cancelPreserved"]=before==engine.document.save()&&editor->import_clips.empty();mouse(rect("Menu File"),true);}
+        if(step==8)mouse(rect("Menu Import..."),true);
+        if(step==10)mouse(rect("Import clip 1"),true);
+        if(step==12)mouse(rect("Import selected clip"),true);
+        if(step==14){proof["selectedTurn"]=engine.document.imports.size()==1&&engine.document.imports[0]["sourceClip"]=="Turn"&&engine.document.imports[0]["animationEnd"]==49;auto after=engine.document.save();bool same=true;for(size_t j=0;j<before["joints"].size();j++)same&=before["joints"][j]==after["joints"][j];proof["existingKeys"]=same;proof["timingCamera"]=before["end"]==after["end"]&&before["fps"]==after["fps"]&&before["cameras"]==after["cameras"];editor->command({{"op","seek"},{"frame",49}});editor->command({{"op","value"},{"joint",root+3},{"channel",0},{"frame",49},{"value",.25}});saved=engine.document.save();write_text(output_directory+"/native-human.animation.json",saved.dump(2));editor->open_file();proof["editedEmbeddedReopen"]=engine.document.save()==saved;setenv("STUDIO_GLB_PATH",(output_directory+"/turn-edited.glb").c_str(),1);mouse(rect("Menu File"),true);}
+        if(step==16)mouse(rect("Menu Export Scene"),true);
+        if(step==18)mouse(rect("Menu GLB..."),true);
+        if(step==20){proof["menuExport"]=std::filesystem::exists(output_directory+"/turn-edited.glb");editor->command({{"op","poseValue"},{"joint",root+3},{"channel",1},{"value",.3}});saved=engine.document.save();editor->import_model_file();proof["draftProtected"]=saved==engine.document.save()&&engine.document.draft.size()==1&&editor->import_clips.empty();capture_path=output_directory+"/draft-protected.png";write_text(output_directory+"/proof.json",proof.dump(2));}
+        if(step==22)[NSApp terminate:nil];step++;hold=0;
       }else if(std::getenv("STUDIO_RIG_IMPORT_TEST")){
         static int step=0;static studio::Json proof=studio::Json::object(),before,saved;static size_t count=0;static int root=0;
         if(step%2==1)simulated_down=false;

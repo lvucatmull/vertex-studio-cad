@@ -24,7 +24,15 @@ console.log(dir);
  accessors[pos].min=[0,0,0];accessors[pos].max=[1,1,0];
  async function emit(name){let json=Buffer.from(JSON.stringify(d));json=Buffer.concat([json,Buffer.alloc((4-json.length%4)%4,32)]);const bin=Buffer.concat(chunks),header=Buffer.alloc(20),tail=Buffer.alloc(8);header.writeUInt32LE(0x46546c67);header.writeUInt32LE(2,4);header.writeUInt32LE(28+json.length+bin.length,8);header.writeUInt32LE(json.length,12);header.writeUInt32LE(0x4e4f534a,16);tail.writeUInt32LE(bin.length);tail.writeUInt32LE(0x004e4942,4);await fs.writeFile(dir+"/"+name,Buffer.concat([header,json,tail,bin]));}
  await emit("weighted-character.glb");
+ const reach=structuredClone(d.animations[0]);
+
  d.animations[0].samplers[0].interpolation="STEP";await emit("weighted-step.glb");
  const cubic=accessor([0,0,0,0,1,0,0,0,0,0,0,0,0,2,0,0,0,0],3,5126);d.animations[0].samplers[0]={input:times,output:cubic,interpolation:"CUBICSPLINE"};d.buffers[0].byteLength=chunks.reduce((n,b)=>n+b.length,0);await emit("weighted-cubic.glb");
  const rotations=accessor([0,0,0,1,0,0,Math.SQRT1_2,Math.SQRT1_2],4,5126);d.animations[0].samplers[0]={input:times,output:rotations,interpolation:"LINEAR"};d.animations[0].channels[0].target.path="rotation";d.buffers[0].byteLength=chunks.reduce((n,b)=>n+b.length,0);await emit("weighted-rotation.glb");
+ const turnTimes=accessor(Array.from({length:49},(_,i)=>i/24),1,5126);accessors[turnTimes].min=[0];accessors[turnTimes].max=[2];
+ const turn=accessor(Array.from({length:49},(_,i)=>[0,0,Math.sin(i/48*Math.PI/4),Math.cos(i/48*Math.PI/4)]).flat(),4,5126);
+ d.animations=[reach];d.animations.push({name:"Turn",samplers:[{input:turnTimes,output:turn,interpolation:"LINEAR"}],channels:[{sampler:0,target:{node:2,path:"rotation"}}]});
+ d.buffers[0].byteLength=chunks.reduce((n,b)=>n+b.length,0);await emit("weighted-multiclip.glb");
+ d.animations[1].name="Reach";d.animations.push({...structuredClone(reach),name:""});await emit("weighted-duplicate-clips.glb");
+ d.animations=[reach];
 }
