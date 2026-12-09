@@ -1,4 +1,6 @@
 #include "editor.hpp"
+#include "theme.hpp"
+#include "imgui_internal.h"
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -32,7 +34,7 @@ bool Editor::begin_feature(int id){
   if(!p.detached){
     if(ImGui::BeginCombo("##Docked panels",feature_name(id))){for(int n=0;n<feature_count;n++)if(feature_open(n)&&!placements[n].detached){if(ImGui::Selectable(feature_name(n),n==id))active_feature=n;}ImGui::EndCombo();}remember("Docked panels");
   }else if(!native_chrome){if(was_detached){auto pos=ImGui::GetWindowPos(),s=ImGui::GetWindowSize();p.x=pos.x;p.y=pos.y;p.w=s.x;p.h=s.y;}ImGui::TextWrapped("Browser: movable in-page window. OS windows are available in the macOS app.");}
-  ImGui::EndDisabled();ImGui::Separator();return true;
+  ImGui::EndDisabled();ImGui::Separator();ImGui::GetCurrentWindow()->DC.ItemWidthDefault=std::max(90.f,ImGui::GetContentRegionAvail().x*.58f);return true;
 }
 Json Editor::workspace_preferences() const {
   Json panels=Json::array();auto *self=const_cast<Editor*>(this);
@@ -57,23 +59,17 @@ void Editor::reset_workspace(){placements={};for(int i=0;i<feature_count;i++)fea
 void Editor::persist_preferences(){auto text=workspace_preferences().dump();if(text==saved_preferences)return;if(save_preferences){try{save_preferences(text);saved_preferences=text;}catch(const std::exception&e){status=std::string("Preferences could not be saved: ")+e.what();}}}
 void Editor::apply_preferences(){
   bool dark=appearance==0||(appearance==2&&(platform_dark?platform_dark():system_dark));
-  static std::map<ImGuiContext*,ImGuiStyle> originals;
-  auto context=ImGui::GetCurrentContext();if(!originals.count(context))originals[context]=ImGui::GetStyle();
-  if(dark)ImGui::GetStyle()=originals.at(context);else ImGui::StyleColorsLight();
-  auto &s=ImGui::GetStyle();s.WindowPadding={12*ui_scale,12*ui_scale};s.FramePadding={8*ui_scale,5*ui_scale};s.ItemSpacing={8*ui_scale,6*ui_scale};s.FrameRounding=3*ui_scale;s.FontScaleMain=ui_scale*font_scale;
-  ImVec4 colors[]={{.85f,.68f,.36f,1},{.22f,.56f,.88f,1},{.23f,.68f,.48f,1},{.67f,.4f,.83f,1}};auto c=colors[accent];
-  for(auto i:{ImGuiCol_CheckMark,ImGuiCol_SliderGrab,ImGuiCol_SliderGrabActive,ImGuiCol_TabSelectedOverline})s.Colors[i]=c;
-  c.w=.55f;for(auto i:{ImGuiCol_Header,ImGuiCol_HeaderActive,ImGuiCol_ButtonActive})s.Colors[i]=c;
+  ui::appearance(dark,accent,ui_scale,font_scale);
 }
 void Editor::preferences_panel(){
   if(!preferences_open||!feature_here(Preferences))return;
   if(begin_feature(Preferences)){
     ImGui::TextUnformatted("Appearance");
-    ImGui::Combo("Theme",&appearance,"Dark\0Light\0System\0");remember("Settings theme");
-    ImGui::SliderFloat("UI size",&ui_scale,.8f,1.35f,"%.2fx");remember("Settings UI size");
-    ImGui::SliderFloat("Font scale",&font_scale,.8f,1.5f,"%.2fx");remember("Settings font scale");
-    ImGui::Combo("Accent",&accent,"Gold\0Blue\0Green\0Purple\0");remember("Settings accent");
-    ImGui::SliderFloat("Right panel width",&dock_width,320,620,"%.0f px");remember("Settings dock width");
+    ImGui::TextUnformatted("Theme");ImGui::SetNextItemWidth(-1);ImGui::Combo("##Theme",&appearance,"Dark\0Light\0System\0");remember("Settings theme");
+    ImGui::TextUnformatted("UI size");ImGui::SetNextItemWidth(-1);ImGui::SliderFloat("##UI size",&ui_scale,.8f,1.35f,"%.2fx");remember("Settings UI size");
+    ImGui::TextUnformatted("Font scale");ImGui::SetNextItemWidth(-1);ImGui::SliderFloat("##Font scale",&font_scale,.8f,1.5f,"%.2fx");remember("Settings font scale");
+    ImGui::TextUnformatted("Accent");ImGui::SetNextItemWidth(-1);ImGui::Combo("##Accent",&accent,"Gold\0Blue\0Green\0Purple\0");remember("Settings accent");
+    ImGui::TextUnformatted("Right panel width");ImGui::SetNextItemWidth(-1);ImGui::SliderFloat("##Right panel width",&dock_width,320,620,"%.0f px");remember("Settings dock width");
     ImGui::Separator();ImGui::TextWrapped("Applies immediately to all editor windows. Stored on this device, separately from shot files.");
     ImGui::BeginDisabled(!edit_available());
     if(ImGui::Button("Reset panel layout")){reset_workspace();open_feature(Preferences);}remember("Reset panel layout");

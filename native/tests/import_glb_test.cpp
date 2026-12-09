@@ -58,5 +58,15 @@ int main(){
 }
  engine.command({{"op","undo"}});engine.command({{"op","undo"}});assert(d.imports.size()==stable.value("imports",Json::array()).size());engine.command({{"op","redo"}});asset.pose(d);assert(d.joints.size()==size_t(offset+5));
  auto beforeBad=d.save();auto bad=character;bad["weights"][0][0]=-1;try{engine.command({{"op","importModel"},{"mesh",bad}});assert(false);}catch(const std::exception&){}assert(d.save()==beforeBad);
+ // Custom joints may precede future imports without shifting existing skin owners.
+ Engine added;AssetData addedAsset;addedAsset.load(std::string(STUDIO_IMPORT_ASSETS)+"/lamp-stage-rigged.glb");added.document.initialize(addedAsset.joints);added.document.model="lamp-stage-rigged";added.document.vertex_count=addedAsset.rest.size()/3;
+ auto originalOwners=addedAsset.owners;size_t baseCount=added.document.joints.size();
+ added.command({{"op","jointCreate"},{"parent",-1},{"position",{1,2,3}}});
+ added.command({{"op","importModel"},{"mesh",mesh}});addedAsset.pose(added.document);
+ assert(addedAsset.owners[originalOwners.size()][0]==int(baseCount+1));
+ for(size_t i=0;i<originalOwners.size();i++)assert(addedAsset.owners[i]==originalOwners[i]);
+ auto rigSave=added.document.save();added.document.load(rigSave);addedAsset.pose(added.document);assert(added.document.save()==rigSave);
+ added.command({{"op","undo"}});addedAsset.pose(added.document);assert(addedAsset.owners.size()==originalOwners.size());added.command({{"op","redo"}});addedAsset.pose(added.document);assert(addedAsset.owners.back()[0]==int(baseCount+1));
+ auto rigGlb=export_glb(added.document,{addedAsset.rest,addedAsset.normals,addedAsset.indices,addedAsset.owners,addedAsset.weights,addedAsset.colors});assert(rigGlb.size()>100);
  std::cout<<"PASS actual GLB parse, static node transform/material, embedded geometry, rigid selection transform and structural undo/redo\n";
 }

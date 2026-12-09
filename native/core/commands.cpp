@@ -104,6 +104,7 @@ void Document::command(const Json &cmd) {
   if(op=="retime" || op=="tweenKeys" || op=="localRule" || op=="reviewMarker" || op=="renderSettings" || op=="lights") { draft=next.draft; evaluate_scene(); }
 }
 void Document::mutate(const Json &cmd) {
+  if(joint_command(cmd))return;
   if(camera_command(cmd))return;
   std::string op = cmd.at("op");
   if(op=="reviewMarker"){

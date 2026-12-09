@@ -109,6 +109,8 @@ void Engine::command(const Json &c) {
                 c.value("legacy", false));
   else {
     document.command(c);
+    if(op=="jointCreate")selected=int(document.joints.size())-1;
+    selected=std::clamp(selected,0,int(document.joints.size())-1);
     if (op == "seek" || op == "load") playback_cursor.reset();
     playback_range[1] = std::clamp(playback_range[1], 1, document.end);
     playback_range[0] = std::clamp(playback_range[0], 1, playback_range[1]);

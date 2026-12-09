@@ -109,7 +109,7 @@ void AssetData::pose(const Document &d) {
   if(applied_imports!=d.imports){
     rest.resize(base_vertices*3);normals.resize(base_vertices*3);owners.resize(base_vertices);weights.resize(base_vertices);uv.resize(base_vertices);indices.resize(base_indices);joints.resize(base_joint_count);colors.resize(base_vertices);import_ranges=Json::array();
     for(auto &m:d.imports){
-      int owner=int(joints.size());auto js=imported_joints(m,owner);joints.insert(joints.end(),js.begin(),js.end());unsigned base=rest.size()/3;size_t first=indices.size()/3;
+      int owner=m.value("jointOffset",int(joints.size()));auto js=imported_joints(m,owner);joints.resize(std::max(joints.size(),size_t(owner)));joints.insert(joints.end(),js.begin(),js.end());unsigned base=rest.size()/3;size_t first=indices.size()/3;
       auto p=m.at("positions").get<std::vector<float>>(),n=m.at("normals").get<std::vector<float>>();rest.insert(rest.end(),p.begin(),p.end());normals.insert(normals.end(),n.begin(),n.end());
       for(size_t i=0;i<p.size()/3;i++){if(m.contains("rig")){auto ids=m.at("owners")[i].get<std::array<int,4>>();for(auto &id:ids)if(id>=0)id+=owner;owners.push_back(ids);weights.push_back(m.at("weights")[i].get<std::array<float,4>>());}else{owners.push_back({owner,-1,-1,-1});weights.push_back({1,0,0,0});}uv.push_back({0,0});colors.push_back({1,1,1});}
       auto ix=m.at("indices").get<std::vector<unsigned>>();auto cs=m.at("colors").get<std::vector<float>>();

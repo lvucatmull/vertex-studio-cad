@@ -7,6 +7,7 @@ void Editor::character_panel(){
   ImGui::SetNextWindowPos({340,100},ImGuiCond_FirstUseEver);
   if(!begin_feature(Rig)){ImGui::End();return;}
   auto &d=engine.document;
+  joint_panel();
   bool show_rules=ImGui::CollapsingHeader("Local channel locks / rotation limits");remember("Local channel rules");
   if(show_rules){
   int selected=std::clamp(engine.selected,0,int(d.joints.size())-1);

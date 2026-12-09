@@ -154,6 +154,7 @@ static void start_export() {
 }
 #include "panel_windows.mm"
 #include "workspace_probe.mm"
+#include "joint_audit.mm"
 @interface StudioController : NSViewController <MTKViewDelegate, NSWindowDelegate>
 @property(nonatomic, strong) id<MTLCommandQueue> queue;
 @end
@@ -1098,13 +1099,14 @@ int main(int argc, char **argv) {
     window.contentViewController = [StudioController new];
     install_editor_chrome(window, !self_test);
     editor->platform_dark=[](){return [[NSApp.effectiveAppearance bestMatchFromAppearancesWithNames:@[NSAppearanceNameDarkAqua,NSAppearanceNameAqua]] isEqualToString:NSAppearanceNameDarkAqua];};
-    NSUserDefaults *preferences=(self_test||std::getenv("STUDIO_WORKSPACE_TEST")||std::getenv("STUDIO_WORKSPACE_RESTORE"))?[[NSUserDefaults alloc]initWithSuiteName:@"studio.animation.workspace-test"]:NSUserDefaults.standardUserDefaults;
+    NSUserDefaults *preferences=(self_test||std::getenv("STUDIO_WORKSPACE_TEST")||std::getenv("STUDIO_WORKSPACE_RESTORE")||std::getenv("STUDIO_JOINT_AUDIT"))?[[NSUserDefaults alloc]initWithSuiteName:@"studio.animation.workspace-test"]:NSUserDefaults.standardUserDefaults;
     editor->save_preferences=[preferences](const std::string&text){[preferences setObject:@(text.c_str()) forKey:@"studio-workspace-preferences-v1"];};
     if(!self_test){NSString *stored=[preferences stringForKey:@"studio-workspace-preferences-v1"];if(stored)try{editor->load_preferences(studio::Json::parse(stored.UTF8String));}catch(const std::exception&e){editor->status=std::string("Preferences reset: ")+e.what();}}
     [NSTimer scheduledTimerWithTimeInterval:.1 repeats:YES block:^(NSTimer*){sync_panel_windows();bool dark=editor->appearance==0||(editor->appearance==2&&editor->platform_dark());window.appearance=[NSAppearance appearanceNamed:dark?NSAppearanceNameDarkAqua:NSAppearanceNameAqua];editor->persist_preferences();}];
     if(self_test)[window orderBack:nil];else{[window makeKeyAndOrderFront:nil];[NSApp activateIgnoringOtherApps:YES];}
     if(const char *probe=std::getenv("STUDIO_CHROME_PROOF")){std::string path=probe;dispatch_after(dispatch_time(DISPATCH_TIME_NOW,2*NSEC_PER_SEC),dispatch_get_main_queue(),^{verify_editor_chrome(window,path.c_str());});}
     start_workspace_probe(window);
+    start_joint_audit(window);
     [NSApp run];
     return 0;
   }

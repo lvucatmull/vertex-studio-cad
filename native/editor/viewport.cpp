@@ -11,6 +11,7 @@ void Editor::viewport(ImVec2 size) {
   using namespace viewmath;
   auto &d = engine.document;
   auto &io = ImGui::GetIO();
+  bool modeling_active=modeling_open&&(active_feature==Modeling||placements[Modeling].detached)&&!joint_create_mode;
   auto origin = ImGui::GetCursorScreenPos();
   auto list = ImGui::GetWindowDrawList();
   bool hovered = !input_locked && ImGui::IsWindowHovered() && io.MousePos.x >= origin.x &&
@@ -65,7 +66,7 @@ void Editor::viewport(ImVec2 size) {
     return std::hypot(p.x - a.x - t * x, p.y - a.y - t * y);
   };
   hover_axis = -1;
-  if (!modeling_open && !select_only && !dragging && hovered && show_rig) {
+  if (!joint_create_mode && !modeling_active && !select_only && !dragging && hovered && show_rig) {
     float best = 8, best_depth = std::numeric_limits<float>::max();
     for (int a = 0; a < 3; a++) {
       float distance = 10000;
@@ -125,7 +126,7 @@ void Editor::viewport(ImVec2 size) {
     }
     update_rig();
     update_rings();
-  } else if (hovered && show_rig && ImGui::IsMouseClicked(0)) {
+  } else if (!joint_create_mode && hovered && show_rig && ImGui::IsMouseClicked(0)) {
     if (hover_axis >= 0) {
       drag_axis = hover_axis;
       drag_tool = tool;
@@ -166,9 +167,26 @@ void Editor::viewport(ImVec2 size) {
   }
   auto previous_flags=list->Flags;
   auto drawing=paint_scene(list,camera,true);
+  if(joint_create_mode){
+    auto rests=d.rest_world();int parent=std::clamp(joint_parent,-1,int(d.joints.size())-1);
+    auto preview=joint_position;
+    if(!joint_world&&parent>=0)preview=point(rests[parent],preview);
+    if(parent>=0)preview=point(d.world[parent],point(inverse(rests[parent]),preview));
+    if(hovered&&ImGui::IsMouseClicked(0)&&!ImGui::IsAnyItemActive()){
+      auto inv=inverse(camera.matrix);
+      auto unproject=[&](float z){std::array<float,3> p{2*(io.MousePos.x-camera.x)/camera.width-1,1-2*(io.MousePos.y-camera.y)/camera.height,z};float w=inv[3]*p[0]+inv[7]*p[1]+inv[11]*p[2]+inv[15];auto q=point(inv,p);for(auto &v:q)v/=w;return q;};
+      auto a=unproject(-1),b=unproject(1);float dz=b[2]-a[2];
+      if(std::abs(dz)>1e-6f){float t=(preview[2]-a[2])/dz;if(t>=0){for(int k=0;k<3;k++)preview[k]=a[k]+t*(b[k]-a[k]);auto local=parent<0?preview:point(inverse(d.world[parent]),preview);joint_position=joint_world&&parent>=0?point(rests[parent],local):local;status="Preview placed. Confirm with Create at position in Rig panel.";}}
+      else status="View is parallel to placement plane. Enter XYZ in Rig panel.";
+    }
+    auto q=project(preview);auto color=viewport_accent();
+    if(q[2]>0){list->AddCircle({q[0],q[1]},9,color,24,2);list->AddText({q[0]+12,q[1]},color,"Joint preview");if(parent>=0){auto p=project(point(d.world[parent],{0,0,0}));list->AddLine({p[0],p[1]},{q[0],q[1]},color,1);}}
+    list->AddText({origin.x+12,origin.y+36},color,"CREATE JOINT | click: preview XY | Rig panel: Create | Esc: finish");
+    if(!io.WantTextInput&&ImGui::IsKeyPressed(ImGuiKey_Escape))joint_create_mode=false;
+  }
   if(view_camera>=0&&resolution_gate)list->AddRect({camera.x,camera.y},{camera.x+camera.width,camera.y+camera.height},IM_COL32(225,190,110,255));
   auto &projected=drawing.vertices;
-  if(modeling_open){
+  if(modeling_active){
     int hit=-1;float distance=9,depth=1e9;
     for(int i=0;i<int(projected.size());i++){auto q=projected[i];float r=std::hypot(q[0]-io.MousePos.x,q[1]-io.MousePos.y);if(r<distance||(r==distance&&q[2]<depth)){distance=r;depth=q[2];hit=i;}}
     if(hovered&&ImGui::IsMouseClicked(0)&&hit>=0&&!vertex_editing)vertex_selected=hit;

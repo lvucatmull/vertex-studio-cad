@@ -44,7 +44,9 @@ bool Document::import_command(const Json &cmd){
  auto used=[&](const std::string &s){for(auto &j:joints)if(j.name==s)return true;return false;};
  for(int suffix=2;used(name);suffix++)name=original+"_"+std::to_string(suffix);
  mesh["name"]=name;auto next=save();auto models=imports;models.push_back(mesh);validate_imports(models,base_joints);
+ if(rig_edited){mesh["jointOffset"]=joints.size();models.back()=mesh;}
  next["imports"]=models;Document stub;auto js=imported_joints(mesh,0);stub.initialize(js);auto nodes=stub.save()["joints"];
+ if(next.contains("rigSchema"))for(auto &j:imported_joints(mesh,int(joints.size())))next["rigSchema"].push_back({{"name",j.name},{"parent",j.parent},{"bind",j.bind},{"customInverseBind",j.custom_inverse_bind},{"inverseBind",j.inverse_bind}});
  if(mesh.contains("animationChannels")){auto &cs=mesh.at("animationChannels");if(cs.size()!=nodes.size())throw std::runtime_error("Invalid imported animation schema");for(size_t i=0;i<nodes.size();i++)nodes[i]["channels"]=cs[i];}
  if(mesh.value("animationEnd",1)>end)throw std::runtime_error("Imported clip exceeds shot length; extend shot before importing");
  for(auto &node:nodes)next["joints"].push_back(node);

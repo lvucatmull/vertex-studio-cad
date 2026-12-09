@@ -12,6 +12,9 @@ public:
   int vertex_count = 0; // Asset schema supplied by the loader; never serialized.
   std::vector<Joint> joints;
   std::vector<Joint> base_joints;
+  bool rig_edited=false;
+  std::vector<Matrix> rest_world() const;
+  bool joint_command(const Json &cmd);
   Json imports=Json::array();
   Json review_markers=Json::array();
   std::vector<Matrix> review_pose(int at) const;

@@ -31,6 +31,7 @@ float Document::posed(int j, int c) const {
   return restricted(j,c,v);
 }
 void Document::initialize(std::vector<Joint> nodes) {
+  rig_edited=false;
   cameras.clear();render_camera=-1;
   rendering=default_rendering();lights=default_lights();
   vertex_offsets.clear();vertex_count=0;

@@ -90,6 +90,12 @@ public:
   void modeling_panel();
   bool edit_available() const { return !input_locked && !engine.drag_base && !engine.tween && !dragging && !key_dragging; }
   void character_panel();
+  bool joint_create_mode=false,joint_chain=false,joint_world=true;
+  int joint_parent=-1;
+  char joint_name[121]="Joint";
+  std::array<float,3> joint_position{0,0,0};
+  void joint_panel();
+  void create_joint();
   int constraint_source=0;
   bool constraint_offset=true;
   int constraint_type=0;

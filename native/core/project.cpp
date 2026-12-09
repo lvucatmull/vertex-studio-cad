@@ -40,6 +40,7 @@ Json Document::save() const {
   if(!cameras.empty()){result["cameras"]=save_cameras(cameras);result["renderCamera"]=render_camera;}
   if(!imports.empty())result["imports"]=imports;
   if(!review_markers.empty())result["reviewMarkers"]=review_markers;
+  if(rig_edited){result["rigSchema"]=Json::array();for(auto &j:joints)result["rigSchema"].push_back({{"name",j.name},{"parent",j.parent},{"bind",j.bind},{"customInverseBind",j.custom_inverse_bind},{"inverseBind",j.inverse_bind}});}
   return result;
 }
 void Document::load(const Json &data) {
@@ -67,6 +68,21 @@ void Document::load(const Json &data) {
   }
   auto copy = base_joints;
   for(auto &m:nextImports){auto js=imported_joints(m,int(copy.size()));copy.insert(copy.end(),js.begin(),js.end());}
+  if(data.contains("rigSchema")){
+    auto &schema=data.at("rigSchema");
+    if(!schema.is_array()||schema.size()<copy.size()||schema.size()>16384)throw std::runtime_error("Invalid rig schema size");
+    std::vector<Joint> edited;
+    for(size_t i=0;i<schema.size();i++){
+      auto &s=schema[i];Joint j{s.at("name")};j.parent=s.at("parent");j.bind=s.at("bind").get<Matrix>();j.custom_inverse_bind=s.value("customInverseBind",false);j.inverse_bind=s.value("inverseBind",identity());
+      if(j.name.empty()||j.parent< -1||j.parent>=int(i))throw std::runtime_error("Invalid rig hierarchy");
+      if(i<base_joints.size()&&(j.name!=base_joints[i].name||j.parent!=base_joints[i].parent))throw std::runtime_error("Base hierarchy must be preserved");
+      for(auto &prior:edited)if(prior.name==j.name)throw std::runtime_error("Duplicate joint name");
+      for(auto m:{j.bind,j.inverse_bind}){for(float v:m)validate_value(v,0);inverse(m);if(m[3]!=0||m[7]!=0||m[11]!=0||m[15]!=1)throw std::runtime_error("Invalid affine bind");}
+      edited.push_back(j);
+    }copy=std::move(edited);
+  }
+  int importOffset=int(base_joints.size());
+  for(auto &m:nextImports){int offset=m.value("jointOffset",importOffset);auto expected=imported_joints(m,offset);if(offset<int(base_joints.size())||size_t(offset)+expected.size()>copy.size())throw std::runtime_error("Invalid imported joint offset");for(size_t i=0;i<expected.size();i++)if(copy[offset+i].name!=expected[i].name||copy[offset+i].parent!=expected[i].parent)throw std::runtime_error("Imported hierarchy must be preserved");importOffset=offset+int(expected.size());}
   const auto &ns = data.at("joints");
   if (ns.size() != copy.size())
     throw std::runtime_error("Joint count mismatch");
@@ -130,6 +146,7 @@ void Document::load(const Json &data) {
   vertex_offsets=std::move(offsets);
   draft.clear();
   joints = std::move(copy);
+  rig_edited=data.contains("rigSchema");
   review_markers=std::move(nextMarkers);
   imports=std::move(nextImports);base_vertex_count=baseVertices;vertex_count=nextVertices;
   name = newName;

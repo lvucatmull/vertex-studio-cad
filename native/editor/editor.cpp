@@ -49,6 +49,7 @@ bool Editor::commit_import_clip(int index){
  }catch(const std::exception&e){status=e.what();import_notice=status;return false;}
 }
 void Editor::new_shot(const std::string &model) {
+  joint_create_mode=false;
   cancel_import_clip();import_notice.clear();
   selected_camera=view_camera=-1;camera_open=false;
   AssetData next;
@@ -75,6 +76,7 @@ void Editor::new_shot(const std::string &model) {
   asset.pose(engine.document);
 }
 void Editor::load_project(const Json &data) {
+  joint_create_mode=false;
   std::string model = data.at("model");
   if (model != "portfolio-human-rigged" && model != "industrial-robot-arm-rigged" && model != "lamp-stage-rigged")
     throw std::runtime_error("Unsupported model");
@@ -151,6 +153,7 @@ Json Editor::state() const {
   if(vertex_selected>=0 && vertex_selected<engine.document.vertex_count){int i=vertex_selected*3;s["vertexPosition"]={asset.positions[i],asset.positions[i+1],asset.positions[i+2]};}
   s["panelVisibility"]=panel_visible;
   s["preferences"]=workspace_preferences();
+  s["jointCreation"]={{"active",joint_create_mode},{"parent",joint_parent},{"position",joint_position},{"world",joint_world},{"chain",joint_chain}};
   s["poseGhosts"]=pose_ghosts;
   s["dragging"] = dragging;
   s["tool"] = select_only ? "Select" : tools[tool];

@@ -2,16 +2,15 @@
 #include <algorithm>
 namespace studio::ui {
 bool tool_button(const char *label, int icon, bool selected) {
-  bool hit = ImGui::InvisibleButton(label, {std::max(48.f,ImGui::GetContentRegionAvail().x), 32});
+  bool hit = ImGui::Button((std::string("##tool-")+label).c_str(), {std::max(48.f,ImGui::GetContentRegionAvail().x), ImGui::GetFrameHeight()+4});
   auto a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
   auto *draw = ImGui::GetWindowDrawList();
-  ImU32 color = selected ? IM_COL32(231, 204, 151, 255) : IM_COL32(154, 171, 192, 255);
+  ImU32 color = ImGui::GetColorU32(selected?ImGuiCol_CheckMark:ImGuiCol_Text);
   draw->AddRectFilled(a, b,
-                      selected                 ? IM_COL32(76, 70, 59, 255)
-                      : ImGui::IsItemHovered() ? IM_COL32(53, 59, 69, 255)
-                                               : IM_COL32(37, 44, 54, 255),
+                      ImGui::GetColorU32(selected?ImGuiCol_Header:ImGui::IsItemHovered()?ImGuiCol_ButtonHovered:ImGuiCol_Button),
                       3);
-  draw->AddRect(a, b, IM_COL32(64, 74, 89, 255), 3);
+  draw->AddRect(a, b, ImGui::GetColorU32(ImGuiCol_Border), 3);
+  if(ImGui::IsItemFocused())draw->AddRect(a,b,ImGui::GetColorU32(ImGuiCol_NavCursor),3.f,2.f);
   ImVec2 p{a.x + 14, a.y + 14};
   if (icon == 0) {
     draw->AddLine({p.x - 7, p.y}, {p.x + 7, p.y}, color, 1.5f);
@@ -26,12 +25,42 @@ bool tool_button(const char *label, int icon, bool selected) {
     draw->AddLine({p.x - 3, p.y + 3}, {p.x + 8, p.y - 8}, color, 1.5f);
     draw->AddTriangleFilled({p.x + 8, p.y - 8}, {p.x + 2, p.y - 8}, {p.x + 8, p.y - 2}, color);
   }
-  draw->AddText({a.x + 28, a.y + 7}, color, label);
+  if(b.x-a.x>ImGui::CalcTextSize(label).x+34)draw->AddText({a.x + 28, a.y + 7}, color, label);
   return hit;
 }
 static ImVec4 color(unsigned hex, float alpha = 1) {
   return {float((hex >> 16) & 255) / 255, float((hex >> 8) & 255) / 255, float(hex & 255) / 255,
           alpha};
+}
+void appearance(bool dark,int accent,float scale,float font){
+  // Shared semantic tokens for all main, docked and independent editor surfaces.
+  auto &s=ImGui::GetStyle();s=ImGuiStyle();
+  if(dark)ImGui::StyleColorsDark(&s);else ImGui::StyleColorsLight(&s);
+  auto *c=s.Colors;
+  c[ImGuiCol_Text]=color(dark?0xe8e9ec:0x25262a);
+  c[ImGuiCol_TextDisabled]=color(dark?0xa6a8b0:0x666973);
+  c[ImGuiCol_WindowBg]=color(dark?0x25262a:0xf4f4f6);
+  c[ImGuiCol_ChildBg]=color(dark?0x202125:0xeaeaec);
+  c[ImGuiCol_PopupBg]=color(dark?0x2b2c31:0xffffff);
+  c[ImGuiCol_Border]=color(dark?0x404147:0xc6c7cd);
+  c[ImGuiCol_FrameBg]=color(dark?0x1e1f23:0xffffff);
+  c[ImGuiCol_FrameBgHovered]=color(dark?0x35363d:0xe5e6eb);
+  c[ImGuiCol_FrameBgActive]=color(dark?0x3e4048:0xd9dce4);
+  c[ImGuiCol_Button]=color(dark?0x303137:0xe4e5e9);
+  c[ImGuiCol_ButtonHovered]=color(dark?0x41434c:0xd3d5dc);
+  c[ImGuiCol_Tab]=c[ImGuiCol_ChildBg];c[ImGuiCol_TabDimmed]=c[ImGuiCol_ChildBg];
+  c[ImGuiCol_TitleBg]=c[ImGuiCol_ChildBg];c[ImGuiCol_TitleBgActive]=c[ImGuiCol_ChildBg];
+  c[ImGuiCol_MenuBarBg]=c[ImGuiCol_ChildBg];c[ImGuiCol_Separator]=c[ImGuiCol_Border];
+  unsigned dark_accents[]={0xd6b77b,0x8db9ee,0x83c6a6,0xc0a0e4};
+  unsigned light_accents[]={0x795b20,0x245f9b,0x216c4b,0x71449a};
+  auto a=color(dark?dark_accents[accent]:light_accents[accent]);
+  for(auto id:{ImGuiCol_CheckMark,ImGuiCol_SliderGrab,ImGuiCol_SliderGrabActive,ImGuiCol_NavCursor,ImGuiCol_TabSelectedOverline,ImGuiCol_TabDimmedSelectedOverline,ImGuiCol_SeparatorActive})c[id]=a;
+  a.w=dark?.24f:.16f;for(auto id:{ImGuiCol_Header,ImGuiCol_ButtonActive,ImGuiCol_TabSelected,ImGuiCol_TabDimmedSelected,ImGuiCol_TextSelectedBg})c[id]=a;
+  a.w=dark?.34f:.23f;for(auto id:{ImGuiCol_HeaderHovered,ImGuiCol_HeaderActive,ImGuiCol_TabHovered})c[id]=a;
+  s.WindowPadding={12,12};s.FramePadding={8,5};s.ItemSpacing={8,7};s.ItemInnerSpacing={7,5};
+  s.WindowRounding=0;s.FrameRounding=s.PopupRounding=s.GrabRounding=4;
+  s.FrameBorderSize=s.WindowBorderSize=1;s.ScrollbarSize=12;s.GrabMinSize=16;s.DisabledAlpha=.55f;
+  s.ScaleAllSizes(scale);s.FontSizeBase=13;s.FontScaleMain=scale*font;
 }
 void apply_theme(const std::string &font_path) {
   auto &io = ImGui::GetIO();
@@ -88,7 +117,6 @@ void panel_header(const char *title, const char *detail) {
   draw->AddRectFilled({p.x - 12, p.y - 12}, {p.x + width + 12, p.y + 22},
                       ImGui::GetColorU32(ImGuiCol_ChildBg));
   draw->AddLine({p.x - 12, p.y + 22}, {p.x + width + 12, p.y + 22}, ImGui::GetColorU32(ImGuiCol_Border));
-  ImGui::PushFont(nullptr, 12);
   ImGui::TextUnformatted(title);
   if (detail[0]) {
     float text_width=ImGui::CalcTextSize(detail).x;
@@ -97,16 +125,12 @@ void panel_header(const char *title, const char *detail) {
       ImGui::TextDisabled("%s", detail);
     }
   }
-  ImGui::PopFont();
   ImGui::Dummy({0, 12});
 }
 bool primary_button(const char *label) {
-  ImGui::PushStyleColor(ImGuiCol_Button, color(0xd8bb84));
-  ImGui::PushStyleColor(ImGuiCol_ButtonHovered, color(0xeed4a4));
-  ImGui::PushStyleColor(ImGuiCol_ButtonActive, color(0xc6a76e));
-  ImGui::PushStyleColor(ImGuiCol_Text, color(0x252a31));
+  ImGui::PushStyleColor(ImGuiCol_Border, ImGui::GetStyleColorVec4(ImGuiCol_CheckMark));
   bool hit = ImGui::Button(label);
-  ImGui::PopStyleColor(4);
+  ImGui::PopStyleColor();
   return hit;
 }
 } // namespace studio::ui

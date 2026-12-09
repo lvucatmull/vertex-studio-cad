@@ -16,6 +16,7 @@ void Editor::draw(float dt) {
   auto &io = ImGui::GetIO();
   widgets = Json::object();
   panel_surface=-1;apply_preferences();
+  if(!controls_open)joint_create_mode=false;
   for(int i=0;i<feature_count;i++){if(feature_open(i)&&!previous_open[i])active_feature=i;previous_open[i]=feature_open(i);}
   if(active_feature<0||!feature_open(active_feature)||placements[active_feature].detached){active_feature=-1;for(int i=0;i<feature_count;i++)if(feature_open(i)&&!placements[i].detached){active_feature=i;break;}}
   if (playing && !dragging) command({{"op", "tick"}, {"delta", dt}});
@@ -116,18 +117,20 @@ void Editor::set_tool(int mode) {
 }
 void Editor::toolbox_panel(float top, float height) {
   panel("Tool Box",0,top,ImGui::GetIO().DisplaySize.x<1100?84:96,height);
-  ui::panel_header("TOOL BOX","");
-  if (ImGui::Selectable("Select  Q",select_only)) set_tool(-1);
+  bool small=ImGui::GetContentRegionAvail().x<ImGui::CalcTextSize("Rig / Layers").x+16;
+  ui::panel_header(small?"TOOLS":"TOOL BOX","");
+  if (ImGui::Selectable(small?"Q":"Select  Q",select_only)) set_tool(-1);
   remember("Select");
+  if(ImGui::IsItemHovered())ImGui::SetTooltip("Select (Q)");
   for (int t=0;t<3;t++) {
     if (ui::tool_button(tools[t],t,!select_only && tool==t)) set_tool(t);
     remember(tools[t]);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s local axes (%s)",tools[t], t==0 ? "W" : t==1 ? "E" : "R");
   }
   ImGui::Separator();
-  if(ImGui::Button("Rig / Layers"))controls_open=!controls_open;
+  if(ImGui::Button(small?"Rig":"Rig / Layers"))controls_open=!controls_open;
   remember("Rig / Layers");
-  if(ImGui::Button("Modeling\nToolkit"))modeling_open=!modeling_open;remember("Modeling Toolkit");
+  if(ImGui::Button(small?"Model":"Modeling\nToolkit"))modeling_open=!modeling_open;remember("Modeling Toolkit");
   if(ImGui::GetIO().DisplaySize.x>=1100){ImGui::TextDisabled("Q W E R");ImGui::TextWrapped("Select a joint, then transform.");}
   ImGui::End();
 }
@@ -137,7 +140,7 @@ void Editor::toolbar_panel(float w,float top) {
   panel("Toolbar", 0, menu_height, w, top-menu_height);
   ImGui::BeginDisabled(!edit_available());
   if(!native_chrome){
-  ImGui::TextColored({.85f, .73f, .5f, 1}, "ANIMATION STUDIO");
+  ImGui::TextUnformatted("ANIMATION STUDIO");
   ImGui::SameLine();
   ImGui::SetNextItemWidth(145);
   ImGui::Combo("##Character", &model_choice, "Robot arm\0Portfolio Human\0Lamp stage\0");
@@ -197,13 +200,14 @@ void Editor::outliner_panel(float x,float top,float width,float height) {
     }
     ImGui::SetCursorPosX(12 + depth * 9);
     std::string label = "   " + d.joints[i].name;
-    if (ImGui::Selectable(label.c_str(), engine.selected == int(i), 0, {0, 23}))
+    if (ImGui::Selectable(label.c_str(), engine.selected == int(i), 0, {0, ImGui::GetTextLineHeight()+10*ui_scale}))
       {selected_camera=-1;command({{"op", "select"}, {"joint", i}});}
     remember(d.joints[i].name.c_str());
+    if(ImGui::IsItemHovered())ImGui::SetTooltip("%s",d.joints[i].name.c_str());
     auto a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
     auto *draw = ImGui::GetWindowDrawList();
     float y = (a.y + b.y) * .5f;
-    ImU32 gold = IM_COL32(215, 187, 130, 255);
+    ImU32 gold = ImGui::GetColorU32(ImGuiCol_CheckMark);
     draw->AddQuad({a.x + 5, y - 3}, {a.x + 8, y}, {a.x + 5, y + 3}, {a.x + 2, y}, gold);
     if (engine.selected == int(i))
       draw->AddRectFilled({a.x, a.y}, {a.x + 2, b.y}, gold);
@@ -220,7 +224,7 @@ void Editor::channels_panel(float x,float top,float width,float height,bool embe
   ui::panel_header("CHANNEL BOX", "LOCAL");
   int joint = std::clamp(engine.selected, 0, int(d.joints.size()) - 1);
   engine.selected = joint;
-  ImGui::TextColored(ImVec4(.91f,.79f,.55f,1),"%s",d.joints[joint].name.c_str());
+  ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_CheckMark),"%s",d.joints[joint].name.c_str());
   bool compact_channels=height<460;
   if(compact_channels){ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,ImVec2(ImGui::GetStyle().FramePadding.x,2));ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,ImVec2(ImGui::GetStyle().ItemSpacing.x,3));}
   ImGui::PushItemFlag(ImGuiItemFlags_LiveEditOnInputScalar,true);
@@ -259,6 +263,7 @@ void Editor::channels_panel(float x,float top,float width,float height,bool embe
   remember("Key selected channels");
   ImGui::EndDisabled();
   ImGui::Text("%d unrecorded channels", int(d.draft.size()));
+  ImGui::BeginDisabled(d.draft.empty());if(ImGui::Button("Revert unrecorded pose"))command({{"op","seek"},{"frame",d.frame}});remember("Revert unrecorded pose");ImGui::EndDisabled();
   Json tween_selection=Json::array({{{"joint",joint},{"channel",channel}}});
   bool tween_available=engine.can_tween(tween_selection);
   ImGui::BeginDisabled(!tween_available && !tween_dragging);
@@ -296,14 +301,14 @@ void Editor::timeline_panel(float w,float top,float height) {
   panel("Timeline / Range / Graph Editor",0,top,w,height);
   ui::panel_header("TIMELINE",graph ? "GRAPH EDITOR" : "DOPE SHEET");
   bool was_playing=playing;
-  if(was_playing)ImGui::PushStyleColor(ImGuiCol_Button,ImVec4(.18f,.40f,.35f,1));
+  if(was_playing)ImGui::PushStyleColor(ImGuiCol_Button,ImGui::GetStyleColorVec4(ImGuiCol_Header));
   if (ImGui::Button(playing ? "Pause" : "Play"))
     playing = !playing;
   remember("Play");
   if(was_playing)ImGui::PopStyleColor();
   ImGui::SameLine();
   int frame = std::round(d.frame);
-  ImGui::SetNextItemWidth(94);
+  ImGui::SetNextItemWidth(94*ui_scale*font_scale);
   if (ImGui::InputInt("Current frame", &frame, 1, 24, ImGuiInputTextFlags_EnterReturnsTrue)) {
     playing = false;
     command({{"op", "seek"}, {"frame", frame}});
@@ -330,7 +335,7 @@ void Editor::timeline_panel(float w,float top,float height) {
   auto start = ImGui::GetCursorScreenPos();
   float tw = w - 32, th = std::max(70.f,height-(w>=1100?130:160));
   auto draw = ImGui::GetWindowDrawList();
-  draw->AddRectFilled(start, {start.x + tw, start.y + th}, IM_COL32(27, 33, 43, 255));
+  draw->AddRectFilled(start, {start.x + tw, start.y + th}, ImGui::GetColorU32(ImGuiCol_ChildBg));
   auto x = [&](float f) { return start.x + 12 + (f - 1) / (d.end - 1) * (tw - 24); };
   if (key_dragging && (!ImGui::IsMousePosValid() || ImGui::GetIO().AppFocusLost)) {
     command({{"op","endDrag"}});
@@ -388,7 +393,7 @@ void Editor::timeline_panel(float w,float top,float height) {
   }
   for (int i = 0; i < 9; i++) {
     float px = start.x + 12 + i * (tw - 24) / 8;
-    draw->AddLine({px, start.y}, {px, start.y + th}, IM_COL32(65, 77, 96, 180));
+    draw->AddLine({px, start.y}, {px, start.y + th}, ImGui::GetColorU32(ImGuiCol_Border));
   }
   if (graph) {
     if(compare_curves) for(int c=0;c<9;++c) if(c!=channel)
@@ -413,8 +418,8 @@ void Editor::timeline_panel(float w,float top,float height) {
     if(k.frame==key_frame) for(int side:{-1,1}) {
       float slope=side<0?k.inSlope:k.outSlope;
       ImVec2 handle{x(k.frame+side*8),y(k.value+side*8*slope)};
-      draw->AddLine(p,handle,IM_COL32(235,198,124,255));
-      draw->AddCircleFilled(handle,4,IM_COL32(235,198,124,255));
+      draw->AddLine(p,handle,ImGui::GetColorU32(ImGuiCol_CheckMark));
+      draw->AddCircleFilled(handle,4,ImGui::GetColorU32(ImGuiCol_CheckMark));
       widgets[side<0?"In tangent":"Out tangent"]={handle.x-6,handle.y-6,12,12};
       if(!tangent_dragging && ImGui::IsMouseClicked(0) && std::hypot(io.MousePos.x-handle.x,io.MousePos.y-handle.y)<8) {
         command({{"op","beginEdit"}}); tangent_dragging=true; tangent_side=side;key_value=k.value;playing=false;
@@ -435,7 +440,7 @@ void Editor::timeline_panel(float w,float top,float height) {
     }
     widgets["Key " + std::to_string(k.frame)] = {p.x - 7, p.y - 7, 14, 14};
   }
-  draw->AddLine({x(d.frame), start.y}, {x(d.frame), start.y + th}, IM_COL32(250, 210, 130, 255), 2);
+  draw->AddLine({x(d.frame), start.y}, {x(d.frame), start.y + th}, ImGui::GetColorU32(ImGuiCol_CheckMark), 2);
   ImGui::Dummy({tw, th});
   auto selected =
       std::find_if(keys.begin(), keys.end(), [&](auto k) { return k.frame == key_frame; });
@@ -493,9 +498,8 @@ void Editor::timeline_panel(float w,float top,float height) {
 void Editor::view_panel(float x,float y,float width,float height) {
   panel("Viewport",x,y,width,height);
   ImGui::Checkbox("Live rig", &show_rig);
-  ImGui::SameLine();
-  ImGui::TextDisabled("%s / %s", select_only ? "Select" : tools[tool],axis_space==1 && tool!=2?"WORLD":"LOCAL");
-  ImGui::SameLine();ImGui::TextColored(playing?ImVec4(.49f,.85f,.73f,1):ImVec4(.91f,.79f,.55f,1),"%s  %03d / %d",playing?"PLAYING":"FRAME",int(std::round(engine.document.frame)),engine.document.end);
+  if(width>460*ui_scale*font_scale){ImGui::SameLine();ImGui::TextDisabled("%s / %s", select_only ? "Select" : tools[tool],axis_space==1 && tool!=2?"WORLD":"LOCAL");}
+  ImGui::SameLine();ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_CheckMark),"%s  %03d / %d",playing?"PLAYING":"FRAME",int(std::round(engine.document.frame)),engine.document.end);
   viewport(ImGui::GetContentRegionAvail());
   ImGui::End();}
 void Editor::settings_panel(float x,float y,float width,float height,bool embedded) {

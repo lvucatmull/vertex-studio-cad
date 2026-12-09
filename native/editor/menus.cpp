@@ -13,6 +13,7 @@ std::vector<Editor::MenuCommand> Editor::menu_commands(){
   add("File/Export Scene","GLB...","",idle&&bool(export_scene_glb),[this]{export_scene_glb();});
   add("File","Export video...","",idle&&bool(export_video),[this]{export_video();});
   add("Create/Cameras","Camera","",idle,[this]{command({{"op","createCamera"}});selected_camera=int(engine.document.cameras.size())-1;open_feature(Camera);});
+  add("Create","Joint...","",idle,[this]{joint_create_mode=true;joint_parent=engine.selected;playing=false;open_feature(Rig);});
   add("Create","Lamp stage shot","",idle,[this]{lamp();});
   add("Panels","Look Through Selected","",selected_camera>=0&&selected_camera<int(d.cameras.size()),[this]{view_camera=selected_camera;});
   add("Panels","Perspective editor","",true,[this]{view_camera=-1;},view_camera==-1);
@@ -24,6 +25,7 @@ std::vector<Editor::MenuCommand> Editor::menu_commands(){
   for(int t=0;t<4;t++)add("Edit",names[t],keys[t],idle,[this,t]{set_tool(t-1);},t==0?select_only:!select_only&&tool==t-1);
   add("Modeling","Modeling Toolkit","",true,[this]{open_feature(Modeling);});
   add("Rigging","Rig / Constraints / Layers","",true,[this]{open_feature(Rig);});
+  add("Rigging","Create Joint...","",idle,[this]{joint_create_mode=true;joint_parent=engine.selected;playing=false;open_feature(Rig);});
   add("Rigging","Show rig","",true,[this]{show_rig=!show_rig;},show_rig);
   add("Animation",playing?"Pause":"Play"," ",idle,[this]{playing=!playing;},playing);
   add("Animation","Set pose key","",idle,[this]{command({{"op","poseKey"}});});
