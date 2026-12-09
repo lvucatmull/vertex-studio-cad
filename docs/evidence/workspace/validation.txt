@@ -1,0 +1,127 @@
+2026-12-10 Asia/Seoul — Animation Studio workspace/settings validation
+Branch: animation-studio
+Baseline: ef3144b
+CAD main reference: 80897eddaea27c7334dcb2a590976cf1726a3dba
+Platform: local arm64 macOS 26, Cocoa/Metal + browser WASM/WebGPU
+Dependencies: Emscripten 7.0.4, Dear ImGui 1.93.2 WIP
+Native verifier uses one app process at a time and isolated preferences/recovery.
+
+Desktop build
+
+> animation-studio@0.0.0 build:desktop
+> npm run generate:meshes && sh scripts/build-native-desktop.sh
+
+
+> animation-studio@0.0.0 generate:meshes
+> node scripts/generate-mesh-assets.mjs
+
+Generated 4 GLB assets in /Users/seongjoo/Desktop/portfolio/animation-studio-lamp/public/assets/meshes
+/Users/seongjoo/Desktop/portfolio/animation-studio-lamp/release/Animation Studio Native.app: replacing existing signature
+/Users/seongjoo/Desktop/portfolio/animation-studio-lamp/release/Animation Studio Native.app
+
+WASM build
+
+> animation-studio@0.0.0 prebuild:native
+> npm run sync:web-icons
+
+
+> animation-studio@0.0.0 sync:web-icons
+> node scripts/sync-web-icons.mjs
+
+Synced Original web icons from native app assets
+
+> animation-studio@0.0.0 build:native
+> sh scripts/build-wasm-runtime.sh
+
+Built native runtime in /Users/seongjoo/Desktop/portfolio/animation-studio-lamp/public/native-runtime
+
+Core regression
+
+> animation-studio@0.0.0 test:core
+> c++ -std=c++20 -Inative/core native/core/*.cpp native/tests/core_test.cpp -o /private/tmp/studio-core-tests && /private/tmp/studio-core-tests
+
+PASS core: parent-relative local axes/move/rotation, live drag snapshots, one-step undo/redo with preexisting draft, skinning arena, platform-free API/project
+
+Workspace state regression
+
+> animation-studio@0.0.0 test:workspace
+> c++ -std=c++20 -Inative/core native/core/*.cpp native/tests/workspace_state_test.cpp -o /private/tmp/studio-workspace-tests && /private/tmp/studio-workspace-tests
+
+PASS workspace: detached rendering/light edits preserve draft, undo/redo and atomic rejection
+
+Architecture
+
+> animation-studio@0.0.0 test:architecture
+> node --test tests/architecture.test.mjs
+
+✔ core and shared UI do not depend on platform entry points or SDKs (33.75475ms)
+✔ platform sources moved and both builds compile the single shared editor and core (2.21925ms)
+✔ graphics snapshots and projection belong to the platform-free engine (1.825208ms)
+✔ scene export shares camera/material/light/shadow drawing, never the editor framebuffer or crop (3.016875ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 171.944541
+
+Export bridge
+
+> animation-studio@0.0.0 test:export
+> node --test tests/command-bridge.test.mjs tests/webm.test.mjs
+
+✔ real 1440-key UI shot is marshalled on heap without touching WASM stack (17.383958ms)
+✔ maximum embedded RGBA payload uses heap and frees it on both paths (58.0185ms)
+✔ VP9 mux uses each encoded frame once at its authored microsecond PTS (23.553ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 196.486208
+
+Sites
+
+> animation-studio@0.0.0 test:sites
+> node --test tests/sites-worker.test.mjs
+
+✔ serves existing static assets without a fallback (24.299541ms)
+✔ falls back to index.html for an unknown app route (0.852833ms)
+✔ does not turn missing API or write requests into the app shell (0.381792ms)
+✔ emits the files required by Sites packaging (4.928792ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 137.468292
+
+Native integration / process restart
+PASS native workspace: real menus and ImGui clicks, independent OS windows, shared edits, close/reopen, persisted appearance/layout after process restart and defaults
+
+Playwright final regression
+(node:54040) ExperimentalWarning: CommonJS module /opt/homebrew/lib/node_modules/npm/node_modules/debug/src/node.js is loading ES Module /opt/homebrew/lib/node_modules/npm/node_modules/supports-color/index.js using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:54064) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:54064) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 tests/e2e/modeling-rendering.spec.mjs:9:1 › Menu / Modeling / Rendering Spec: real input, skin compatibility, embedded PNG and live shadows (1.6m)
+  ✓  2 tests/e2e/multiclip.spec.mjs:7:1 › multiclip selection, cancel, draft protection, edit and embedded roundtrip (17.3s)
+  ✓  3 tests/e2e/multiclip.spec.mjs:23:1 › failed selected clip leaves shot untouched and permits shorter clip retry (6.2s)
+  ✓  4 tests/e2e/workspace.spec.mjs:8:1 › workspace: menu, dock, detach, edit, close, reopen, persistent appearance and layout (18.7s)
+
+  4 passed (2.4m)
+
+Production frontend: npm run build succeeded; Vite/Sites output prepared. Existing chunk-size warning only.
+Native OS observation: window id 105236, Render Settings, 460x652, standard close/fullscreen/minimize controls.

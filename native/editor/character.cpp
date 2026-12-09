@@ -2,9 +2,10 @@
 #include <algorithm>
 namespace studio {
 void Editor::character_panel(){
+  if(!feature_here(Rig))return;
   ImGui::SetNextWindowSize({540,650},ImGuiCond_FirstUseEver);
   ImGui::SetNextWindowPos({340,100},ImGuiCond_FirstUseEver);
-  if(!ImGui::Begin("Character / Animation Layers",&controls_open)){ImGui::End();return;}
+  if(!begin_feature(Rig)){ImGui::End();return;}
   auto &d=engine.document;
   bool show_rules=ImGui::CollapsingHeader("Local channel locks / rotation limits");remember("Local channel rules");
   if(show_rules){

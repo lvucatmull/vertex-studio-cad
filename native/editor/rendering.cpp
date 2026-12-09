@@ -16,9 +16,9 @@ ImTextureRef Editor::texture_ref(){
 }
 void Editor::rendering_panels(){
   auto &d=engine.document;
-  if(render_open){
+  if(render_open&&feature_here(Render)){
     ImGui::SetNextWindowSize({350,260},ImGuiCond_FirstUseEver);
-    if(ImGui::Begin("Render Settings",&render_open)){
+    if(begin_feature(Render)){
       for(auto method:{"Preview","RayTracing"}){if(ImGui::RadioButton(method,d.rendering.value("engine",std::string("Preview"))==method))command({{"op","renderSettings"},{"settings",{{"engine",method}}}});remember((std::string("Render engine ")+method).c_str());}
       for(auto backend:{"CPU","GPU"}){auto label=std::string("Ray backend ")+backend;if(ImGui::RadioButton(label.c_str(),d.rendering.value("rayBackend",std::string("CPU"))==backend))command({{"op","renderSettings"},{"settings",{{"rayBackend",backend}}}});remember(label.c_str());}
       ImGui::TextWrapped("GPU: %s. Failures stop export; select CPU to retry.",gpu_backend.c_str());
@@ -30,18 +30,18 @@ void Editor::rendering_panels(){
       ImGui::TextWrapped("Editor: fast preview. Export RayTracing: shared BVH closest surface, smooth normals, 4 pixel samples, 4 area-light shadow rays and one ground reflection bounce. Infinite ground receiver. GPU compute traversal; no dedicated RT hardware claim or global illumination.");
     }ImGui::End();
   }
-  if(textures_open){
+  if(textures_open&&feature_here(Textures)){
     ImGui::SetNextWindowSize({350,350},ImGuiCond_FirstUseEver);
-    if(ImGui::Begin("Texture Assets",&textures_open)){
+    if(begin_feature(Textures)){
       for(auto name:{"checker","fabric"}){if(ImGui::Button(name))command({{"op","renderSettings"},{"settings",{{"texture",name},{"mode","Textured"}}}});remember((std::string("Texture ")+name).c_str());ImGui::SameLine();}ImGui::NewLine();
       ImGui::BeginDisabled(!import_texture||!edit_available());if(ImGui::Button("Import PNG..."))import_texture();remember("Import PNG");ImGui::EndDisabled();
       ImGui::Image(texture_ref(),{160,160});
       ImGui::TextWrapped("Original checker and fabric assets. PNG imports are embedded as RGBA in the project, maximum 512 x 512. Imported UVs or fixed rest-space planar mapping follow skinning and vertex edits.");
     }ImGui::End();
   }
-  if(lights_open){
+  if(lights_open&&feature_here(Lights)){
     ImGui::SetNextWindowSize({390,440},ImGuiCond_FirstUseEver);
-    if(ImGui::Begin("Lights",&lights_open)){
+    if(begin_feature(Lights)){
       auto lights=d.lights;
       ImGui::BeginDisabled(!edit_available()||lights.size()>=8);
       for(auto type:{"directional","point"}){

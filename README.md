@@ -18,6 +18,7 @@
 - `Rendering > Texture Assets`: 자체 제작 checker/fabric 또는 사용자 PNG를 적용합니다. PNG 픽셀을 샷에 포함해 오프라인에서 다시 엽니다.
 - `Rendering > Lights`: 방향광/점광원을 추가·선택하고 위치/방향·색·강도·활성을 편집합니다. 최신 변형 삼각형 BVH로 바닥과 메시의 실제 광원 가시성을 다시 계산합니다.
 - `Window > Restore workspace`: 기본 패널을 복구합니다. `File` 메뉴는 열기·저장·복구·영상 출력을 제공합니다.
+- 기능 패널의 `Detach` / `Dock Right`로 오른쪽 도킹과 분리를 전환합니다. macOS는 독립 OS 창, 웹은 캔버스 안의 이동 가능한 창을 사용합니다. macOS 앱 메뉴 `Settings...` (`⌘,`), 웹 `Window > Settings...`에서 테마·UI/글꼴 배율·강조색과 저장된 배치를 관리합니다. [사용법·플랫폼 제약·검증 화면](docs/workspace-panels-settings-ko.md).
 
 [조작·수용 조건 Spec](docs/MODELING-RENDERING-SPEC.ko.md) · [검증 및 실제 한계](deliverables/modeling-rendering/VALIDATION.ko.md) · [전후 비교 HTML](deliverables/modeling-rendering/comparison.html).
 

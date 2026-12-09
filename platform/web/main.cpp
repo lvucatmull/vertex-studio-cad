@@ -677,6 +677,12 @@ int main() {
     };
 
     shared_editor->new_shot("industrial-robot-arm-rigged");
+    shared_editor->platform_dark=[](){return bool(EM_ASM_INT({return matchMedia('(prefers-color-scheme: dark)').matches;}));};
+    shared_editor->save_preferences=[](const std::string &text){
+      int ok=EM_ASM_INT({try{localStorage.setItem('studio-workspace-preferences-v1',UTF8ToString($0));return 1;}catch(e){return 0;}},text.c_str());
+      if(!ok)throw std::runtime_error("Browser storage is unavailable");
+    };
+    try{const char *stored=emscripten_run_script_string("(()=>{try{return localStorage.getItem('studio-workspace-preferences-v1')||'{}';}catch(e){return '{}';}})()");shared_editor->load_preferences(studio::Json::parse(stored));}catch(const std::exception&e){shared_editor->status=std::string("Preferences reset: ")+e.what();}
     shared_editor->save_file = [](const std::string &text) {
       EM_ASM({ window.studioSave(UTF8ToString($0)); }, text.c_str());
     };

@@ -86,10 +86,10 @@ void panel_header(const char *title, const char *detail) {
   auto *draw = ImGui::GetWindowDrawList();
   float width = ImGui::GetContentRegionAvail().x;
   draw->AddRectFilled({p.x - 12, p.y - 12}, {p.x + width + 12, p.y + 22},
-                      IM_COL32(40, 45, 52, 255));
-  draw->AddLine({p.x - 12, p.y + 22}, {p.x + width + 12, p.y + 22}, IM_COL32(55, 62, 72, 255));
+                      ImGui::GetColorU32(ImGuiCol_ChildBg));
+  draw->AddLine({p.x - 12, p.y + 22}, {p.x + width + 12, p.y + 22}, ImGui::GetColorU32(ImGuiCol_Border));
   ImGui::PushFont(nullptr, 12);
-  ImGui::TextColored({.8f, .84f, .9f, 1}, "%s", title);
+  ImGui::TextUnformatted(title);
   if (detail[0]) {
     float text_width=ImGui::CalcTextSize(detail).x;
     if(width>ImGui::CalcTextSize(title).x+text_width+24){

@@ -1,0 +1,329 @@
+{
+  "draftBefore": 1,
+  "draftAfter": 1,
+  "detachedEdit": "Wireframe",
+  "changed": {
+    "accent": 1,
+    "activePanel": 8,
+    "dockWidth": 420,
+    "fontScale": 1.149999976158142,
+    "panels": [
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": true,
+        "open": true,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": false,
+        "open": true,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      }
+    ],
+    "theme": 1,
+    "uiScale": 1.100000023841858,
+    "version": 1,
+    "visibility": [
+      true,
+      true,
+      true,
+      false,
+      true
+    ]
+  },
+  "restored": {
+    "accent": 1,
+    "activePanel": 8,
+    "dockWidth": 420,
+    "fontScale": 1.149999976158142,
+    "panels": [
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": true,
+        "open": true,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": false,
+        "open": true,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      }
+    ],
+    "theme": 1,
+    "uiScale": 1.100000023841858,
+    "version": 1,
+    "visibility": [
+      true,
+      true,
+      true,
+      false,
+      true
+    ]
+  },
+  "defaults": {
+    "accent": 0,
+    "activePanel": 8,
+    "dockWidth": 420,
+    "fontScale": 1,
+    "panels": [
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      },
+      {
+        "detached": false,
+        "open": true,
+        "rect": [
+          80,
+          100,
+          460,
+          620
+        ]
+      }
+    ],
+    "theme": 0,
+    "uiScale": 1,
+    "version": 1,
+    "visibility": [
+      true,
+      true,
+      true,
+      false,
+      true
+    ]
+  }
+}

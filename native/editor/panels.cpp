@@ -15,6 +15,9 @@ static void panel(const char *name, float x, float y, float w, float h) {
 void Editor::draw(float dt) {
   auto &io = ImGui::GetIO();
   widgets = Json::object();
+  panel_surface=-1;apply_preferences();
+  for(int i=0;i<feature_count;i++){if(feature_open(i)&&!previous_open[i])active_feature=i;previous_open[i]=feature_open(i);}
+  if(active_feature<0||!feature_open(active_feature)||placements[active_feature].detached){active_feature=-1;for(int i=0;i<feature_count;i++)if(feature_open(i)&&!placements[i].detached){active_feature=i;break;}}
   if (playing && !dragging) command({{"op", "tick"}, {"delta", dt}});
   if (!native_chrome && !io.WantTextInput && !input_locked) {
     if (edit_available() && (io.KeyCtrl || io.KeySuper) && ImGui::IsKeyPressed(ImGuiKey_Z))
@@ -25,9 +28,10 @@ void Editor::draw(float dt) {
     if (ImGui::IsKeyPressed(ImGuiKey_E)) set_tool(1);
     if (ImGui::IsKeyPressed(ImGuiKey_R)) set_tool(2);
   }
-  float w = io.DisplaySize.x, h = io.DisplaySize.y, bottom = std::clamp(h*.27f,230.f,290.f), top = native_chrome?46:108;
+  float w = io.DisplaySize.x, h = io.DisplaySize.y, bottom = std::clamp(h*.27f,230.f,290.f), top = (native_chrome?46:108)*std::max(1.f,ui_scale*font_scale);
   bool compact=w<1100||h<800;
   float toolbox = w<1100?84:96, left = w<1100?180:208, right = w<1100?250:276;
+  float feature_width=active_feature>=0&&!placements[active_feature].detached?std::min(dock_width,w*.48f):0;
   if(!panel_visible[0])toolbox=0;if(!panel_visible[1])left=0;if(!panel_visible[2]&&!panel_visible[3])right=0;
   float height=std::max(160.f,h-top-bottom);
   if(!panel_visible[4]){bottom=0;height=h-top;}
@@ -36,39 +40,21 @@ void Editor::draw(float dt) {
   toolbar_panel(w,top);
   if(panel_visible[0])toolbox_panel(top,height);
   if(panel_visible[1])outliner_panel(toolbox,top,left,height);
-  if(compact&&right){
+  if(feature_width)right=feature_width;
+  if(!feature_width&&compact&&right){
     panel("Inspector",w-right,top,right,height);
     if(ImGui::BeginTabBar("Inspector tabs")){
       if(panel_visible[2]&&ImGui::BeginTabItem("Channels")){channels_panel(0,0,right,height-45,true);ImGui::EndTabItem();}remember("Inspector Channels");
       if(panel_visible[3]&&ImGui::BeginTabItem("Tool Settings")){settings_panel(0,0,right,height-45,true);ImGui::EndTabItem();}remember("Inspector Tools");
       ImGui::EndTabBar();
     }ImGui::End();
-  }else{
+  }else if(!feature_width){
     if(panel_visible[2])channels_panel(w-right,top,right,panel_visible[3]?height-190:height);
     if(panel_visible[3])settings_panel(w-right,top+(panel_visible[2]?height-190:0),right,panel_visible[2]?190:height);
   }
-  if(panel_visible[4])timeline_panel(w,h-bottom,bottom);
+  if(panel_visible[4])timeline_panel(w-feature_width,h-bottom,bottom);
   view_panel(toolbox+left,top,w-toolbox-left-right,height);
-  if(review_open){
-    auto &d=engine.document;ImGui::SetNextWindowSize({360,330},ImGuiCond_FirstUseEver);ImGui::Begin("Shot Review",&review_open);
-    ImGui::InputText("Marker name",marker_name,sizeof(marker_name));remember("Review marker name");
-    if(ImGui::Button("Mark current frame"))command({{"op","reviewMarker"},{"name",std::string(marker_name)}});remember("Mark current frame");
-    ImGui::Checkbox("Skeleton pose ghosts",&pose_ghosts);remember("Pose ghosts");ImGui::SliderInt("Frame spacing",&ghost_spacing,1,24);
-    ImGui::TextWrapped("Past / future authored skeleton poses. Editor only; excluded from renders and GLB. Unrecorded draft is excluded.");
-    auto markers=d.review_markers;for(auto &m:markers){int f=m.at("frame");ImGui::PushID(f);std::string label=std::to_string(f)+"  "+m.at("name").get<std::string>();if(ImGui::Button(label.c_str())){playing=false;command({{"op","seek"},{"frame",f}});}remember(("Review "+std::to_string(f)).c_str());ImGui::SameLine();if(ImGui::SmallButton("Remove"))command({{"op","reviewMarker"},{"frame",f},{"remove",true}});ImGui::PopID();}
-    ImGui::End();
-  }
-  if(import_options_open){
-    ImGui::SetNextWindowSize({430,0},ImGuiCond_FirstUseEver);
-    ImGui::Begin("Import Options",&import_options_open,ImGuiWindowFlags_AlwaysAutoResize);
-    ImGui::TextUnformatted("Add GLB to the current shot");
-    ImGui::InputText("Name prefix",import_namespace,sizeof(import_namespace));
-    ImGui::Checkbox("Select imported model",&select_imported);
-    ImGui::Checkbox("Convert PBR factors to matte",&matte_conversion);
-    ImGui::TextWrapped("Embedded triangles, skin joints/weights/inverse binds and a selected source TRS clip. Clips are sampled at shot FPS from frame 1; extend the shot first if needed. Existing keys, range and cameras stay intact.");
-    ImGui::TextWrapped("Matte base colors only. Cameras/lights, morphs, vertex colors, textures, retargeting are not supported. Maximum 256 nodes and four influences per vertex.");
-    if(ImGui::Button("Choose GLB...")&&import_model_file)import_model_file();remember("Choose GLB");ImGui::End();
-  }
+  draw_features();
   if(!import_clips.empty()){
     ImGui::OpenPopup("Choose source clip");
     ImGui::SetNextWindowSize({460,0},ImGuiCond_Appearing);
@@ -92,11 +78,35 @@ void Editor::draw(float dt) {
     if(ImGui::Button("Dismiss")||ImGui::IsKeyPressed(ImGuiKey_Escape))open=false;
     ImGui::End();if(!open)import_notice.clear();
   }
-  if(controls_open) character_panel();
-  camera_panel();
-  if(modeling_open) modeling_panel();
-  rendering_panels();
   ImGui::EndDisabled();
+  persist_preferences();
+}
+void Editor::draw_features(){
+  if(review_open&&feature_here(Review)){
+    auto &d=engine.document;ImGui::SetNextWindowSize({360,330},ImGuiCond_FirstUseEver);if(begin_feature(Review)){
+    ImGui::InputText("Marker name",marker_name,sizeof(marker_name));remember("Review marker name");
+    if(ImGui::Button("Mark current frame"))command({{"op","reviewMarker"},{"name",std::string(marker_name)}});remember("Mark current frame");
+    ImGui::Checkbox("Skeleton pose ghosts",&pose_ghosts);remember("Pose ghosts");ImGui::SliderInt("Frame spacing",&ghost_spacing,1,24);
+    ImGui::TextWrapped("Past / future authored skeleton poses. Editor only; excluded from renders and GLB. Unrecorded draft is excluded.");
+    auto markers=d.review_markers;for(auto &m:markers){int f=m.at("frame");ImGui::PushID(f);std::string label=std::to_string(f)+"  "+m.at("name").get<std::string>();if(ImGui::Button(label.c_str())){playing=false;command({{"op","seek"},{"frame",f}});}remember(("Review "+std::to_string(f)).c_str());ImGui::SameLine();if(ImGui::SmallButton("Remove"))command({{"op","reviewMarker"},{"frame",f},{"remove",true}});ImGui::PopID();}
+    }ImGui::End();
+  }
+  if(import_options_open&&feature_here(Import)){
+    ImGui::SetNextWindowSize({430,0},ImGuiCond_FirstUseEver);
+    if(begin_feature(Import)){
+    ImGui::TextUnformatted("Add GLB to the current shot");
+    ImGui::InputText("Name prefix",import_namespace,sizeof(import_namespace));
+    ImGui::Checkbox("Select imported model",&select_imported);
+    ImGui::Checkbox("Convert PBR factors to matte",&matte_conversion);
+    ImGui::TextWrapped("Embedded triangles, skin joints/weights/inverse binds and a selected source TRS clip. Clips are sampled at shot FPS from frame 1; extend the shot first if needed. Existing keys, range and cameras stay intact.");
+    ImGui::TextWrapped("Matte base colors only. Cameras/lights, morphs, vertex colors, textures, retargeting are not supported. Maximum 256 nodes and four influences per vertex.");
+    if(ImGui::Button("Choose GLB...")&&import_model_file)import_model_file();remember("Choose GLB");}ImGui::End();
+  }
+  if(controls_open)character_panel();
+  camera_panel();
+  if(modeling_open)modeling_panel();
+  rendering_panels();
+  preferences_panel();
 }
 void Editor::set_tool(int mode) {
   if (dragging || key_dragging) command({{"op", "endDrag"}});
@@ -123,7 +133,8 @@ void Editor::toolbox_panel(float top, float height) {
 }
 void Editor::toolbar_panel(float w,float top) {
   auto &d = engine.document;
-  panel("Toolbar", 0, native_chrome?0:26, w, top-(native_chrome?0:26));
+  float menu_height=native_chrome?0:std::max(26.f,ImGui::GetFrameHeight());
+  panel("Toolbar", 0, menu_height, w, top-menu_height);
   ImGui::BeginDisabled(!edit_available());
   if(!native_chrome){
   ImGui::TextColored({.85f, .73f, .5f, 1}, "ANIMATION STUDIO");
@@ -152,13 +163,13 @@ void Editor::toolbar_panel(float w,float top) {
     command({{"op", "shot"}, {"name", name}});
   remember("Shot name");
   ImGui::SameLine();
-  ImGui::SetNextItemWidth(95);
+  ImGui::SetNextItemWidth(110*std::max(1.f,ui_scale*font_scale));
   int end = d.end;
   if (ImGui::InputInt("End", &end, 1, 24, ImGuiInputTextFlags_EnterReturnsTrue))
     command({{"op", "shot"}, {"end", end}});
   remember("End frame");
   ImGui::SameLine();
-  ImGui::SetNextItemWidth(85);
+  ImGui::SetNextItemWidth(105*std::max(1.f,ui_scale*font_scale));
   int fps = d.fps;
   if (ImGui::InputInt("FPS", &fps, 1, 6, ImGuiInputTextFlags_EnterReturnsTrue))
     command({{"op", "shot"}, {"fps", fps}});

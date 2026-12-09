@@ -11,7 +11,7 @@
   auto &c=commands[index];item.state=c.selected?NSControlStateValueOn:NSControlStateValueOff;
   // Give text editing to the ImGui text receiver; bare tool keys must type normally.
   bool text=ImGui::GetCurrentContext()&&ImGui::GetIO().WantTextInput;
-  return c.enabled&&!(text&&!c.key.empty());
+  return c.enabled&&!(text&&!c.key.empty()&&c.key!=",");
 }
 - (void)menuNeedsUpdate:(NSMenu*)menu {
   auto commands=editor->menu_commands();for(NSMenuItem *item in menu.itemArray)if(item.target==self){auto &c=commands[item.tag];item.title=@(c.label.c_str());[self validateMenuItem:item];}
@@ -34,7 +34,7 @@
 @end
 @implementation StudioMainMenu
 - (BOOL)performKeyEquivalent:(NSEvent*)event {
-  if(editor&&ImGui::GetCurrentContext()&&ImGui::GetIO().WantTextInput)return NO;
+  if(editor&&ImGui::GetCurrentContext()&&ImGui::GetIO().WantTextInput&&!([event.charactersIgnoringModifiers isEqualToString:@","]&&(event.modifierFlags&NSEventModifierFlagCommand)))return NO;
   return [super performKeyEquivalent:event];
 }
 @end
@@ -53,6 +53,7 @@ static void install_editor_chrome(NSWindow *window,bool enabled){
     bool tool=c.menu=="Edit"&&(c.key=="q"||c.key=="w"||c.key=="e"||c.key=="r");
     item.keyEquivalentModifierMask=(tool||c.key==" ")?0:NSEventModifierFlagCommand;
     if(c.key=="Z"){item.keyEquivalent=@"z";item.keyEquivalentModifierMask=NSEventModifierFlagCommand|NSEventModifierFlagShift;}
+    if(c.label=="Settings...")parent=app.submenu;
     [parent addItem:item];
   }
   NSApp.mainMenu=root;

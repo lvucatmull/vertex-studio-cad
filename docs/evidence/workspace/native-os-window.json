@@ -1,0 +1,23 @@
+{
+  "app": {
+    "bundleId": "studio.animation.native",
+    "name": "Animation Studio Native",
+    "pid": 54122
+  },
+  "window": {
+    "id": 105236,
+    "x": 80,
+    "width": 460,
+    "isOffscreen": false,
+    "y": 328,
+    "screenIndex": 0,
+    "title": "Render Settings",
+    "isMinimized": false,
+    "platform": {
+      "layer": 0
+    },
+    "height": 652
+  },
+  "accessibility": "App=studio.animation.native (pid 54122)\nWindow: \"Render Settings\", App: Animation Studio Native.\n\n0 standard window Render Settings\n\t1 close button\n\t2 full screen button, Secondary Actions: zoom the window\n\t3 minimize button\n\t4 text Render Settings\n\nNo UI element is currently focused.",
+  "screenshot": "native-os-window.png"
+}

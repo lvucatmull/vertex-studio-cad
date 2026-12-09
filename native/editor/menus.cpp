@@ -7,36 +7,37 @@ std::vector<Editor::MenuCommand> Editor::menu_commands(){
   add("File","New shot","n",idle,[this]{new_shot(model_choice==2?"lamp-stage-rigged":model_choice?"portfolio-human-rigged":"industrial-robot-arm-rigged");});
   add("File","Open project...","o",idle&&bool(open_file),[this]{open_file();});
   add("File","Import...","i",idle&&bool(import_model_file),[this]{import_model_file();});
-  add("File","Import Options...","",idle,[this]{import_options_open=true;});
+  add("File","Import Options...","",idle,[this]{open_feature(Import);});
   add("File","Save project","s",idle&&bool(save_file),[this]{save_file(engine.document.save().dump(2));});
   add("File","Restore recovery","",idle&&bool(restore_recovery),[this]{restore_recovery();});
   add("File/Export Scene","GLB...","",idle&&bool(export_scene_glb),[this]{export_scene_glb();});
   add("File","Export video...","",idle&&bool(export_video),[this]{export_video();});
-  add("Create/Cameras","Camera","",idle,[this]{command({{"op","createCamera"}});selected_camera=int(engine.document.cameras.size())-1;camera_open=true;});
+  add("Create/Cameras","Camera","",idle,[this]{command({{"op","createCamera"}});selected_camera=int(engine.document.cameras.size())-1;open_feature(Camera);});
   add("Create","Lamp stage shot","",idle,[this]{lamp();});
   add("Panels","Look Through Selected","",selected_camera>=0&&selected_camera<int(d.cameras.size()),[this]{view_camera=selected_camera;});
   add("Panels","Perspective editor","",true,[this]{view_camera=-1;},view_camera==-1);
-  add("Panels","Camera Attributes","",selected_camera>=0,[this]{camera_open=true;});
+  add("Panels","Camera Attributes","",selected_camera>=0,[this]{open_feature(Camera);});
   add("Panels","Resolution Gate 16:9","",true,[this]{resolution_gate=!resolution_gate;},resolution_gate);
   add("Edit","Undo","z",idle&&!d.past.empty(),[this]{command({{"op","undo"}});});
   add("Edit","Redo","Z",idle&&!d.future.empty(),[this]{command({{"op","redo"}});});
   const char* names[]={"Select","Move","Rotate","Scale"};const char* keys[]={"q","w","e","r"};
   for(int t=0;t<4;t++)add("Edit",names[t],keys[t],idle,[this,t]{set_tool(t-1);},t==0?select_only:!select_only&&tool==t-1);
-  add("Modeling","Modeling Toolkit","",true,[this]{modeling_open=true;});
-  add("Rigging","Rig / Constraints / Layers","",true,[this]{controls_open=true;});
+  add("Modeling","Modeling Toolkit","",true,[this]{open_feature(Modeling);});
+  add("Rigging","Rig / Constraints / Layers","",true,[this]{open_feature(Rig);});
   add("Rigging","Show rig","",true,[this]{show_rig=!show_rig;},show_rig);
   add("Animation",playing?"Pause":"Play"," ",idle,[this]{playing=!playing;},playing);
   add("Animation","Set pose key","",idle,[this]{command({{"op","poseKey"}});});
-  add("Animation","Shot Review","",true,[this]{review_open=true;});
+  add("Animation","Shot Review","",true,[this]{open_feature(Review);});
   add("Animation","Graph Editor","",true,[this]{panel_visible[4]=true;graph=true;});
   add("Examples","Wave example","",idle,[this]{wave();});
-  add("Rendering","Render Settings","",true,[this]{render_open=true;});
-  add("Rendering","Texture Assets","",true,[this]{textures_open=true;});
-  add("Rendering","Lights","",true,[this]{lights_open=true;});
+  add("Rendering","Render Settings","",true,[this]{open_feature(Render);});
+  add("Rendering","Texture Assets","",true,[this]{open_feature(Textures);});
+  add("Rendering","Lights","",true,[this]{open_feature(Lights);});
   const char* panels[]={"Tool Box","Outliner","Channel Box","Tool Settings","Timeline"};
   for(int n=0;n<5;n++)add("Window",panels[n],"",true,[this,n]{panel_visible[n]=!panel_visible[n];},panel_visible[n]);
   for(auto pair:std::vector<std::pair<const char*,bool*>>{{"Modeling Toolkit",&modeling_open},{"Rig / Layers",&controls_open},{"Render Settings",&render_open},{"Texture Assets",&textures_open},{"Lights",&lights_open}}){auto flag=pair.second;add("Window",pair.first,"",true,[flag]{*flag=!*flag;},*flag);}
-  add("Window","Restore workspace","",true,[this]{if(engine.drag_base)command({{"op","cancelDrag"}});vertex_editing=false;panel_visible.fill(true);modeling_open=controls_open=render_open=textures_open=lights_open=false;graph=false;});
+  add("Window","Restore workspace","",idle,[this]{reset_workspace();panel_visible.fill(true);if(native_chrome)panel_visible[0]=false;});
+  add("Window","Settings...",",",true,[this]{open_feature(Preferences);});
   for(auto &c:result)c.enabled=c.enabled&&!input_locked;
   return result;
 }
@@ -57,10 +58,11 @@ void Editor::menu_bar(){
   }ImGui::EndMainMenuBar();
 }
 void Editor::modeling_panel(){
+  if(!feature_here(Modeling))return;
   auto &d=engine.document;
   ImGui::SetNextWindowPos({ImGui::GetIO().DisplaySize.x-390,130},ImGuiCond_FirstUseEver);
   ImGui::SetNextWindowSize({370,360},ImGuiCond_FirstUseEver);
-  if(ImGui::Begin("Modeling Toolkit",&modeling_open)){
+  if(begin_feature(Modeling)){
     ImGui::TextUnformatted("VERTEX COMPONENTS");
     ImGui::TextWrapped("Select a vertex in the viewport or by index. Position is in rest/model space; the rig still deforms the edited surface.");
     ImGui::BeginDisabled(vertex_editing);

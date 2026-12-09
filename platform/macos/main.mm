@@ -14,6 +14,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <memory>
+#include <map>
 static studio::Engine engine;
 static std::unique_ptr<studio::Editor> editor;
 #include "editor_chrome.mm"
@@ -151,6 +152,8 @@ static void start_export() {
   export_sequence.emplace(engine.document.end,engine.document.fps);export_trace=studio::Json::array();
   exporting=true;export_frame=1;original_frame=engine.document.frame;editor->playing=false;editor->input_locked=true;writer=nil;
 }
+#include "panel_windows.mm"
+#include "workspace_probe.mm"
 @interface StudioController : NSViewController <MTKViewDelegate, NSWindowDelegate>
 @property(nonatomic, strong) id<MTLCommandQueue> queue;
 @end
@@ -182,6 +185,7 @@ static void start_export() {
 }
 - (void)drawInMTKView:(MTKView *)view {
   @autoreleasepool {
+    ImGui::SetCurrentContext(main_context);
     ImGuiIO &io = ImGui::GetIO();
     io.DisplaySize = {float(view.bounds.size.width), float(view.bounds.size.height)};
     float scale = view.window.backingScaleFactor;
@@ -899,6 +903,7 @@ static void start_export() {
     ImGui::NewFrame();
     editor->draw(io.DeltaTime);
     ImGui::Render();
+    sync_panel_windows();
     auto buffer = [self.queue commandBuffer];
     descriptor.colorAttachments[0].clearColor = MTLClearColorMake(.08, .1, .13, 1);
     if(drawable||self_test){auto encoder=[buffer renderCommandEncoderWithDescriptor:descriptor];ImGui_ImplMetal_RenderDrawData(ImGui::GetDrawData(),buffer,encoder);[encoder endEncoding];if(drawable)[buffer presentDrawable:drawable];}
@@ -985,7 +990,7 @@ int main(int argc, char **argv) {
     if (output_directory.empty())
       output_directory = std::string(NSHomeDirectory().UTF8String) + "/Movies/Animation Studio";
     std::filesystem::create_directories(output_directory);
-    [NSApplication sharedApplication];
+    [StudioApplication sharedApplication];
     [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
     export_only_test=std::getenv("STUDIO_EXPORT_TEST")!=nullptr;if(export_only_test)self_test=true;
     metal_device = MTLCreateSystemDefaultDevice();
@@ -993,6 +998,7 @@ int main(int argc, char **argv) {
       return 2;
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
+    main_context=ImGui::GetCurrentContext();
     ImGui::GetIO().IniFilename = nullptr;
     ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     ImGui::StyleColorsDark();
@@ -1091,8 +1097,14 @@ int main(int argc, char **argv) {
     window.title = @"Animation Studio Native — C++ / Metal / Dear ImGui";
     window.contentViewController = [StudioController new];
     install_editor_chrome(window, !self_test);
+    editor->platform_dark=[](){return [[NSApp.effectiveAppearance bestMatchFromAppearancesWithNames:@[NSAppearanceNameDarkAqua,NSAppearanceNameAqua]] isEqualToString:NSAppearanceNameDarkAqua];};
+    NSUserDefaults *preferences=(self_test||std::getenv("STUDIO_WORKSPACE_TEST")||std::getenv("STUDIO_WORKSPACE_RESTORE"))?[[NSUserDefaults alloc]initWithSuiteName:@"studio.animation.workspace-test"]:NSUserDefaults.standardUserDefaults;
+    editor->save_preferences=[preferences](const std::string&text){[preferences setObject:@(text.c_str()) forKey:@"studio-workspace-preferences-v1"];};
+    if(!self_test){NSString *stored=[preferences stringForKey:@"studio-workspace-preferences-v1"];if(stored)try{editor->load_preferences(studio::Json::parse(stored.UTF8String));}catch(const std::exception&e){editor->status=std::string("Preferences reset: ")+e.what();}}
+    [NSTimer scheduledTimerWithTimeInterval:.1 repeats:YES block:^(NSTimer*){sync_panel_windows();bool dark=editor->appearance==0||(editor->appearance==2&&editor->platform_dark());window.appearance=[NSAppearance appearanceNamed:dark?NSAppearanceNameDarkAqua:NSAppearanceNameAqua];editor->persist_preferences();}];
     if(self_test)[window orderBack:nil];else{[window makeKeyAndOrderFront:nil];[NSApp activateIgnoringOtherApps:YES];}
     if(const char *probe=std::getenv("STUDIO_CHROME_PROOF")){std::string path=probe;dispatch_after(dispatch_time(DISPATCH_TIME_NOW,2*NSEC_PER_SEC),dispatch_get_main_queue(),^{verify_editor_chrome(window,path.c_str());});}
+    start_workspace_probe(window);
     [NSApp run];
     return 0;
   }

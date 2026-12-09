@@ -10,6 +10,7 @@ void Editor::remember(const char *name) {
 }
 bool Editor::command(const Json &c) {
   try {
+    if(preferences_command(c))return true;
     if(c.at("op")=="importError"){auto message=c.at("message").get<std::string>();if(message!="Import canceled")import_notice=message;throw std::runtime_error(message);}
     if(c.at("op")=="textureError")throw std::runtime_error(c.at("message").get<std::string>());
     engine.command(c);
@@ -149,6 +150,7 @@ Json Editor::state() const {
   s["modelingOpen"]=modeling_open;s["vertexCount"]=engine.document.vertex_count;s["vertexSelected"]=vertex_selected;
   if(vertex_selected>=0 && vertex_selected<engine.document.vertex_count){int i=vertex_selected*3;s["vertexPosition"]={asset.positions[i],asset.positions[i+1],asset.positions[i+2]};}
   s["panelVisibility"]=panel_visible;
+  s["preferences"]=workspace_preferences();
   s["poseGhosts"]=pose_ghosts;
   s["dragging"] = dragging;
   s["tool"] = select_only ? "Select" : tools[tool];

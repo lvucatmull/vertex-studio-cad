@@ -1,0 +1,133 @@
+{
+  "appSettingsMenu": true,
+  "closeClick": true,
+  "closed": true,
+  "commandComma": true,
+  "detachClick": true,
+  "detachedAppearance": true,
+  "detachedEditClick": true,
+  "detachedEditsSharedDocument": true,
+  "dockRightClick": true,
+  "draftPreserved": true,
+  "independentOSWindow": true,
+  "menuOpen": true,
+  "osClose": true,
+  "osReopenDetached": true,
+  "redockedOSWindowClosed": true,
+  "reopened": true,
+  "rightDock": true,
+  "savedPreferences": {
+    "accent": 1,
+    "activePanel": 8,
+    "dockWidth": 420.0,
+    "fontScale": 1.100000023841858,
+    "panels": [
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80.0,
+          100.0,
+          460.0,
+          620.0
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80.0,
+          100.0,
+          460.0,
+          620.0
+        ]
+      },
+      {
+        "detached": true,
+        "open": true,
+        "rect": [
+          80.0,
+          100.0,
+          460.0,
+          620.0
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80.0,
+          100.0,
+          460.0,
+          620.0
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80.0,
+          100.0,
+          460.0,
+          620.0
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80.0,
+          100.0,
+          460.0,
+          620.0
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80.0,
+          100.0,
+          460.0,
+          620.0
+        ]
+      },
+      {
+        "detached": false,
+        "open": false,
+        "rect": [
+          80.0,
+          100.0,
+          460.0,
+          620.0
+        ]
+      },
+      {
+        "detached": false,
+        "open": true,
+        "rect": [
+          80.0,
+          100.0,
+          460.0,
+          620.0
+        ]
+      }
+    ],
+    "theme": 1,
+    "uiScale": 1.100000023841858,
+    "version": 1,
+    "visibility": [
+      false,
+      true,
+      true,
+      false,
+      true
+    ]
+  },
+  "sharedDraftAfterDetach": true,
+  "textureDetachClick": true,
+  "textureDockClick": true,
+  "textureOSWindow": true,
+  "textureRedock": true,
+  "unifiedToolbarPreserved": true
+}

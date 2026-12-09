@@ -10,12 +10,13 @@ void Editor::lamp(){
   command({{"op","seek"},{"frame",1}});selected_camera=view_camera=0;camera_open=true;
 }
 void Editor::camera_panel(){
+  if(!feature_here(Camera))return;
   auto &d=engine.document;
-  if(selected_camera<0||selected_camera>=int(d.cameras.size())){selected_camera=-1;return;}
+  if(selected_camera<0||selected_camera>=int(d.cameras.size())){selected_camera=-1;if(camera_open){if(begin_feature(Camera))ImGui::TextWrapped("Select a camera in the Outliner or create one with Create > Cameras.");ImGui::End();}return;}
   if(!camera_open)return;
   ImGui::SetNextWindowPos({ImGui::GetIO().DisplaySize.x-380,130},ImGuiCond_FirstUseEver);
   ImGui::SetNextWindowSize({360,590},ImGuiCond_FirstUseEver);
-  if(ImGui::Begin("Camera Attributes",&camera_open)){
+  if(begin_feature(Camera)){
     ImGui::TextUnformatted(d.cameras[selected_camera].name.c_str());
 
     // Live channel edits use the shared undo transaction.
